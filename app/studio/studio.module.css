@@ -132,3 +132,14 @@
 @media (max-width: 999px) {
   .roles { margin-top: 20px !important; }
 }
+
+/* The site's body is black, which Safari shows behind its status and tool bars; on phones it is this page's wall. */
+@media (max-width: 999px) { body:has(.page) { background: #f3f3f1; } }
+
+/* Who it is for, on phones: plain rows on the page, not another card under the sheet. */
+@media (max-width: 760px) {
+  .roles { margin-top: 0 !important; filter: none; }
+  .roles li, .roles li:first-child, .roles li + li, .roles li:last-child { padding: 20px 0; border-radius: 0; background: none; box-shadow: none; }
+  .roles li:first-child { padding-top: 8px; } .roles li:last-child { padding-bottom: 0; }
+  .roles b { font-size: 21px; } .roles span { font-size: 16px; }
+}

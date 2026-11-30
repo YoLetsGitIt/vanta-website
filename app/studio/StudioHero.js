@@ -105,71 +105,43 @@ function Phone({ rows }) {
 }
 
 
-/* ---------- Phones: the app itself is the first screen ---------- */
+/* ---------- Phones: the studio, and today in a sheet you pull up ---------- */
 
-// Each day's bookings as Studio's phone Schedule lists them: [from, to, client, station, artist, type, deposit, consent]
-const days = {
-  23: [['10:00 am', '12:00 pm', 'Avery Brooks', 'Station 3', 'Riley Chen', 'small', 100, true], ['1:00 pm', '2:00 pm', 'Ruby Hart', 'Station 2', 'Sam Taylor', 'consult', 0, false]],
-  24: [['9:00 am', '3:00 pm', 'Noah Park', 'Station 1', 'Alex Morgan', 'day', 300, true], ['11:00 am', '1:00 pm', 'Casey Lane', 'Station 3', 'Riley Chen', 'flash', 80, true]],
-  25: [['10:00 am', '1:00 pm', 'Finley James', 'Station 2', 'Sam Taylor', 'small', 100, true]],
-  26: [['9:00 am', '10:00 am', 'Ivy Moss', 'Station 3', 'Riley Chen', 'consult', 0, false], ['12:00 pm', '2:00 pm', 'Jordan Ellis', 'Station 1', 'Alex Morgan', 'small', 100, true]],
-  27: [['9:00 am', '11:00 am', 'Ada Fox', 'Station 1', 'Alex Morgan', 'flash', 80, true], ['11:00 am', '3:00 pm', 'Leo Grant', 'Station 2', 'Sam Taylor', 'day', 300, false]],
-  28: [['10:00 am', '12:00 pm', 'Mia Carter', 'Station 1', 'Alex Morgan', 'small', 100, true], ['11:00 am', '2:00 pm', 'Jamie Wilson', 'Station 2', 'Sam Taylor', 'small', 100, true], ['1:00 pm', '3:00 pm', 'Taylor Quinn', 'Station 3', 'Riley Chen', 'flash', 80, false]],
-  29: [],
-};
-const walkIn = ['3:00 pm', '5:00 pm', 'Kai Rivera', 'Station 1', 'Alex Morgan', 'flash', 80, false];
-const weekStrip = [['M', 23], ['T', 24], ['W', 25], ['T', 26], ['F', 27], ['S', 28], ['S', 29]];
-const people = [['All artists'], ['Alex', 'AM'], ['Riley', 'RC'], ['Sam', 'ST']];
-const weekday = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+// Today at the studio: [time, client, artist, station, type, deposit, consented]
+const todaySheet = [
+  ['10:00', 'Mia Carter', 'Alex Morgan', 'Station 1', 'small', 100, true],
+  ['11:00', 'Jamie Wilson', 'Sam Taylor', 'Station 2', 'small', 100, true],
+  ['1:00', 'Taylor Quinn', 'Riley Chen', 'Station 3', 'flash', 80, false],
+  ['3:00', 'Kai Rivera', 'Alex Morgan', 'Station 1', 'flash', 80, true],
+  ['4:00', 'Ruby Hart', 'Sam Taylor', 'Station 2', 'consult', 0, true],
+];
+const needsToday = [['amber', 'Pending requests', 2], ['blue', 'To confirm', 1], ['red', 'Unpaid deposits', 1]];
 
-// Studio's phone Schedule at full size, to use with a thumb: pick a day, filter by artist, open a booking,
-// add one with + New. A booking also arrives by itself a moment after it comes into view.
-function LiveSchedule({ active }) {
-  const [day, setDay] = useState(28);
-  const [who, setWho] = useState('All artists');
+// The room stays put behind (sticky) and the sheet is ordinary page content over it, so the page's own scroll
+// pulls it up: nothing on it can trap a thumb. Tapping the handle does the same scroll. A booking opens on tap.
+function TodaySheet({ href }) {
+  const sheet = useRef(null);
   const [open, setOpen] = useState(null);
-  const [added, setAdded] = useState(false);
-  const [note, setNote] = useState(null);
-  const add = () => {
-    setDay(28); setWho('All artists');
-    if (!added) { setAdded(true); setNote('New booking · Kai Rivera'); } else setNote('Kai Rivera is already booked');
+  const toggle = () => {
+    const main = sheet.current.closest('main');
+    const top = Math.round(sheet.current.getBoundingClientRect().top - main.getBoundingClientRect().top);
+    main.scrollTo({ top: top > 24 ? main.scrollTop + top - 8 : 0, behavior: calm() ? 'auto' : 'smooth' });
   };
-  useEffect(() => {
-    if (!active || added || calm()) return undefined;
-    const timer = setTimeout(() => { setAdded(true); setNote('New booking · Kai Rivera'); }, 3200);
-    return () => clearTimeout(timer);
-  }, [active, added]);
-  useEffect(() => {
-    if (!note) return undefined;
-    const timer = setTimeout(() => setNote(null), 2400);
-    return () => clearTimeout(timer);
-  }, [note]);
-  const rows = [...days[day], ...(day === 28 && added ? [walkIn] : [])]
-    .filter(row => who === 'All artists' || row[4].startsWith(who))
-    .sort((a, b) => order(a[0]) - order(b[0]));
-  const dateLabel = day === 28 ? 'Today' : weekday[day - 23];
-  return <div className={h.app}>
-    <div className={h.appBar}><p className={h.logo}>vanta<span>studio</span></p><button type="button" className={h.new} onClick={add}>+ New</button></div>
-    <div className={h.pDate}><small>{dateLabel}</small><b>{day} November</b></div>
-    <div className={h.strip} role="tablist" aria-label="Day">
-      {weekStrip.map(([d, n]) => <button key={n} type="button" role="tab" aria-selected={day === n} data-today={n === 28 || undefined} onClick={() => { setDay(n); setOpen(null); }}><i>{d}</i><b>{n}</b>{days[n].length > 0 && <em aria-hidden="true"/>}</button>)}
-    </div>
-    <div className={h.chips} role="group" aria-label="Artist">
-      {people.map(([name, ini]) => <button key={name} type="button" aria-pressed={who === name} onClick={() => { setWho(name); setOpen(null); }}>{ini && <i>{ini}</i>}{name}</button>)}
-    </div>
-    <p className={h.count}>{rows.length} {rows.length === 1 ? 'booking' : 'bookings'}</p>
-    <div className={h.list} key={day + who}>
-      {rows.length === 0 && <p className={h.empty}>No bookings</p>}
-      {rows.map(([from, to, name, station, artist, type, deposit, consent], index) => <button key={name} type="button" className={h.row} style={{ '--c': types[type], '--i': index }} aria-expanded={open === name} onClick={() => setOpen(open === name ? null : name)}>
-        <span className={h.time}><b>{from}</b><small>{to}</small></span><span className={h.bar}/>
-        <span className={h.what}><b>{name}</b><small>Studio · {station}</small><small>{artist}</small></span><span className={h.chev}>›</span>
-        <span className={h.more}>
-          <span className={h.tag} data-tone={deposit ? 'green' : 'grey'}>{deposit ? 'Deposit $' + deposit + ' paid' : 'No deposit'}</span>
-          <span className={h.tag} data-tone={consent ? 'green' : 'red'}>{consent ? 'Consent signed' : 'Consent not signed'}</span>
-        </span>
-      </button>)}
-    </div>
-    <p className={h.toast} data-on={note ? '' : undefined} aria-live="polite">{note}</p>
+  return <div ref={sheet} className={h.sheet}>
+    <button type="button" className={h.sheetHead} onClick={toggle} aria-label="Pull today’s bookings up or down"><i aria-hidden="true"/><b>Today</b><small>3 artists, {todaySheet.length} bookings</small></button>
+    <ul className={h.sheetList}>
+      {todaySheet.map(([time, name, artist, station, type, deposit, consented], index) => <li key={name}>
+        <button type="button" className={h.booking} style={{ '--c': types[type], '--i': index }} aria-expanded={open === name} onClick={() => setOpen(open === name ? null : name)}>
+          <span className={h.bTime}>{time}</span><i aria-hidden="true"/>
+          <span className={h.bWho}><b>{name}</b><small>{artist.split(' ')[0]}, {station}</small></span>
+          <em data-no={!consented || undefined}>{consented ? 'Consented' : 'Not consented'}</em>
+        </button>
+        <div className={h.bMore} data-open={open === name || undefined} aria-hidden={open !== name}><div><p><span>Artist</span><b>{artist}</b></p><p><span>Deposit</span><b>{deposit ? '$' + deposit + ' paid' : 'None'}</b></p></div></div>
+      </li>)}
+    </ul>
+    <p className={h.sheetSub}>Needs action</p>
+    <ul className={h.needList}>{needsToday.map(([tone, label, count]) => <li key={label}><i data-tone={tone}/>{label}<b>{count}</b></li>)}</ul>
+    <div className={h.nDock}><a href={href} className={h.nPrimary}>Start your 14-day trial</a></div>
   </div>;
 }
 
@@ -225,9 +197,11 @@ export default function StudioHero({ links }) {
   const swap = <span className={h.swap} data-mode={mode} aria-hidden="true"><em data-on={mode === 'desk' || undefined}>from one desk.</em><em data-on={mode === 'phone' || undefined}>from your phone.</em></span>;
   return <div ref={root} className={h.hero}>
     <section className={h.narrow} aria-labelledby="studio-heading-phone">
-      <h1 id="studio-heading-phone" className={h.nTitle}><span className={h.lineOne}>Run the whole studio</span>{swap}<span className={h.hidden}> from one desk, or from your phone.</span></h1>
-      <LiveSchedule active={visible}/>
-      <div className={h.nDock}><a href={links.signup} className={h.nPrimary}>Start your 14-day trial</a></div>
+      <div className={h.photo}>
+        <img src="/studio-page/room.webp" alt="" width="1536" height="1024" loading="lazy"/>
+        <h1 id="studio-heading-phone" className={h.nTitle}><span className={h.lineOne}>Run the whole studio</span>{swap}<span className={h.hidden}> from one desk, or from your phone.</span></h1>
+      </div>
+      <TodaySheet href={links.signup}/>
     </section>
     <section className={h.wide} aria-labelledby="studio-heading">
     <div className={h.copy}>
