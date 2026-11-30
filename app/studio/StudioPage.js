@@ -20,7 +20,7 @@ const features = [
   { id: 'bookings', kicker: 'Bookings', title: <>Every booking, <em>one inbox.</em></>, text: 'Clients book from your link or the form on your own website. Requests, times to confirm and unpaid deposits wait in Needs action.' },
   { id: 'clients', kicker: 'Clients and consent', title: <>One record <em>per client.</em></>, text: 'Every client has one record across all your artists: their bookings, contact details, signed consent forms and notes.' },
   { id: 'money', kicker: 'The money', title: <>Deposits in. <em>Artists paid.</em></>, text: 'Deposits are paid by card when clients book. See sales and the money that came in, and pay each artist what they’re owed.' },
-  { id: 'team', kicker: 'Your team', title: <>Bring your artists <em>in a minute.</em></>, text: 'Artists join with your studio code. Set appointment types, each artist’s hours and your stations once.' },
+  { id: 'team', kicker: 'Your team', title: <>Bring your artists <em>in a minute.</em></>, text: 'Artists join with your studio code. Set appointment types, each artist’s hours and your stations once. Guest artists can join for the dates of their guest spot.' },
 ];
 
 export default function StudioPage() {

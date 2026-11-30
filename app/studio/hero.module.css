@@ -54,7 +54,7 @@
 /* ===== Phones: the app itself is the first screen =====
    One screen tall under the top bar: a dark sheet rising from under it, the headline, then Studio's phone
    Schedule at full size (days, artists, bookings, all tappable) and the trial button under the thumb. */
-.narrow { position: relative; display: flex; flex-direction: column; height: calc(100svh - 72px - env(safe-area-inset-top, 0px)); min-height: 600px; max-height: 960px; overflow: hidden; border-radius: 28px 28px 0 0; background: #0a0a0a; color: #f1efeb; }
+.narrow { position: relative; display: flex; flex-direction: column; height: calc(100svh - 72px - env(safe-area-inset-top, 0px)); min-height: 0; max-height: 960px; overflow: hidden; border-radius: 28px 28px 0 0; background: #0a0a0a; color: #f1efeb; }
 .nTitle { flex: none; padding: 24px var(--gutter) 0; color: #fff; }
 .narrow .nTitle { font-size: clamp(34px, 10.4vw, 48px); line-height: .93; font-weight: 800; letter-spacing: -0.055em; }
 .narrow .swap em { color: #b9aaff; }
