@@ -8,6 +8,7 @@ import { uploadPhotoIdAnswers } from '../../lib/photoId';
 import { joinName, splitName } from '../../lib/booking-contact.mjs';
 import AddressFields, { EMPTY_ADDRESS, addressProblem } from '@/components/AddressFields';
 import { addressAnswers, addressFieldOf, withAddressField } from '@/lib/consent-address';
+import AppPromo from '../../components/AppPromo';
 
 const BACKEND = 'https://inkspire-backend-xa2a.onrender.com';
 
@@ -202,8 +203,10 @@ function ConsentForm() {
         <div style={{ ...s.statusIcon, color: 'var(--success)' }}>✓</div>
         <h2 style={s.heading}>Consent recorded</h2>
         <p style={s.muted}>
-          Your consent has been recorded for <strong style={{ color: 'var(--ink)' }}>{info.studio_name}</strong>. You can close this page.
+          Your consent has been recorded for <strong style={{ color: 'var(--ink)' }}>{info.studio_name}</strong>.
         </p>
+        {/* The same app promo clients see after booking. */}
+        <AppPromo />
       </div>
     );
   }

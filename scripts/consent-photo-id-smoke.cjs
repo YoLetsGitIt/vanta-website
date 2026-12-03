@@ -38,6 +38,8 @@ const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
       for (const box of await page.getByRole('checkbox').all()) await box.check();
       await page.getByRole('button', { name: 'Submit consent', exact: true }).click();
       await page.getByRole('heading', { name: /Consent recorded|Thank you/i }).waitFor();
+      // Then the Vanta app, as after a booking.
+      await page.getByRole('link', { name: /Download on the App Store|Join the Android beta/ }).waitFor();
       assert.equal(calls.signs[0], token.startsWith('bc_') ? `/public/booking-consent/${token}/id-upload-sign` : `/studios/${studioId}/id-upload-sign`);
       assert.equal(calls.submits[0].submissions[0].answers.photo, `ids/${studioId}/22222222-2222-4222-8222-222222222222.jpg`);
       assert.deepEqual(errors, []);
