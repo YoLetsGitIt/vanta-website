@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import SocialSignIn from '../../components/SocialSignIn';
 import { websiteAuth, ensureWebsiteProfile, rememberWebsiteSignIn, createAccountAndSignIn } from '../../lib/website-auth';
+import { validEmail, EMAIL_ERROR } from '../../lib/email.mjs';
 
 const field = { display: 'block', width: '100%', minWidth: 0, boxSizing: 'border-box', minHeight: 48, padding: '12px 14px', border: '1px solid var(--border-strong)', borderRadius: 12, background: 'var(--surface-raised)', color: 'var(--ink)', fontSize: 16 };
 
@@ -37,6 +38,7 @@ export default function SignupPage() {
 
   async function submit(event) {
     event.preventDefault(); setError('');
+    if (!validEmail(email)) { setError(EMAIL_ERROR); return; }
     if (mode === 'signup' && !accepted) { setError('Please agree to the Terms of Use and Privacy Policy.'); return; }
     setBusy(true);
     try {

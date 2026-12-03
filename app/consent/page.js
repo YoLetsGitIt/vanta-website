@@ -9,6 +9,7 @@ import { joinName, splitName } from '../../lib/booking-contact.mjs';
 import AddressFields, { EMPTY_ADDRESS, addressProblem } from '@/components/AddressFields';
 import { addressAnswers, addressFieldOf, withAddressField } from '@/lib/consent-address';
 import AppPromo from '../../components/AppPromo';
+import { validEmail, EMAIL_ERROR } from '../../lib/email.mjs';
 
 const BACKEND = 'https://inkspire-backend-xa2a.onrender.com';
 
@@ -139,6 +140,7 @@ function ConsentForm() {
       }
       if (isMinor && t.requires_minor_guardian) {
         if (!guardianName.trim()) { setSubmitErr('Please provide the guardian\'s name.'); return; }
+        if (guardianEmail.trim() && !validEmail(guardianEmail)) { setSubmitErr(`Guardian email: ${EMAIL_ERROR}`); return; }
         if (!guardianSigBlobs[t.id]) { setSubmitErr(`Guardian signature required for "${t.name}".`); return; }
       }
     }

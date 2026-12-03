@@ -8,6 +8,7 @@ import DepositBreakdown from '../../../components/DepositBreakdown';
 import { depositCharge, money } from '../../../lib/booking-fee.mjs';
 import ManualDepositDetails, { hasManualDeposit } from '../../../components/ManualDepositDetails';
 import BrandLoader, { Wordmark } from '../../../components/BrandLoader';
+import { validEmail, EMAIL_ERROR } from '../../../lib/email.mjs';
 
 const BACKEND_URL = 'https://inkspire-backend-xa2a.onrender.com';
 
@@ -297,11 +298,12 @@ export default function BookingSelectionClient() {
   async function handleAuth(e) {
     e.preventDefault();
     setAuthError('');
+    if (!validEmail(authEmail)) { setAuthError(EMAIL_ERROR); return; }
     if (authMode === 'signup' && !authConsent) { setAuthError('Please agree to the terms.'); return; }
     setAuthLoading(true);
     try {
       if (authMode === 'login') {
-        const { data, error } = await supabase.auth.signInWithPassword({ email: authEmail, password: authPassword });
+        const { data, error } = await supabase.auth.signInWithPassword({ email: authEmail.trim(), password: authPassword });
         if (error) throw error;
         // Idempotent on the backend (returns the existing profile if one's already
         // there) -- covers a returning client whose profile never got created,
@@ -312,7 +314,7 @@ export default function BookingSelectionClient() {
       } else {
         let created;
         try {
-          created = await createAccountAndSignIn({ email: authEmail, password: authPassword, name: authName });
+          created = await createAccountAndSignIn({ email: authEmail.trim(), password: authPassword, name: authName });
         } catch (err) {
           if (err.code === 'exists') setAuthMode('login');
           throw err;
