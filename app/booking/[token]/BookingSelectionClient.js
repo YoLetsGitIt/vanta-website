@@ -13,7 +13,8 @@ const BACKEND_URL = 'https://inkspire-backend-xa2a.onrender.com';
 
 const supabase = websiteAuth();
 
-const SESSION_LABELS = { piercing: 'Piercing', touch_up: 'Touch-up', small: 'Small', medium: 'Medium', large: 'Large' };
+// Tattoo or piercing; old size values (small, large, …) are retired and read as a tattoo.
+const sessionLabel = type => (type === 'piercing' ? 'Piercing' : 'Tattoo');
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
@@ -592,7 +593,7 @@ export default function BookingSelectionClient() {
         <div style={s.bookingSummary}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
             {ctx.booking.session_type && (
-              <span style={s.sessionBadge}>{SESSION_LABELS[ctx.booking.session_type] ?? ctx.booking.session_type}</span>
+              <span style={s.sessionBadge}>{sessionLabel(ctx.booking.session_type)}</span>
             )}
             {ctx.booking.duration_minutes && (
               <span style={s.sessionBadge}>{fmtDuration(ctx.booking.duration_minutes)}</span>
@@ -851,7 +852,7 @@ export default function BookingSelectionClient() {
             {ctx?.booking?.session_type && (
               <>
                 <div style={s.reviewDivider} />
-                <ReviewRow label="Session" value={SESSION_LABELS[ctx.booking.session_type] ?? ctx.booking.session_type} />
+                <ReviewRow label="Session" value={sessionLabel(ctx.booking.session_type)} />
               </>
             )}
             {ctx?.studio?.name && (

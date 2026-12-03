@@ -12,7 +12,7 @@ import { clearOpenTimes, monthOf as openTimesMonth, prefetchMonth, timesPlace } 
 import AppPromo from '../../components/AppPromo';
 import { canKeepPhotos, keepPhotos, keptPhotos, forgetPhotos } from '../../lib/pending-photos.mjs';
 import { COUNTRIES, DEFAULT_COUNTRY, fullPhone, joinName, splitName, splitPhone, validEmail, validPhone } from '../../lib/booking-contact.mjs';
-import { offeredTypes, sessionTypeFor } from '../../lib/booking-types.mjs';
+import { offeredTypes, sessionTypeFor, sessionChoicesFor } from '../../lib/booking-types.mjs';
 
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -27,12 +27,11 @@ const supabase = websiteAuth();
 
 const PIERCING_PLACEMENTS = ['Earlobe', 'Helix', 'Tragus', 'Conch', 'Daith', 'Rook', 'Industrial', 'Nostril', 'Septum', 'Eyebrow', 'Lip', 'Tongue', 'Navel', 'Nipple', 'Other'];
 
+// Without appointment types: Tattoo or Piercing. The artist works out the length; the old
+// sizes (Touch-up, Small, Medium, Large) are retired.
 const SESSION_TYPES = [
-  { value: 'piercing', label: 'Piercing', desc: 'Piercing placement and jewellery', duration: '30–60 min', size: null },
-  { value: 'touch_up', label: 'Touch-up', desc: 'Small fixes, colour fills', duration: '1–2 hrs', size: null },
-  { value: 'small',    label: 'Small',    desc: 'Simple designs, freehand',      duration: '2–3 hrs', size: '5–10 cm' },
-  { value: 'medium',   label: 'Medium',   desc: 'Detailed pieces, large scripts', duration: '3–5 hrs', size: '10–20 cm' },
-  { value: 'large',    label: 'Large',    desc: 'Full sleeves, back pieces',      duration: '5+ hrs',  size: '20+ cm' },
+  { value: 'tattoo',   label: 'Tattoo',   desc: 'Any size, from small pieces to full sleeves' },
+  { value: 'piercing', label: 'Piercing', desc: 'Piercing placement and jewellery' },
 ];
 
 const BODY_PARTS = [
@@ -533,6 +532,12 @@ function BookingContent() {
   const chosenType = types.find(t => t.id === appointmentTypeId) || null;
   // The artist's work shown under each appointment type here, by type id.
   const typeWork = (instantMode ? instantInfo : placeInfo)?.type_tattoos || {};
+  // Without appointment types, an artist who only tattoos (or only pierces) leaves nothing
+  // to choose: it's picked for the client.
+  const onlyChoice = !types.length && artist ? sessionChoicesFor(artist.serviceType) : [];
+  useEffect(() => {
+    if (onlyChoice.length === 1 && !sessionType) setSessionType(onlyChoice[0]);
+  }, [onlyChoice.length === 1 ? onlyChoice[0] : '', sessionType]); // eslint-disable-line react-hooks/exhaustive-deps
   function chooseType(type) {
     setAppointmentTypeId(type.id);
     if (pickedWork && pickedWork.typeId !== type.id) setPickedWork(null);
@@ -1103,7 +1108,7 @@ function BookingContent() {
                     }}
                     onUnpick={() => { setPickedWork(null); setViewingWork(null); }} />
                 )}
-                {page === 0 && !types.length && <StepSessionType hideLength={instantMode} services={artist?.serviceType} sessionType={sessionType} setSessionType={type => { if ((sessionType === 'piercing') !== (type === 'piercing')) setBodyLocations([]); setSessionType(type); }} />}
+                {page === 0 && !types.length && <StepSessionType services={artist?.serviceType} sessionType={sessionType} setSessionType={type => { if ((sessionType === 'piercing') !== (type === 'piercing')) setBodyLocations([]); setSessionType(type); }} />}
                 {page === 1 && (
                   <StepDesign
                     isPiercing={isPiercing}
@@ -1540,15 +1545,13 @@ function AppointmentTypeRow({ type: t, selected, onChoose, bare = false }) {
 
 // ─── Step 0: Session type ────────────────────────────────────────────────────
 
-// hideLength: with instant booking the appointment type sets the length instead.
 // Only what the artist offers: tattoo artists don't take piercings, piercers don't tattoo.
 function offeredSessionTypes(services) {
-  if (services === 'piercing') return SESSION_TYPES.filter(t => t.value === 'piercing');
-  if (services === 'both') return SESSION_TYPES;
-  return SESSION_TYPES.filter(t => t.value !== 'piercing');
+  const choices = sessionChoicesFor(services);
+  return SESSION_TYPES.filter(t => choices.includes(t.value));
 }
 
-function StepSessionType({ sessionType, setSessionType, services, hideLength = false }) {
+function StepSessionType({ sessionType, setSessionType, services }) {
   return (
     <div>
       <h2 style={s.stepHeading}>What appointment would you like?</h2>
@@ -1564,10 +1567,6 @@ function StepSessionType({ sessionType, setSessionType, services, hideLength = f
               <div style={{ flex: 1, textAlign: 'left' }}>
                 <div style={{ ...s.sessionCardLabel, ...(selected ? { color: 'var(--paper)' } : {}) }}>{t.label}</div>
                 <div style={{ ...s.sessionCardDesc, ...(selected ? { color: 'rgba(var(--paper-rgb), 0.55)' } : {}) }}>{t.desc}</div>
-              </div>
-              <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                {t.size && <div style={{ ...s.sessionCardMeta, ...(selected ? { color: 'rgba(var(--paper-rgb), 0.65)' } : {}) }}>{t.size}</div>}
-                {!hideLength && <div style={{ ...s.sessionCardDuration, ...(selected ? { color: 'rgba(var(--paper-rgb), 0.4)' } : {}) }}>{t.duration}</div>}
               </div>
               <div style={{ ...s.sessionCheckCircle, ...(selected ? s.sessionCheckCircleActive : {}) }}>
                 {selected && <span style={{ fontSize: 12, color: 'var(--ink)' }}>✓</span>}
@@ -1843,7 +1842,7 @@ function StepAvailability({ availabilityWindows, setAvailabilityWindows, pushToL
           </p>
         ) : st && (
           <p style={{ ...s.muted, marginBottom: 4 }}>
-            Your {st.label.toLowerCase()} session takes around {st.duration} — drag to select windows that fit.
+            Drag to select the times that work for you; your artist confirms how long the session takes.
           </p>
         )}
         <p style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.35)', margin: 0 }}>
@@ -2310,7 +2309,7 @@ function StepReview({ sessionType, appointment, picked, designDetails, bodyLocat
         <div style={{ ...s.reviewGroup, marginBottom: 16 }}>
           <div style={s.reviewRow}>
             <span style={s.reviewLabel}>{appointment ? 'Appointment' : 'Session'}</span>
-            <span style={s.reviewValue}>{appointment ? `${appointment.name} · ${formatLength(appointment.duration_minutes)}` : `${st.label} · ${st.duration}`}</span>
+            <span style={s.reviewValue}>{appointment ? `${appointment.name} · ${formatLength(appointment.duration_minutes)}` : st.label}</span>
           </div>
         </div>
       )}

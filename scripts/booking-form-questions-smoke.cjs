@@ -41,7 +41,7 @@ const form = {
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/bookings?artist=${artistId}`, { waitUntil: 'networkidle' });
       await page.getByRole('heading', { name: 'What appointment would you like?' }).waitFor();
-      await page.getByRole('button', { name: /^Small/ }).click();
+      await page.getByRole('button', { name: /^Tattoo/ }).click(); // sizes are retired: just Tattoo
       const next = page.getByRole('button', { name: 'Continue', exact: true });
       await next.click();
 
@@ -109,7 +109,7 @@ const form = {
       await page.goto(`${base}/bookings?artist=${artistId}&preview_form=${preview}`, { waitUntil: 'networkidle' });
       await page.getByText('Nothing is sent.', { exact: false }).waitFor();
       if (shots) await page.screenshot({ path: `${shots}/preview-start-${width}.png`, fullPage: true });
-      await page.getByRole('button', { name: /^Small/ }).click();
+      await page.getByRole('button', { name: /^Tattoo/ }).click(); // sizes are retired: just Tattoo
       const next = page.getByRole('button', { name: 'Continue', exact: true });
       await next.click();
       await page.getByText('SIZE', { exact: true }).waitFor();
