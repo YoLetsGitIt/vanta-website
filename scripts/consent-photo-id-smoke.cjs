@@ -28,11 +28,10 @@ const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/consent?token=${token}`, { waitUntil: 'networkidle' });
       await page.getByText('Take or choose a photo of your ID').waitFor();
-      if (token.startsWith('bc_')) {
-        await page.getByLabel('First name', { exact: true }).fill('Consent');
-        await page.getByLabel('Last name', { exact: true }).fill('Client');
-        await fillDob(page, '1990-01-01');
-      }
+      // Every link asks who's signing (name and date of birth), like a walk-in.
+      await page.getByLabel('First name', { exact: true }).fill('Consent');
+      await page.getByLabel('Last name', { exact: true }).fill('Client');
+      await fillDob(page, '1990-01-01');
       await page.getByLabel('Photo ID').setInputFiles({ name: 'id.png', mimeType: 'image/png', buffer: png });
       await page.getByRole('img', { name: 'Your photo ID' }).waitFor();
       for (const box of await page.getByRole('checkbox').all()) await box.check();
@@ -41,6 +40,8 @@ const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
       // Then the Vanta app, as after a booking.
       await page.getByRole('link', { name: /Download on the App Store|Join the Android beta/ }).waitFor();
       assert.equal(calls.signs[0], token.startsWith('bc_') ? `/public/booking-consent/${token}/id-upload-sign` : `/studios/${studioId}/id-upload-sign`);
+      assert.equal(calls.submits[0].signer_name, 'Consent Client');
+      assert.equal(calls.submits[0].dob, '1990-01-01');
       assert.equal(calls.submits[0].submissions[0].answers.photo, `ids/${studioId}/22222222-2222-4222-8222-222222222222.jpg`);
       assert.deepEqual(errors, []);
       console.log(`PASS photo ID on consent link (${token})`);

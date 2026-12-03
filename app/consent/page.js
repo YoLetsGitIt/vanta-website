@@ -82,7 +82,7 @@ function ConsentForm() {
   useEffect(() => {
     if (!token) { setLoadErr('No consent token provided.'); return; }
     getPublicConsentInfo(token)
-      .then(data => { setInfo({ ...data, templates: (data.templates ?? []).map(withAddressField) }); { const n = splitName(data.signer_name); setFirstName(n.first); setLastName(n.last); } setDateOfBirth(data.dob || ''); })
+      .then(data => { setInfo({ ...data, templates: (data.templates ?? []).map(withAddressField) }); { const n = splitName(data.signer_name); setFirstName(n.first); setLastName(n.last); } setDateOfBirth(data.dob || data.saved_dob || ''); })
       .catch(e => setLoadErr(e.message));
   }, [token]);
 
@@ -114,7 +114,8 @@ function ConsentForm() {
     e.preventDefault();
     const templates = info?.templates ?? [];
 
-    if (info?.booking_consent && (!firstName.trim() || !lastName.trim() || !dateOfBirth)) {
+    // Every link, like a walk-in: first name, last name and date of birth.
+    if (!firstName.trim() || !lastName.trim() || !dateOfBirth) {
       setSubmitErr('Please enter your first name, last name and date of birth.');
       return;
     }
@@ -222,7 +223,8 @@ function ConsentForm() {
       <p style={s.muted}>Please read and complete the form below.</p>
 
       <form onSubmit={handleSubmit} style={s.form}>
-        {info.booking_consent && <div style={s.fieldStack}>
+        {/* Every link asks who's signing, like a walk-in; a saved name and date of birth are filled in. */}
+        <div style={s.fieldStack}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 }}>
             <label style={s.label}>First name
               <input style={s.input} autoComplete="given-name" value={firstName} onChange={e => setFirstName(e.target.value)} required />
@@ -234,7 +236,7 @@ function ConsentForm() {
           <div style={s.label}>Date of birth
             <DateOfBirthInput style={s.input} value={dateOfBirth} onChange={setDateOfBirth} disabled={Boolean(info.dob)} />
           </div>
-        </div>}
+        </div>
         {templates.length === 0 && (
           <p style={s.muted}>
             By submitting you confirm that you have read and agree to the studio&apos;s consent policy and consent to receive the agreed studio services.
