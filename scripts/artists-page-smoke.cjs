@@ -86,7 +86,7 @@ const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
       await pro.getByRole('button', { name: /Your own booking address/ }).click();
       assert.match(await pro.locator('[data-on=true]').textContent(), /mia\.vanta\.tattoo/);
       assert.doesNotMatch(await pro.getByRole('figure').textContent(), /mia\.vanta\.tattoo/, 'the address is not in texts or emails');
-      assert.match(await pro.textContent(), /A\$9\.99/);
+      assert.match(await pro.textContent(), /A\$20/);
 
       assert.equal(await page.getByRole('link', { name: 'Download Vanta on the App Store' }).first().getAttribute('href'), 'https://apps.apple.com/au/app/vanta-find-your-next-tattoo/id6760996738');
       assert.deepEqual(errors, []);

@@ -419,11 +419,11 @@ function Pro() {
       <p className={a.bioLink} data-on={focus === 'link' ? 'true' : undefined}><span>Link in bio</span><b>mia.vanta.tattoo</b></p>
     </div>
     <div className={m.planCard}>
-      <Segmented label="Plans" options={[['free', 'Free'], ['pro', 'Pro · A$9.99/mo']]} value={plan} onChange={setPlan}/>
+      <Segmented label="Plans" options={[['free', 'Free'], ['pro', 'Pro · A$20/mo + GST']]} value={plan} onChange={setPlan}/>
       {plan === 'free'
         ? <ul className={m.planList}><li>Portfolio in the feed</li><li>Booking link and form</li><li>Deposits</li><li>Consent forms</li><li>Confirmation emails</li><li>Calendar</li></ul>
         : <ul className={m.planList}><li>Everything in Free</li><li data-pro="true">Reminder emails</li><li data-pro="true">SMS the day before</li><li data-pro="true">Emails from your inbox</li><li data-pro="true">yourname.vanta.tattoo</li></ul>}
-      <p className={m.planPrice}>{plan === 'free' ? <><b>Free</b> always</> : <><b>A$9.99</b> a month · cancel anytime</>}</p>
+      <p className={m.planPrice}>{plan === 'free' ? <><b>Free</b> always</> : <><b>A$20</b> a month + GST · cancel anytime</>}</p>
     </div>
     <p className={m.note}>Turn on Pro any time in the app, under Client notifications. Up to 100 texts every 30 days. Referral months you’ve earned are used first. At a studio on Vanta Studio, the studio covers reminders and SMS for bookings there.</p>
   </section>;

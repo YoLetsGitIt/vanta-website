@@ -517,7 +517,7 @@ function VantaPro() {
               </button>
             </li>)}
           </ul>
-          <div className={styles.proPrice}><b>A$9.99</b><span>a month · cancel anytime</span></div>
+          <div className={styles.proPrice}><b>A$20</b><span>a month + GST · cancel anytime</span></div>
         </div>
         <div className={styles.lockStage}>
         <LockPhone focus={focus}/>
@@ -526,7 +526,7 @@ function VantaPro() {
       </div>
       <div className={styles.plans}>
         <div><h3>Free <span>always</span></h3><ul><li>Portfolio in the feed</li><li>Booking link and form</li><li>Deposits</li><li>Consent forms</li><li>Confirmation emails</li><li>Calendar</li></ul></div>
-        <div><h3>Vanta Pro <span>A$9.99 a month</span></h3><ul><li>Everything in Free</li><li data-pro="true">Reminder emails</li><li data-pro="true">SMS the day before</li><li data-pro="true">Emails from your inbox</li><li data-pro="true">yourname.vanta.tattoo</li></ul></div>
+        <div><h3>Vanta Pro <span>A$20 a month + GST</span></h3><ul><li>Everything in Free</li><li data-pro="true">Reminder emails</li><li data-pro="true">SMS the day before</li><li data-pro="true">Emails from your inbox</li><li data-pro="true">yourname.vanta.tattoo</li></ul></div>
       </div>
       <p className={styles.proNote}>Turn on Pro any time in the app, under Client notifications. Pro includes up to 100 texts every 30 days. Referral months you’ve earned are used first. Working at a studio on Vanta Studio? The studio covers reminders and SMS for bookings there.</p>
     </div>
