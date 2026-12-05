@@ -9,7 +9,7 @@ export default function PricingPage() {
     <h1>One studio plan.<br /><span>Room for your whole team.</span></h1>
     <section className={styles.plan} aria-label="Studio plan">
       <p className={styles.price}>A$60 <span>/ month + GST</span></p>
-      <p>Includes up to 6 artists.<br />A$10/month + GST per additional artist.</p>
+      <p>Includes up to 6 artists.<br />A$15/month + GST per additional artist.</p>
       <a className={styles.cta} href={`${studioApp}/signup/`}>Start your 14-day free trial</a>
       <p className={styles.note}>Card required. Billing begins when the trial ends unless you cancel.</p>
     </section>

@@ -69,7 +69,7 @@ export default function StudioPage() {
         </div>
         <div className={styles.priceCard}>
           <p className={styles.amount}><b>A$60</b><span>a month + GST</span></p>
-          <p className={styles.priceNote}>Up to 6 artists. A$10 a month + GST for each extra artist.</p>
+          <p className={styles.priceNote}>Up to 6 artists. A$15 a month + GST for each extra artist.</p>
           <ul><li>Schedule, bookings and booking form</li><li>Clients and consent forms</li><li>Deposits and artist payouts</li><li>Reminders and SMS for your bookings</li><li>Analytics</li></ul>
           <a href={links.signup} className={styles.primary}>Start your 14-day trial</a>
           <a href={links.pricing} className={styles.textLink}>See full pricing →</a>
