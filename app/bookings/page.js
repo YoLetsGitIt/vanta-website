@@ -3,7 +3,7 @@
 import DateOfBirthInput from '@/components/DateOfBirthInput';
 import { resolveBookingArtist, subdomainReference } from '../../lib/booking-artist.mjs';
 import { flashBookingState, flashNotice, flashPrefill, flashPriceLabel, isFlashReference } from '../../lib/booking-flash.mjs';
-import { bookingStudios, scheduleForStudio, windowsFitSchedule } from '../../lib/booking-studios.mjs';
+import { bookingStudios, scheduleForStudio, windowsFitSchedule, windowsInDayOrder } from '../../lib/booking-studios.mjs';
 import { formQuestion, parsePreviewForm } from '../../lib/booking-form.mjs';
 import { depositCharge, money, payWays, BOOKING_FEE_NOTE, BOOKING_FEE_COVERED_NOTE } from '../../lib/booking-fee.mjs';
 import { formatLength, formatMoney, formatWhen, paymentReturn, returnURL, todayIn } from '../../lib/booking-instant.mjs';
@@ -2375,7 +2375,7 @@ function StepReview({ sessionType, appointment, picked, designDetails, bodyLocat
       {instant && Number(instant.type.deposit) > 0 && <p style={{ ...s.muted, fontSize: 12, margin: '-8px 0 20px' }}>{instant.feeAbsorbed ? BOOKING_FEE_COVERED_NOTE : BOOKING_FEE_NOTE} {payWays(false)}</p>}
 
       {!instant && (availabilityWindows.length > 0 || (pushToLater && earliestDate)) && <ReviewGroup title="AVAILABILITY" rows={[
-        ...availabilityWindows.map(w => {
+        ...windowsInDayOrder(availabilityWindows).map(w => {
           const dayIdx = DAY_VALUES.indexOf(w.dayOfWeek);
           const day = DAYS[dayIdx] ?? '?';
           return { label: day, value: `${w.startTime}–${w.endTime}` };

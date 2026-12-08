@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bookingStudios, scheduleForStudio, windowsFitSchedule } from '../lib/booking-studios.mjs';
+import { bookingStudios, scheduleForStudio, windowsFitSchedule, windowsInDayOrder } from '../lib/booking-studios.mjs';
 
 const studios = [{ id: 'north', name: 'North' }, { id: 'south', name: 'South' }];
 const schedule = [
@@ -54,4 +54,18 @@ test('rejected studios, duplicates and invalid hours are excluded', () => {
   for (const day of [{ ...schedule[0], start_time: 'bad' }, { ...schedule[0], day_of_week: 9 }, { ...schedule[0], end_time: '08:00' }]) {
     assert.deepEqual(scheduleForStudio([day], studios, 'north'), []);
   }
+});
+
+test('the review lists availability by day, not in the order it was drawn', () => {
+  const drawn = [
+    { dayOfWeek: 3, startTime: '10:00', endTime: '14:00' },
+    { dayOfWeek: 5, startTime: '12:00', endTime: '17:00' },
+    { dayOfWeek: 0, startTime: '11:00', endTime: '13:00' },
+    { dayOfWeek: 4, startTime: '15:00', endTime: '16:00' },
+    { dayOfWeek: 4, startTime: '10:00', endTime: '12:00' },
+  ];
+  assert.deepEqual(windowsInDayOrder(drawn).map(w => `${w.dayOfWeek} ${w.startTime}`),
+    ['3 10:00', '4 10:00', '4 15:00', '5 12:00', '0 11:00']);
+  assert.equal(drawn[0].dayOfWeek, 3, 'the drawn list is left as it was');
+  assert.deepEqual(windowsInDayOrder(undefined), []);
 });
