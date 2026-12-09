@@ -162,6 +162,13 @@ function BookingContent() {
   const [payment, setPayment] = useState(null);
   // The page scrolls inside .booking-page: each new step starts at its top.
   const pageRef = useRef(null);
+  // App bar: a hairline once the page scrolls, and the artist's name in the bar once the
+  // large header has scrolled under it (like an iOS large title).
+  const [scrolled, setScrolled] = useState(false);
+  const [titleTucked, setTitleTucked] = useState(false);
+  const largeTitleRef = useRef(null);
+  // Which way the last step change went, so the new step slides in from that side.
+  const lastStepRef = useRef(0);
   // Booked here wherever the artist takes it, including a studio on Vanta Studio: the
   // booking is passed to that studio and the client stays on this page.
   const instantMode = Boolean(instantInfo?.available);
@@ -618,6 +625,26 @@ function BookingContent() {
     pageRef.current?.scrollTo({ top: 0 });
   }, [step, view]);
 
+  useEffect(() => { lastStepRef.current = step; }, [step]);
+
+  useEffect(() => {
+    const el = pageRef.current;
+    if (!el) return undefined;
+    const onScroll = () => setScrolled(el.scrollTop > 2);
+    onScroll();
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
+  }, [view]);
+
+  useEffect(() => {
+    const root = pageRef.current, target = largeTitleRef.current;
+    if (!root || !target || typeof IntersectionObserver === 'undefined') { setTitleTucked(false); return undefined; }
+    // Tucked once the artist's name has gone under the 52px bar.
+    const observer = new IntersectionObserver(([entry]) => setTitleTucked(!entry.isIntersecting), { root, rootMargin: '-52px 0px 0px 0px', threshold: 0 });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [view, step, artist]);
+
   function handleBack() {
     setStepError('');
     if (step === 0) { /* can't go back from first step */ } else { setStep(s => s - 1); }
@@ -860,14 +887,41 @@ function BookingContent() {
   // Later form steps leave out the artist and heading, so the step itself is up top.
   const firstScreen = view !== 'form' || step === 0;
 
+  const inForm = view === 'form';
+  const stepName = page === -1 ? 'Studio' : page === 2 && (instantMode || !asks('availability_windows')) ? 'Time' : STEP_TITLES[page];
+  const barTitle = inForm && !firstScreen ? stepName : (titleTucked && artist ? artist.name : '');
+  const onBarBack = inForm && step > 0 ? handleBack : view === 'auth' ? () => setGuest(true) : null;
+  const slide = step < lastStepRef.current ? 'back' : 'fwd';
+  const missing = inForm && !submitting && !studioLoading && page >= 0 ? missingNow() : [];
+
   return (
-    <div className="booking-page" ref={pageRef} style={{ animation: 'booking-fade-in 0.35s ease' }}>
-      <div style={s.pageInner}>
-        <div style={s.card}>
+    <div className="booking-page bk-app" ref={pageRef} style={{ animation: 'booking-fade-in 0.35s ease' }}>
+      <div className="bk-shell">
+      <header className="bk-bar" data-raised={scrolled || undefined}>
+        <div className="bk-bar-inner">
+          {onBarBack ? (
+            <button type="button" className="bk-bar-back" onClick={onBarBack} aria-label={view === 'auth' ? 'Back to booking' : 'Back'}>
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" /></svg>
+            </button>
+          ) : <span aria-hidden="true" />}
+          <div className="bk-bar-title" data-hidden={!barTitle || undefined} aria-hidden={!barTitle || undefined}>
+            {firstScreen && artist?.profileImage && <img src={artist.profileImage} alt="" className="bk-bar-avatar" />}
+            <span>{barTitle || artist?.name || ''}</span>
+          </div>
+          {inForm ? <span className="bk-bar-count">{step + 1} of {totalSteps}</span> : <span aria-hidden="true" />}
+        </div>
+        {inForm && (
+          <div className="bk-progress" role="progressbar" aria-label="Booking progress" aria-valuemin={1} aria-valuemax={totalSteps} aria-valuenow={step + 1}>
+            <div style={{ width: `${((step + 1) / totalSteps) * 100}%` }} />
+          </div>
+        )}
+      </header>
+      <div style={s.pageInner} className="bk-main">
+        <div style={s.card} key={inForm ? `step-${step}` : view} className={`bk-screen${inForm && slide === 'back' ? ' bk-screen--back' : ''}`}>
 
           {/* Artist header: on the first step only (and outside the form). */}
           {artist && firstScreen && (
-            <div style={s.artistHeader}>
+            <div style={s.artistHeader} ref={largeTitleRef}>
               {artist.profileImage ? (
                 <img src={artist.profileImage} alt={artist.name} style={s.avatar} />
               ) : (
@@ -1061,22 +1115,8 @@ function BookingContent() {
                 </p>
               )}
 
-              {/* Progress header */}
-              <div style={s.progressHeader}>
-                <div style={s.progressTop}>
-                  <button style={{ ...s.backBtn, visibility: step > 0 ? 'visible' : 'hidden' }} onClick={handleBack} disabled={step === 0} aria-label="Back">
-                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M11 3.5 5.5 9l5.5 5.5" /></svg>
-                  </button>
-                  <span style={s.stepTitle}>{page === -1 ? 'Studio' : page === 2 && (instantMode || !asks('availability_windows')) ? 'Time' : STEP_TITLES[page]}</span>
-                  <span style={s.stepCount}>{step + 1} of {totalSteps}</span>
-                </div>
-                <div style={s.progressTrack}>
-                  <div style={{ ...s.progressFill, width: `${((step + 1) / totalSteps) * 100}%` }} />
-                </div>
-              </div>
-
               {/* Step content */}
-              <div style={{ marginTop: 16 }}>
+              <div>
                 {page === -1 && <StepStudio studios={studios} selectedStudio={selectedStudio} onChoose={chooseBookingStudio} />}
                 {page === 0 && types.length > 0 && <StepAppointmentType types={types} chosen={chosenType} onChoose={chooseType} instant={instantMode}
                   work={flash ? {} : typeWork} picked={pickedWork} onView={(tattoo, type) => setViewingWork({ tattoo, type })} onUnpick={() => setPickedWork(null)}
@@ -1172,39 +1212,6 @@ function BookingContent() {
                 )}
               </div>
 
-              {stepError && <p style={{ ...s.error, marginTop: 16 }}>{stepError}</p>}
-              {submitError && <p style={{ ...s.error, marginTop: 16 }}>{submitError}</p>}
-
-              {/* Next / Submit button */}
-              <button
-                style={{
-                  ...s.submitBtn,
-                  marginTop: 32,
-                  // While sending it stays solid (with a spinner), so it doesn't look unavailable.
-                  ...(!submitting && !studioLoading && (!nextEnabled() || (previewing && step >= totalSteps - 1)) ? s.submitBtnDisabled : {}),
-                  ...(submitting || studioLoading ? { cursor: 'progress' } : {}),
-                }}
-                onClick={handleNext}
-                disabled={!nextEnabled() || submitting || (previewing && step >= totalSteps - 1)}
-                aria-busy={submitting || studioLoading}
-              >
-                {studioLoading ? (
-                  <span className="bk-busy">
-                    <span className="bk-spinner" aria-hidden="true" />
-                    <span>Loading {selectedStudio.name || 'studio'}…</span>
-                  </span>
-                ) : submitting ? (
-                  // One clear phrase; a percentage only while photos upload.
-                  <span className="bk-busy">
-                    <span className="bk-spinner" aria-hidden="true" />
-                    <span>{submitPhase === 'Uploading photos…' ? `Uploading photos · ${Math.round(submitProgress * 100)}%` : (submitPhase || 'Just a moment…')}</span>
-                  </span>
-                ) : step < totalSteps - 1 ? 'Continue' : previewing ? 'End of preview' : instantMode ? (Number(instantChoice?.deposit) > 0 ? `Pay ${money(depositCharge(instantChoice?.deposit, { fee_absorbed: instantInfo?.fee_absorbed }).total)}` : 'Book') : 'Send request'}
-              </button>
-              {!submitting && !studioLoading && page >= 0 && (() => {
-                const missing = missingNow();
-                return missing.length > 0 && <p role="status" style={s.stillNeeded}>Still needed: {missing.join(' · ')}</p>;
-              })()}
             </>
           )}
 
@@ -1230,6 +1237,44 @@ function BookingContent() {
 
           <p style={s.wordmarkFooter}><Wordmark size={18} muted /></p>
         </div>
+      </div>
+
+      {/* The step's main action stays pinned at the bottom, like an app's toolbar. */}
+      {inForm && (
+        <div className="bk-actions">
+          <div className="bk-actions-inner">
+            {stepError && <p role="alert" style={{ ...s.error, marginBottom: 10 }}>{stepError}</p>}
+            {submitError && <p role="alert" style={{ ...s.error, marginBottom: 10 }}>{submitError}</p>}
+
+            {/* Next / Submit button */}
+            <button
+              style={{
+                ...s.submitBtn,
+                // While sending it stays solid (with a spinner), so it doesn't look unavailable.
+                ...(!submitting && !studioLoading && (!nextEnabled() || (previewing && step >= totalSteps - 1)) ? s.submitBtnDisabled : {}),
+                ...(submitting || studioLoading ? { cursor: 'progress' } : {}),
+              }}
+              onClick={handleNext}
+              disabled={!nextEnabled() || submitting || (previewing && step >= totalSteps - 1)}
+              aria-busy={submitting || studioLoading}
+            >
+              {studioLoading ? (
+                <span className="bk-busy">
+                  <span className="bk-spinner" aria-hidden="true" />
+                  <span>Loading {selectedStudio.name || 'studio'}…</span>
+                </span>
+              ) : submitting ? (
+                // One clear phrase; a percentage only while photos upload.
+                <span className="bk-busy">
+                  <span className="bk-spinner" aria-hidden="true" />
+                  <span>{submitPhase === 'Uploading photos…' ? `Uploading photos · ${Math.round(submitProgress * 100)}%` : (submitPhase || 'Just a moment…')}</span>
+                </span>
+              ) : step < totalSteps - 1 ? 'Continue' : previewing ? 'End of preview' : instantMode ? (Number(instantChoice?.deposit) > 0 ? `Pay ${money(depositCharge(instantChoice?.deposit, { fee_absorbed: instantInfo?.fee_absorbed }).total)}` : 'Book') : 'Send request'}
+            </button>
+            {missing.length > 0 && <p role="status" style={s.stillNeeded}>Still needed: {missing.length > 2 ? `${missing.slice(0, 2).join(' · ')} and ${missing.length - 2} more` : missing.join(' · ')}</p>}
+          </div>
+        </div>
+      )}
       </div>
     </div>
   );
@@ -1411,7 +1456,7 @@ function AllWorkSheet({ type, tattoos, picked, onView, onClose }) {
   const pickedHere = picked && picked.typeId === type.id;
   return (
     <div style={s.modalOverlay} onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={`${type.name}: the artist’s work`} style={{ ...s.modal, maxHeight: '88vh' }} onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={`${type.name}: the artist’s work`} style={{ ...s.modal, maxHeight: '88dvh' }} onClick={e => e.stopPropagation()}>
         <div style={s.modalHeader}>
           <div>
             <div style={s.modalTitle}>{type.name}</div>
@@ -1442,7 +1487,7 @@ function WorkViewer({ tattoo, type, picked, onPick, onUnpick, onClose }) {
     : '';
   return (
     <div style={s.modalOverlay} onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={tattoo.title || 'Tattoo'} style={{ ...s.modal, maxHeight: '92vh' }} onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={tattoo.title || 'Tattoo'} style={{ ...s.modal, maxHeight: '92dvh' }} onClick={e => e.stopPropagation()}>
         <div style={{ display: 'flex', gap: 8, overflowX: 'auto', scrollSnapType: 'x mandatory', background: 'rgba(var(--ink-rgb), 0.04)' }}>
           {images.map((src, i) => (
             <img key={i} src={src} alt={i === 0 ? tattoo.title : ''}
@@ -2446,7 +2491,7 @@ const s = {
   pageInner: {
     display: 'flex',
     justifyContent: 'center',
-    padding: '40px 20px 80px',
+    // Padding is in globals.css (.bk-main), with the phone's safe areas.
   },
   card: {
     width: '100%',
@@ -2562,31 +2607,7 @@ const s = {
   },
   submitBtnDisabled: { opacity: 0.4, cursor: 'not-allowed' },
 
-  // Progress header
-  // Stays at the top while the step scrolls. The shadow paints the page colour out to
-  // the screen edges (clipped to the header's height) so content doesn't show in the gutters.
-  progressHeader: {
-    position: 'sticky', top: 0, zIndex: 20, marginBottom: 0,
-    paddingTop: 'max(12px, env(safe-area-inset-top))', paddingBottom: 12,
-    background: 'var(--background)',
-    boxShadow: '0 0 0 100vmax var(--background)', clipPath: 'inset(0 -100vmax)',
-  },
-  progressTop: {
-    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-    marginBottom: 14, position: 'relative',
-  },
-  backBtn: {
-    width: 32, height: 32, background: 'none', border: 'none', boxShadow: 'none',
-    color: 'var(--main)', cursor: 'pointer', marginLeft: -7, borderRadius: '50%',
-    display: 'flex', alignItems: 'center', justifyContent: 'center',
-    padding: 0, flexShrink: 0,
-  },
-  stepTitle: {
-    fontFamily: 'var(--font-heading)', fontSize: 15, fontWeight: 700,
-    color: 'var(--main)', position: 'absolute', left: '50%', transform: 'translateX(-50%)',
-  },
-  stepCount: { fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 500, color: 'rgba(var(--ink-rgb), 0.45)', fontVariantNumeric: 'tabular-nums', minWidth: 32, textAlign: 'right' },
-  stillNeeded: { fontFamily: 'var(--font-body)', fontSize: 13, lineHeight: 1.5, color: 'rgba(var(--ink-rgb), 0.55)', margin: '12px 0 0', textAlign: 'center', textWrap: 'pretty' },
+  stillNeeded: { fontFamily: 'var(--font-body)', fontSize: 13, lineHeight: 1.45, color: 'rgba(var(--ink-rgb), 0.55)', margin: '8px 0 0', textAlign: 'center', textWrap: 'pretty' },
   progressTrack: { height: 3, background: 'rgba(var(--ink-rgb), 0.1)', borderRadius: 2, overflow: 'hidden' },
   progressFill: { height: '100%', background: 'var(--main)', borderRadius: 2, transition: 'width 0.3s ease' },
   stepHeading: {
@@ -2673,7 +2694,8 @@ const s = {
   modal: {
     width: '100%', maxWidth: 520,
     background: 'var(--sheet)', borderRadius: '20px 20px 0 0',
-    maxHeight: '70vh', display: 'flex', flexDirection: 'column',
+    maxHeight: '70dvh', display: 'flex', flexDirection: 'column',
+    paddingBottom: 'env(safe-area-inset-bottom, 0px)',
     overflow: 'hidden',
   },
   modalHeader: {
