@@ -13,6 +13,7 @@ import AppPromo from '../../components/AppPromo';
 import { canKeepPhotos, keepPhotos, keptPhotos, forgetPhotos } from '../../lib/pending-photos.mjs';
 import { COUNTRIES, DEFAULT_COUNTRY, fullPhone, joinName, splitName, splitPhone, validEmail, validPhone } from '../../lib/booking-contact.mjs';
 import { offeredTypes, sessionTypeFor, sessionChoicesFor } from '../../lib/booking-types.mjs';
+import { clockTime, stepNeeds, windowLabel, zoneName } from '../../lib/booking-steps.mjs';
 
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -49,7 +50,7 @@ const colourLabel = value => ({ 'Black & Grey': 'Black & grey', Color: 'Colour' 
 const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const DAY_VALUES = [1,2,3,4,5,6,0]; // ISO weekday → JS dayOfWeek (0=Sun)
 
-const STEP_TITLES = ['Session Type','Design Details','Availability','Contact Info','Review'];
+const STEP_TITLES = ['Appointment','Your design','Availability','Your details','Review'];
 const TOTAL_STEPS = 5;
 
 // Availability grid (static constants; dynamic range is computed inside AvailabilityGrid)
@@ -501,30 +502,21 @@ function BookingContent() {
 
   // ── Navigation ────────────────────────────────────────────────────────────
 
+  // What this step still needs before Continue works (shown under the button).
+  function missingNow() {
+    return stepNeeds(page, {
+      asks, needs, types, chosenType, sessionType,
+      isPiercing, designDetails, bodyLocations, tattooSize, skinTone, colourStyle, photoCount: photoFiles.length, notes,
+      instantMode, instantChoice, instantStart, studios, selectedStudio, windows: availabilityWindows, schedule: studioSchedule,
+      restrictSchedule, pushToLater, earliestDate,
+      first: contactFirst, last: contactLast, email: contactEmail, phoneCountry, phone: phoneNumber, guest, dob: contactDob,
+      session, createAccount, password: accountPassword, allergies, address: homeAddress,
+    });
+  }
+
   function nextEnabled() {
-    switch (page) {
-      case -1: return Boolean(selectedStudio) && placeReady === selectedStudio.id;
-      case 0: return types.length ? Boolean(chosenType) && !!sessionType : !!sessionType;
-      // A piercing always needs its details and placement; a tattoo what the form requires.
-      case 1: return (isPiercing ? designDetails.trim() : (!needs('design_details') || designDetails.trim())) &&
-        (isPiercing ? bodyLocations.length > 0 : (!needs('body_location') || bodyLocations.length > 0)) &&
-        (isPiercing || !needs('size') || tattooSize.trim()) &&
-        (isPiercing || !needs('skin_tone') || skinTone) &&
-        (isPiercing || !needs('color') || colourStyle) &&
-        (isPiercing || !needs('image_paths') || photoFiles.length > 0) &&
-        (!needs('notes') || notes.trim());
-      case 2: if (instantMode) return Boolean(instantChoice && instantStart);
-        return (!studios.length || !!selectedStudio) && (
-          !asks('availability_windows') ||
-          windowsFitSchedule(availabilityWindows, studioSchedule, restrictSchedule) || (pushToLater && earliestDate) ||
-          (!needs('availability_windows') && !availabilityWindows.length));
-      case 3: return contactFirst.trim() && contactLast.trim() && validEmail(contactEmail) &&
-        (phoneNumber.trim() ? validPhone(phoneCountry, phoneNumber) : !guest) &&
-        (!guest || contactDob) &&
-        (session || !createAccount || accountPassword.length >= 6) &&
-        (!needs('allergies') || allergies.trim()) && (!needs('address') || homeAddress.trim());
-      default: return true;
-    }
+    if (page === -1) return Boolean(selectedStudio) && placeReady === selectedStudio.id;
+    return missingNow().length === 0;
   }
 
   // The artist's appointment types at this place (empty: the standard sizes).
@@ -1072,18 +1064,14 @@ function BookingContent() {
               {/* Progress header */}
               <div style={s.progressHeader}>
                 <div style={s.progressTop}>
-                  <button style={s.backBtn} onClick={handleBack} disabled={step === 0}>
-                    {step > 0 ? '‹' : ''}
+                  <button style={{ ...s.backBtn, visibility: step > 0 ? 'visible' : 'hidden' }} onClick={handleBack} disabled={step === 0} aria-label="Back">
+                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M11 3.5 5.5 9l5.5 5.5" /></svg>
                   </button>
                   <span style={s.stepTitle}>{page === -1 ? 'Studio' : page === 2 && (instantMode || !asks('availability_windows')) ? 'Time' : STEP_TITLES[page]}</span>
-                  <div style={s.stepDots}>
-                    {Array.from({ length: totalSteps }, (_, i) => (
-                      <div key={i} style={{ ...s.dot, ...(i === step ? s.dotActive : i < step ? s.dotDone : {}) }} />
-                    ))}
-                  </div>
+                  <span style={s.stepCount}>{step + 1} of {totalSteps}</span>
                 </div>
                 <div style={s.progressTrack}>
-                  <div style={{ ...s.progressFill, width: `${step === totalSteps - 1 ? 100 : (step / totalSteps) * 100}%` }} />
+                  <div style={{ ...s.progressFill, width: `${((step + 1) / totalSteps) * 100}%` }} />
                 </div>
               </div>
 
@@ -1211,8 +1199,12 @@ function BookingContent() {
                     <span className="bk-spinner" aria-hidden="true" />
                     <span>{submitPhase === 'Uploading photos…' ? `Uploading photos · ${Math.round(submitProgress * 100)}%` : (submitPhase || 'Just a moment…')}</span>
                   </span>
-                ) : step < totalSteps - 1 ? 'Continue' : previewing ? 'End of preview' : instantMode ? (Number(instantChoice?.deposit) > 0 ? `Pay ${money(depositCharge(instantChoice?.deposit, { fee_absorbed: instantInfo?.fee_absorbed }).total)}` : 'Book') : 'Send Request'}
+                ) : step < totalSteps - 1 ? 'Continue' : previewing ? 'End of preview' : instantMode ? (Number(instantChoice?.deposit) > 0 ? `Pay ${money(depositCharge(instantChoice?.deposit, { fee_absorbed: instantInfo?.fee_absorbed }).total)}` : 'Book') : 'Send request'}
               </button>
+              {!submitting && !studioLoading && page >= 0 && (() => {
+                const missing = missingNow();
+                return missing.length > 0 && <p role="status" style={s.stillNeeded}>Still needed: {missing.join(' · ')}</p>;
+              })()}
             </>
           )}
 
@@ -1794,9 +1786,22 @@ function StepDesign({
 
 // Which of the artist's studios the booking is at.
 function StudioChoice({ studios, selectedStudio, onChooseStudio }) {
+  // One studio: nothing to choose, just say where the appointment is.
+  if (studios.length === 1) {
+    const studio = studios[0];
+    return (
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '12px 14px', borderRadius: 12, background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.08)' }}>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" style={{ flex: 'none', marginTop: 2, color: 'rgba(var(--ink-rgb), 0.5)' }}><path d="M8 14.5s4.5-4.2 4.5-7.8a4.5 4.5 0 0 0-9 0c0 3.6 4.5 7.8 4.5 7.8Z" /><circle cx="8" cy="6.6" r="1.6" /></svg>
+        <span style={{ display: 'grid', gap: 2, minWidth: 0, fontFamily: 'var(--font-body)' }}>
+          <span style={{ fontWeight: 600, fontSize: 14, color: 'var(--main)' }}>{studio.name}</span>
+          {studio.addressString && <span style={{ fontSize: 13, lineHeight: 1.45, color: 'rgba(var(--ink-rgb), 0.5)' }}>{studio.addressString}</span>}
+        </span>
+      </div>
+    );
+  }
   return (
     <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-        <legend style={{ ...s.label, marginBottom: 12 }}>{studios.length > 1 ? 'Choose a studio to see the artist’s working hours.' : 'Your appointment location'}</legend>
+        <legend style={{ ...s.label, marginBottom: 12 }}>Choose a studio to see the artist’s working hours.</legend>
         <div style={{ display: 'grid', gap: 10 }}>
           {studios.map(studio => <label key={studio.id} style={{ display: 'flex', alignItems: 'center', gap: 12,
             border: selectedStudio?.id === studio.id ? '1px solid rgba(var(--ink-rgb), 0.65)' : '1px solid rgba(var(--ink-rgb), 0.12)',
@@ -1821,7 +1826,7 @@ function StepAvailability({ availabilityWindows, setAvailabilityWindows, pushToL
   if (!availability.asked) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-        <h2 style={s.stepHeading}>{studios.length ? 'Where would you like to book?' : 'Choosing a time'}</h2>
+        <h2 style={s.stepHeading}>{studios.length > 1 ? 'Where would you like to book?' : 'Choosing a time'}</h2>
         {studios.length > 0 && <StudioChoice studios={studios} selectedStudio={selectedStudio} onChooseStudio={onChooseStudio} />}
         {ready && <p style={{ ...s.muted, margin: 0 }}>Once {artistName || 'the artist'} has looked at your request, they’ll send you times to choose from.</p>}
       </div>
@@ -1829,24 +1834,19 @@ function StepAvailability({ availabilityWindows, setAvailabilityWindows, pushToL
   }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      <h2 style={s.stepHeading}>{studios.length ? 'Where would you like to book?' : 'When are you available?'}</h2>
+      <h2 style={s.stepHeading}>{studios.length > 1 ? 'Where would you like to book?' : 'When are you available?'}</h2>
       {studios.length > 0 && <StudioChoice studios={studios} selectedStudio={selectedStudio} onChooseStudio={onChooseStudio} />}
       {ready && <>
-      {studios.length > 0 && <h3 style={{ ...s.stepHeading, fontSize: 20 }}>When are you available?</h3>}
-      {selectedStudio?.timezone && <p style={{ ...s.label, margin: 0 }}>Studio local time · {selectedStudio.timezone.replaceAll('_', ' ')}</p>}
+      {studios.length > 1 && <h3 style={{ ...s.stepHeading, fontSize: 20 }}>When are you available?</h3>}
 
       <div>
-        {appointment ? (
-          <p style={{ ...s.muted, marginBottom: 4 }}>
-            Your {appointment.name} takes around {formatLength(appointment.duration_minutes)}. Drag to select windows that fit.
-          </p>
-        ) : st && (
-          <p style={{ ...s.muted, marginBottom: 4 }}>
-            Drag to select the times that work for you; your artist confirms how long the session takes.
-          </p>
-        )}
-        <p style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.35)', margin: 0 }}>
-          Drag to select · tap a block to remove it{availability.required ? '' : ' · Optional'}
+        <p style={{ ...s.muted, marginBottom: 6 }}>
+          {appointment
+            ? `Your ${appointment.name} takes around ${formatLength(appointment.duration_minutes)}. Drag down a day to mark when you’re free; tap a block to remove it.`
+            : 'Drag down a day to mark when you’re free; tap a block to remove it. Your artist confirms how long the session takes.'}
+        </p>
+        <p style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.45)', margin: 0 }}>
+          {[selectedStudio?.timezone && `Times are ${zoneName(selectedStudio.timezone)}`, !availability.required && 'Optional'].filter(Boolean).join(' · ')}
         </p>
       </div>
 
@@ -2127,7 +2127,14 @@ function AvDayColumn({ label, onToggleDay, dayIndex, dayOfWeek, windows, drag, o
           <div key={i} style={{
             position: 'absolute', top, left: 2, right: 2, height: Math.max(AV_SLOT_H, height),
             background: 'rgba(var(--ink-rgb), 0.88)', borderRadius: 4, pointerEvents: 'none',
-          }} />
+            display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'center',
+            padding: '3px 0', overflow: 'hidden', color: 'var(--paper)', fontFamily: 'var(--font-body)',
+            fontSize: 10, fontWeight: 600, lineHeight: 1.2, fontVariantNumeric: 'tabular-nums',
+          }}>
+            {/* Start and end, so clients can see what they drew. */}
+            <span>{clockTime(w.startTime).replace(/[ap]m$/, '')}</span>
+            {height >= AV_SLOT_H * 2 && <span>{clockTime(w.endTime).replace(/[ap]m$/, '')}</span>}
+          </div>
         );
       })}
 
@@ -2257,7 +2264,7 @@ function StepContact({ first, setFirst, last, setLast, email, setEmail, phoneCou
           </label>
           {account.on && (
             <>
-              <input className="bk-input" type="password" autoComplete="new-password" placeholder="Choose a password (6+ characters)" value={account.password}
+              <input className="bk-input" type="password" autoComplete="new-password" placeholder="Password (6+ characters)" value={account.password}
                 onChange={e => account.setPassword(e.target.value)} minLength={6} aria-label="Account password" />
               <span style={{ ...s.muted, fontSize: 12, margin: 0, lineHeight: 1.5 }}>
                 By creating an account you agree to the{' '}
@@ -2357,7 +2364,7 @@ function StepReview({ sessionType, appointment, picked, designDetails, bodyLocat
       {studio && <ReviewGroup title="STUDIO" rows={[
         { label: 'Location', value: studio.name },
         studio.addressString && { label: 'Address', value: studio.addressString },
-        studio.timezone && { label: 'Time zone', value: studio.timezone.replaceAll('_', ' ') },
+        studio.timezone && { label: 'Times', value: zoneName(studio.timezone) },
       ].filter(Boolean)} />}
 
       {instant && <ReviewGroup title="APPOINTMENT" rows={Number(instant.type.deposit) > 0 ? [
@@ -2378,7 +2385,7 @@ function StepReview({ sessionType, appointment, picked, designDetails, bodyLocat
         ...windowsInDayOrder(availabilityWindows).map(w => {
           const dayIdx = DAY_VALUES.indexOf(w.dayOfWeek);
           const day = DAYS[dayIdx] ?? '?';
-          return { label: day, value: `${w.startTime}–${w.endTime}` };
+          return { label: day, value: windowLabel(w.startTime, w.endTime) };
         }),
         pushToLater && earliestDate && { label: 'From', value: earliestDate },
       ].filter(Boolean)} />}
@@ -2570,7 +2577,7 @@ const s = {
   },
   backBtn: {
     width: 32, height: 32, background: 'none', border: 'none', boxShadow: 'none',
-    color: 'rgba(var(--ink-rgb), 0.5)', fontSize: 22, cursor: 'pointer',
+    color: 'var(--main)', cursor: 'pointer', marginLeft: -7, borderRadius: '50%',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     padding: 0, flexShrink: 0,
   },
@@ -2578,10 +2585,8 @@ const s = {
     fontFamily: 'var(--font-heading)', fontSize: 15, fontWeight: 700,
     color: 'var(--main)', position: 'absolute', left: '50%', transform: 'translateX(-50%)',
   },
-  stepDots: { display: 'flex', gap: 5, alignItems: 'center' },
-  dot: { width: 5, height: 5, borderRadius: '50%', background: 'rgba(var(--ink-rgb), 0.15)' },
-  dotActive: { width: 7, height: 7, background: 'rgba(var(--ink-rgb), 1)' },
-  dotDone: { background: 'rgba(var(--ink-rgb), 0.45)' },
+  stepCount: { fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 500, color: 'rgba(var(--ink-rgb), 0.45)', fontVariantNumeric: 'tabular-nums', minWidth: 32, textAlign: 'right' },
+  stillNeeded: { fontFamily: 'var(--font-body)', fontSize: 13, lineHeight: 1.5, color: 'rgba(var(--ink-rgb), 0.55)', margin: '12px 0 0', textAlign: 'center', textWrap: 'pretty' },
   progressTrack: { height: 3, background: 'rgba(var(--ink-rgb), 0.1)', borderRadius: 2, overflow: 'hidden' },
   progressFill: { height: '100%', background: 'var(--main)', borderRadius: 2, transition: 'width 0.3s ease' },
   stepHeading: {
@@ -2750,7 +2755,7 @@ const s = {
   },
   reviewLabel: {
     fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 500,
-    color: 'rgba(var(--ink-rgb), 0.4)', width: 70, flexShrink: 0,
+    color: 'rgba(var(--ink-rgb), 0.45)', width: 96, flexShrink: 0,
   },
   reviewValue: {
     fontFamily: 'var(--font-body)', fontSize: 13,
