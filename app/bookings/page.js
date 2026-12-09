@@ -169,6 +169,8 @@ function BookingContent() {
   const largeTitleRef = useRef(null);
   // Which way the last step change went, so the new step slides in from that side.
   const lastStepRef = useRef(0);
+  // Continue was tapped before the step was complete: show what's still needed.
+  const [triedNext, setTriedNext] = useState(false);
   // Booked here wherever the artist takes it, including a studio on Vanta Studio: the
   // booking is passed to that studio and the client stays on this page.
   const instantMode = Boolean(instantInfo?.available);
@@ -511,6 +513,7 @@ function BookingContent() {
 
   // What this step still needs before Continue works (shown under the button).
   function missingNow() {
+    if (page === -1) return selectedStudio ? [] : ['A studio'];
     return stepNeeds(page, {
       asks, needs, types, chosenType, sessionType,
       isPiercing, designDetails, bodyLocations, tattooSize, skinTone, colourStyle, photoCount: photoFiles.length, notes,
@@ -617,6 +620,8 @@ function BookingContent() {
 
   function handleNext() {
     setStepError('');
+    // Not ready: say what's missing (only once they've tried to go on).
+    if (!nextEnabled()) { setTriedNext(true); return; }
     if (step < totalSteps - 1) { setStep(s => s + 1); }
     else if (!previewing) { handleSubmit(); }
   }
@@ -625,7 +630,7 @@ function BookingContent() {
     pageRef.current?.scrollTo({ top: 0 });
   }, [step, view]);
 
-  useEffect(() => { lastStepRef.current = step; }, [step]);
+  useEffect(() => { lastStepRef.current = step; setTriedNext(false); }, [step]);
 
   useEffect(() => {
     const el = pageRef.current;
@@ -892,7 +897,7 @@ function BookingContent() {
   const barTitle = inForm && !firstScreen ? stepName : (titleTucked && artist ? artist.name : '');
   const onBarBack = inForm && step > 0 ? handleBack : view === 'auth' ? () => setGuest(true) : null;
   const slide = step < lastStepRef.current ? 'back' : 'fwd';
-  const missing = inForm && !submitting && !studioLoading && page >= 0 ? missingNow() : [];
+  const missing = inForm && triedNext && !submitting && !studioLoading ? missingNow() : [];
 
   return (
     <div className="booking-page bk-app" ref={pageRef} style={{ animation: 'booking-fade-in 0.35s ease' }}>
@@ -1251,11 +1256,13 @@ function BookingContent() {
               style={{
                 ...s.submitBtn,
                 // While sending it stays solid (with a spinner), so it doesn't look unavailable.
-                ...(!submitting && !studioLoading && (!nextEnabled() || (previewing && step >= totalSteps - 1)) ? s.submitBtnDisabled : {}),
+                // Incomplete: dimmed but still tappable; a tap lists what's still needed.
+                ...(!submitting && !studioLoading && previewing && step >= totalSteps - 1 ? s.submitBtnDisabled : {}),
+                ...(!submitting && !studioLoading && !(previewing && step >= totalSteps - 1) && !nextEnabled() ? { opacity: 0.4 } : {}),
                 ...(submitting || studioLoading ? { cursor: 'progress' } : {}),
               }}
               onClick={handleNext}
-              disabled={!nextEnabled() || submitting || (previewing && step >= totalSteps - 1)}
+              disabled={Boolean(submitting) || studioLoading || (previewing && step >= totalSteps - 1)}
               aria-busy={submitting || studioLoading}
             >
               {studioLoading ? (
