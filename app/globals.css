@@ -3266,7 +3266,7 @@ footer {
 select.bk-input { height: 48px; padding-top: 0; padding-bottom: 0; }
 .bk-textarea { resize: vertical; min-height: 76px; }
 .bk-input::placeholder, .bk-phone input::placeholder { color: rgba(var(--ink-rgb), 0.38); }
-.bk-input:hover, .bk-phone:hover { border-color: rgba(var(--ink-rgb), 0.3); }
+@media (hover: hover) and (pointer: fine) { .bk-input:hover, .bk-phone:hover { border-color: rgba(var(--ink-rgb), 0.3); } }
 .bk-input:focus, .bk-phone:focus-within {
   border-color: var(--ink);
   box-shadow: 0 0 0 3px rgba(var(--ink-rgb), 0.1);
@@ -3322,7 +3322,7 @@ select.bk-input { height: 48px; padding-top: 0; padding-bottom: 0; }
   border: 1.5px solid rgba(var(--ink-rgb), 0.35); background: var(--surface, transparent); box-shadow: none;
   transition: background-color 120ms ease, border-color 120ms ease;
 }
-.bk-check input:hover { border-color: rgba(var(--ink-rgb), 0.6); }
+@media (hover: hover) and (pointer: fine) { .bk-check input:hover { border-color: rgba(var(--ink-rgb), 0.6); } }
 .bk-check input:checked { background: var(--ink); border-color: var(--ink); }
 .bk-check input:focus-visible { outline: 2px solid rgba(var(--ink-rgb), 0.5); outline-offset: 2px; }
 .bk-check svg {
@@ -3351,4 +3351,86 @@ select.bk-input { height: 48px; padding-top: 0; padding-bottom: 0; }
   background: var(--g-wall);
   color: var(--g-ink);
   font-family: var(--g-text);
+}
+
+/* Artist booking page (/bookings): behaves like an app on a phone. A bar pinned at the top
+   (back, title, step), the step's action pinned at the bottom, steps that slide in, and
+   press feedback on every control. */
+.bk-app { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: contain; }
+.bk-shell { min-height: 100%; display: flex; flex-direction: column; }
+.bk-main {
+  flex: 1 0 auto;
+  padding: 12px max(20px, env(safe-area-inset-right, 0px)) 32px max(20px, env(safe-area-inset-left, 0px));
+}
+/* Screens without the action bar (sign in, sent, paid) keep clear of the home indicator. */
+.bk-shell:not(:has(.bk-actions)) .bk-main { padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px)); }
+
+.bk-bar {
+  position: sticky; top: 0; z-index: 30;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: color-mix(in srgb, var(--background) 86%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  backdrop-filter: saturate(180%) blur(16px);
+  box-shadow: 0 1px 0 transparent;
+  transition: box-shadow 0.2s ease;
+}
+.bk-bar[data-raised] { box-shadow: 0 1px 0 rgba(var(--ink-rgb), 0.09); }
+.bk-bar-inner {
+  max-width: 560px; margin: 0 auto; height: 52px; padding: 0 10px;
+  display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; align-items: center;
+}
+.bk-bar-back {
+  width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: none; color: var(--main); cursor: pointer;
+  box-shadow: none !important;
+}
+.bk-bar-title {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0;
+  font-family: var(--font-heading); font-size: 16px; font-weight: 700; color: var(--main);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.bk-bar-title > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bk-bar-title[data-hidden] { opacity: 0; transform: translateY(6px); pointer-events: none; }
+.bk-bar-avatar { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; flex: none; }
+.bk-bar-count {
+  justify-self: end; padding-right: 8px;
+  font-family: var(--font-body); font-size: 13px; font-weight: 500;
+  color: rgba(var(--ink-rgb), 0.45); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.bk-progress { max-width: 520px; margin: 0 auto; height: 2px; background: rgba(var(--ink-rgb), 0.08); }
+.bk-progress > div { height: 100%; background: var(--main); transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+.bk-actions {
+  position: sticky; bottom: 0; z-index: 30;
+  padding: 12px max(20px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
+  background: color-mix(in srgb, var(--background) 88%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  backdrop-filter: saturate(180%) blur(16px);
+  box-shadow: 0 -1px 0 rgba(var(--ink-rgb), 0.09);
+}
+.bk-actions-inner { max-width: 520px; margin: 0 auto; }
+
+/* A new step slides in from the side it came from. `backwards` only: once in, nothing
+   stays transformed, so the photo and placement sheets still cover the whole screen. */
+.bk-screen { animation: bk-screen-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.bk-screen--back { animation-name: bk-screen-back; }
+@keyframes bk-screen-in { from { opacity: 0; transform: translateX(28px); } }
+@keyframes bk-screen-back { from { opacity: 0; transform: translateX(-28px); } }
+@keyframes bk-fade { from { opacity: 0; } }
+
+/* Controls answer the finger straight away: no tap delay, no grey flash, no text selection. */
+.bk-app button, .bk-app [role='button'], .bk-app label {
+  touch-action: manipulation;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+}
+.bk-app button { transition: transform 0.12s ease-out, opacity 0.12s ease-out; }
+.bk-app button:active:not(:disabled) { transform: scale(0.97); }
+.bk-app .bk-bar-back:active { transform: scale(0.9); background: rgba(var(--ink-rgb), 0.06); }
+
+@media (prefers-reduced-motion: reduce) {
+  .bk-screen, .bk-screen--back { animation: bk-fade 0.2s ease backwards; }
+  .bk-progress > div, .bk-bar-title, .bk-app button { transition: none; }
+  .bk-app button:active:not(:disabled) { transform: none; opacity: 0.7; }
 }
