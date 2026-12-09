@@ -468,7 +468,7 @@ function BookingFormBuilder({ header, note }) {
 // Vanta Pro, shown from the client's side: the day before the appointment their phone has the
 // artist's reminder text and emails, all from the artist. Each perk lights up its notifications.
 export const proPerks = [
-  { key: 'remind', title: 'Reminders that go out for you', text: 'Emails 7 days and 24 hours before, and a text the day before for clients who agree to SMS. Clients with the Vanta app get a notification instead.' },
+  { key: 'remind', title: 'Reminders that go out for you', text: 'Up to two reminder emails, 7 days, 3 days or 24 hours before, and a text the day before for clients who agree to SMS. Clients with the Vanta app get a notification instead.' },
   { key: 'inbox', title: 'Emails from your own inbox', text: 'Confirmations and reminders come from your Gmail or Outlook, so clients reply straight to you.' },
   { key: 'link', title: 'Your own booking address', text: 'A short link that’s yours, for your bio and your cards.' },
 ];
