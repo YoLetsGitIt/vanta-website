@@ -1,0 +1,26 @@
+/* The page passes the wordmark's size and spacing in through its own footerMark class; this only adds the
+   stencil that traces it the first time it comes into view. */
+.mark { position: relative; isolation: isolate; white-space: nowrap; }
+.letter { position: relative; z-index: 1; }
+.probe { display: inline-block; width: 0; height: 0; }
+
+/* Behind the ink: once a letter fills, only the outer half of its line shows, like a stencil's edge. */
+.stencil { position: absolute; left: 0; top: 0; z-index: 0; overflow: visible; pointer-events: none; }
+.stencil text {
+  fill: none; stroke: var(--g-stencil, #5a3fd6); stroke-width: 1.5px; stroke-linejoin: round;
+  stroke-dasharray: 6em 6em; stroke-dashoffset: 6em;
+}
+
+/* Hidden until it plays; it is only armed when it starts off screen. */
+.mark[data-phase=armed] .letter { opacity: 0; }
+
+.mark[data-phase=play] .letter { opacity: 0; animation: ink .9s cubic-bezier(.4, 0, .2, 1) calc(.8s + var(--i) * 120ms) forwards; }
+.mark[data-phase=play] .stencil text {
+  animation:
+    trace 1.5s cubic-bezier(.45, .05, .25, 1) calc(var(--i) * 120ms) forwards,
+    wipe .6s ease calc(1.95s + var(--i) * 120ms) forwards;
+}
+
+@keyframes trace { to { stroke-dashoffset: 0; } }
+@keyframes ink { to { opacity: 1; } }
+@keyframes wipe { to { opacity: 0; } }

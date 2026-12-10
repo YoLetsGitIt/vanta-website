@@ -33,6 +33,16 @@ export const metadata = {
   icons: {
     icon: '/vanta-app-icon.png',
   },
+  // Link previews (iMessage, Instagram, Slack): a card per audience; pages that set their own replace this one.
+  metadataBase: new URL('https://www.vanta.tattoo'),
+  openGraph: {
+    siteName: 'Vanta',
+    type: 'website',
+    title: 'Vanta | Find Your Next Tattoo',
+    description: 'Browse real work from tattoo artists, save the pieces you love and book your artist, all in the Vanta app.',
+    images: [{ url: '/og/og-home.jpg', width: 1200, height: 630, alt: 'Vanta: find your next tattoo' }],
+  },
+  twitter: { card: 'summary_large_image' },
 };
 
 export default function RootLayout({ children }) {

@@ -51,14 +51,15 @@
 .price { padding: var(--section) var(--gutter); }
 .priceInner { max-width: 1600px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 96px); align-items: center; }
 .priceCopy { display: grid; gap: 18px; }
-.priceCard { background: var(--card); border-radius: 24px; padding: clamp(24px, 3vw, 44px); display: grid; gap: 16px; justify-items: start; box-shadow: 0 0 0 1px var(--line), 0 30px 60px -40px rgba(17,18,20,.45); }
-.amount { display: flex; align-items: baseline; gap: 10px; }
-.amount b { font: 700 clamp(48px, 5vw, 76px)/1 var(--g-display); letter-spacing: -0.05em; }
-.amount span { font: 400 13px/1 var(--g-mono); color: var(--g-placard); }
-.priceNote { font-size: 15px; color: var(--g-ink-2); }
-.priceCard ul { display: grid; gap: 9px; padding: 14px 0 !important; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); width: 100%; }
-.priceCard li { display: flex; gap: 12px; font-size: 15px; }
-.priceCard li::before { content: '✓'; color: var(--g-stencil); font-weight: 700; }
+.priceCard { max-width: 560px; width: 100%; justify-self: end; }
+.priceList { max-width: 560px; }
+/* Side by side, the list sits under the words and the card beside both; stacked, the price comes before the list. */
+@media (min-width: 1101px) {
+  .priceInner { row-gap: 28px; }
+  .priceCopy { grid-column: 1; grid-row: 1; align-self: end; }
+  .priceCard { grid-column: 2; grid-row: 1 / span 2; }
+  .priceList { grid-column: 1; grid-row: 2; align-self: start; }
+}
 .textLink { font-size: 14px; font-weight: 500; color: var(--g-ink-2) !important; min-height: 44px; display: inline-flex; align-items: center; }
 
 /* Closing call to action: one dark band with the room */
@@ -91,6 +92,8 @@
 /* Tablet */
 @media (max-width: 1100px) {
   .priceInner { grid-template-columns: 1fr; }
+  .priceCard { justify-self: start; }
+  .priceInner { row-gap: 28px; }
   .roles { grid-template-columns: 1fr 1fr 1fr; }
   .ctaInner { grid-template-columns: 1fr; }
   .ctaRoom { position: absolute; inset: 0; opacity: .3; -webkit-mask-image: none; mask-image: none; }
@@ -142,4 +145,6 @@
   .roles li, .roles li:first-child, .roles li + li, .roles li:last-child { padding: 20px 0; border-radius: 0; background: none; box-shadow: none; }
   .roles li:first-child { padding-top: 8px; } .roles li:last-child { padding-bottom: 0; }
   .roles b { font-size: 21px; } .roles span { font-size: 16px; }
+  .page .roles { padding-bottom: 44px !important; }
+  .page .price { position: relative; margin-top: -26px; border-radius: 26px 26px 0 0; background: var(--g-wall); }
 }

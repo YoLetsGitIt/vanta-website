@@ -1,0 +1,200 @@
+/* "Before Vanta" played out (StudioShift.js), in the section's colours (--fg, --bg, --em).
+   Phases: idle (scraps hidden), before (scraps in, one after another), say (the problem on a card over them),
+   strike (crossed out), merge (everything drifts together and fades), after (the panel's piece fades in; see
+   .reveal in phone.module.css). The server renders after. */
+
+/* Over the panel's piece: the scraps. A white panel gets a desk-coloured ground while they're up, so white paper
+   shows on it; it fades as the piece arrives. */
+.scraps { position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; transition: background-color .5s ease; }
+.scraps[data-paper]:is([data-phase=idle], [data-phase=before], [data-phase=say], [data-phase=strike]) { background: #e6e1d6; }
+
+/* The scraps: placed by their centre, turned a little, each its own kind of paper. */
+.item { position: absolute; left: var(--x); top: var(--y); width: var(--w, clamp(150px, 52%, 230px)); opacity: 0;
+  transform: translate(-50%, -50%) rotate(var(--r)) translateY(10px) scale(.92);
+  transition: left .6s cubic-bezier(.6, 0, .3, 1), top .6s cubic-bezier(.6, 0, .3, 1), transform .6s cubic-bezier(.6, 0, .3, 1), opacity .35s ease;
+  font: 400 14px/1.35 var(--g-text); color: #24211c; }
+.scraps:is([data-phase=before], [data-phase=say], [data-phase=strike]) .item { opacity: 1; transform: translate(-50%, -50%) rotate(var(--r)); transition: transform .5s cubic-bezier(.2, .9, .3, 1.2) var(--d), opacity .3s ease var(--d); }
+.scraps[data-phase=merge] .item, .scraps[data-phase=after] .item { left: 50%; top: 50%; opacity: 0; transform: translate(-50%, -50%) rotate(0deg) scale(.35);
+  transition-delay: calc(var(--i) * 70ms), calc(var(--i) * 70ms), calc(var(--i) * 70ms), calc(.25s + var(--i) * 70ms); }
+
+.item > * { box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 8px 20px -8px rgba(0,0,0,.28); }
+.mail { display: grid; gap: 2px; padding: 9px 11px 10px; border-radius: 8px; background: #fff; border-top: 3px solid #c8c2b6; }
+.mail small { font-size: 11px; color: #8a8378; } .mail b { font-weight: 600; }
+.sheet { display: grid; border-radius: 4px; overflow: hidden; background: #fff; font: 400 11px/1 ui-monospace, Menlo, monospace; }
+.sheet div { display: grid; grid-template-columns: 1fr 1fr; }
+.sheet div:first-child { background: #e9eee7; font-weight: 600; }
+.sheet span { padding: 6px 7px; border-right: 1px solid #e1ddd4; border-bottom: 1px solid #e1ddd4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Bookings' pile-up. The pieces inside each scrap run while the scraps are up (before, say, strike), timed from when
+   their scrap lands (--d); without motion they simply show their last frame. */
+.diary { position: relative; display: grid; gap: 1px; padding: 10px 12px 12px 16px; border-radius: 3px;
+  background: radial-gradient(circle at 88% 14%, transparent 15px, rgba(140,96,52,.22) 16px, rgba(140,96,52,.1) 18px, transparent 19px), #fbf7ea linear-gradient(transparent 21px, rgba(80,110,160,.18) 21px) 0 8px / 100% 22px;
+  font: 400 15px/22px 'Bradley Hand', 'Segoe Print', 'Comic Sans MS', cursive; color: #2a2620; }
+.diary b { font: 700 11px/22px var(--g-mono); letter-spacing: .08em; color: #b3261e; }
+.diary p { margin: 0; } .diary p span { display: inline-block; min-width: 3.4em; font-weight: 700; }
+.diary del { text-decoration-color: #2a2620; opacity: .55; }
+.diary p[data-clash] { position: relative; }
+.diary p[data-clash=ring]::after { content: ''; position: absolute; left: -6px; top: 1px; width: 70px; height: 44px; border: 2px solid #c5302a; border-radius: 50%; transform: rotate(-4deg); }
+.banner { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 14px; background: rgba(250,250,248,.96); backdrop-filter: blur(8px); }
+.banner svg { flex: none; width: 26px; height: 26px; padding: 6px; border-radius: 8px; background: #34c759; fill: #fff; }
+.banner span { flex: 1; display: grid; font-size: 12.5px; color: #5d574e; } .banner b { font-size: 13.5px; color: #1a1510; font-weight: 600; }
+.banner small { align-self: flex-start; font-size: 11px; color: #8a8378; }
+.thread { display: grid; gap: 5px; padding: 10px; border-radius: 14px; background: #fff; }
+.thread header { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 2px; font-size: 13px; }
+.thread header b { font-weight: 600; }
+.thread p { justify-self: start; margin: 0; padding: 7px 11px; border-radius: 15px 15px 15px 5px; background: #efede8; font-size: 13px; line-height: 1.3; }
+.thread p[data-nudge] { background: #e9e3ff; font-weight: 600; }
+@property --n { syntax: '<integer>'; inherits: false; initial-value: 14; }
+.thread .count { --n: 14; counter-reset: n var(--n); min-width: 22px; padding: 2px 7px; border-radius: 99px; background: #ff3b30; color: #fff; font: 600 11.5px/1.2 var(--g-text); font-style: normal; text-align: center; }
+.count::after { content: counter(n); }
+.typing { justify-self: start; display: flex; align-items: center; gap: 3px; box-sizing: border-box; height: 0; padding: 0 11px; margin: -2.5px 0; border-radius: 15px; background: #efede8; opacity: 0; overflow: hidden; }
+.typing i { width: 5px; height: 5px; border-radius: 50%; background: #9a948b; }
+.mail { position: relative; }
+.unread { position: absolute; top: 8px; right: 9px; padding: 2px 7px; border-radius: 99px; background: #2d5fae; color: #fff; font-size: 10.5px; font-weight: 600; }
+.sticky { padding: 12px 12px 14px; border-radius: 2px; background: #ffd1dc; font: 700 15px/1.25 'Bradley Hand', 'Segoe Print', 'Comic Sans MS', cursive; color: #5c1a2b; text-align: center; }
+
+/* Stations' pile-up: two calendars, a clock running to 1:00, the studio chat. */
+.calCard { display: grid; gap: 7px; padding: 9px 10px 10px; border-radius: 12px; background: #fff; }
+.calCard header { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #3d3830; }
+.calCard header i { width: 9px; height: 9px; border-radius: 3px; background: var(--c); }
+.event { display: grid; gap: 1px; padding: 7px 9px 8px; border-radius: 8px; background: color-mix(in srgb, var(--c) 20%, #fff); font-size: 12.5px; color: #4b453d; }
+.event b { font-size: 13px; color: #1a1510; font-weight: 600; font-variant-numeric: tabular-nums; }
+.event span { margin-top: 3px; }
+.circle { position: relative; text-decoration: none; font-weight: 600; color: #1a1510; }
+.circle::after { content: ''; position: absolute; inset: -5px -10px; border: 2px solid #c5302a; border-radius: 50%; transform: rotate(-3deg); }
+.clock { display: grid; justify-items: center; gap: 2px; padding: 10px 12px 12px; border-radius: 16px; background: #1c1c1e; color: #fff; }
+.clock small { font-size: 11px; opacity: .6; }
+.clock b { display: grid; font: 700 30px/1.05 var(--g-text); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.clock b span { grid-area: 1 / 1; justify-self: center; }
+.clock b span:not(:last-child) { opacity: 0; }
+.clock b span:last-child { color: #ff6b62; }
+.arrive { font-size: 11.5px; font-weight: 600; color: #ff8a80; }
+.thread p b { display: block; margin-bottom: 1px; font-size: 11px; font-weight: 600; color: #6d675f; }
+.thread p[data-nudge=alert] { background: #ffe1de; color: #7a1712; font-weight: 500; }
+.thread p[data-nudge=alert] b { color: #a3281f; }
+
+/* Clients' pile-up: duplicate contacts, the paper form in its folder, a spreadsheet, the studio chat. */
+.contacts { position: relative; display: grid; padding: 9px 10px 4px; border-radius: 14px; background: #fff; }
+.contacts header { padding: 0 2px 6px; font-size: 11.5px; font-weight: 600; color: #8a8378; }
+.contacts p { position: relative; display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 2px; border-top: 1px solid rgba(26,21,16,.08); }
+.contacts p > i { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #cfd6e4; color: #3a465e; font: 600 12px/1 var(--g-text); font-style: normal; }
+.contacts p > span:not(.pen) { display: grid; font-size: 11.5px; color: #6f695f; }
+.contacts b { font-size: 13px; color: #1a1510; font-weight: 600; }
+.pen { position: absolute; font: 700 15px/1 'Bradley Hand', 'Segoe Print', 'Comic Sans MS', cursive; color: #c5302a; white-space: nowrap; transform: rotate(-6deg); }
+.contacts .pen { left: 34%; bottom: -24px; }
+.folder { position: relative; padding: 16px 8px 8px; border-radius: 4px 10px 6px 6px; background: #d9b97c; box-shadow: inset 0 -30px 0 #cfab6a !important; }
+.tab { position: absolute; left: 0; top: -14px; padding: 4px 12px 3px; border-radius: 6px 6px 0 0; background: #d9b97c; font: 600 10px/1.2 var(--g-mono); letter-spacing: .06em; color: #6a4e1c; }
+.form { position: relative; display: grid; gap: 5px; padding: 9px 10px 11px; border-radius: 2px; background: #fff; transform: rotate(-2deg) translateY(-4px); box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+.form b { font-size: 12.5px; font-weight: 700; }
+.form p { position: relative; display: flex; align-items: baseline; gap: 8px; margin: 0; padding-bottom: 2px; border-bottom: 1px solid #e1ddd4; font-size: 11px; color: #8a8378; }
+.form p > span:not(.pen) { min-width: 40px; }
+.form p i { font: 400 14px/1.1 'Bradley Hand', 'Segoe Print', 'Comic Sans MS', cursive; font-style: normal; color: #24211c; }
+.form .pen { right: 4px; top: -6px; font-size: 16px; }
+.blank { flex: 1; height: 12px; }
+.book { display: grid; gap: 4px; padding: 7px; border-radius: 8px; background: #217346; }
+.book small { padding: 0 3px; font: 600 11px/1.2 var(--g-text); color: #fff; }
+.book .sheet { box-shadow: none !important; }
+
+/* Reminders and campaigns' pile-up: the post few see, texting one by one, the no-show, the list. */
+.post2 { display: grid; border-radius: 10px; overflow: hidden; background: #fff; }
+.art { display: grid; place-items: center; gap: 2px; aspect-ratio: 1 / .62; background: linear-gradient(140deg, #2b2b2b, #0f0f0f); color: #fff; text-align: center; }
+.art b { font: 800 22px/1 var(--g-display); letter-spacing: -0.04em; } .art span { font-size: 11px; opacity: .75; }
+.insight { display: grid; gap: 4px; padding: 8px 10px 10px; }
+.insight small { font-size: 10.5px; color: #8a8378; } .insight p { margin: 0; font-size: 12px; color: #4b453d; } .insight b { color: #1a1510; font-weight: 700; }
+.reach { display: block; height: 6px; border-radius: 3px; background: #ece9e3; overflow: hidden; }
+.reach i { display: block; width: 14%; height: 100%; border-radius: 3px; background: #e0592a; }
+.sms { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; padding: 10px; border-radius: 14px; background: #fff; white-space: normal; }
+.sms header { display: grid; font-size: 12.5px; } .sms header b { font-weight: 600; } .sms header span { font-size: 11px; color: #8a8378; }
+.sms p { justify-self: end; width: fit-content; max-width: 92%; box-sizing: border-box; margin: 0; padding: 7px 11px; border-radius: 15px 15px 5px 15px; background: #2f7cf6; color: #fff; font-size: 12.5px; line-height: 1.3; }
+.sms footer { display: grid; gap: 4px; }
+.progress { display: block; height: 5px; border-radius: 3px; background: #ece9e3; overflow: hidden; }
+.progress i { display: block; width: 1.2%; min-width: 4px; height: 100%; background: #2f7cf6; }
+.sms small { font-size: 11px; color: #6f695f; font-variant-numeric: tabular-nums; }
+.of { --n: 3; counter-reset: n var(--n); } .of::after { content: counter(n); }
+.calCard { position: relative; }
+.calCard .pen { left: 8px; bottom: -24px; }
+.list { display: grid; padding: 9px 12px 11px; border-radius: 3px; background: #fbf7ea linear-gradient(transparent 21px, rgba(80,110,160,.18) 21px) 0 8px / 100% 22px;
+  font: 400 15px/22px 'Bradley Hand', 'Segoe Print', 'Comic Sans MS', cursive; color: #2a2620; }
+.list b { font: 700 11px/22px var(--g-mono); letter-spacing: .06em; text-transform: uppercase; color: #b3261e; }
+.list p { display: flex; justify-content: space-between; margin: 0; }
+.list p span { color: #1d7a4a; font-weight: 700; } .list p span[data-no] { color: #c5302a; }
+.list p[data-more] { color: #8a8378; }
+
+/* The money's pile-up: the bank app's transfers, a client who says she paid, the handwritten list. */
+.bank { position: relative; display: grid; padding: 10px 11px 6px; border-radius: 14px; background: #fff; }
+.bank header { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 5px; font-size: 12.5px; }
+.bank header b { font-weight: 600; } .bank header small { font-size: 11px; color: #8a8378; }
+.bank p { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; padding: 6px 0; border-top: 1px solid rgba(26,21,16,.08); }
+.bank p span { display: grid; font-size: 11px; color: #8a8378; } .bank p b { font-size: 12.5px; color: #1a1510; font-weight: 600; letter-spacing: .01em; }
+.bank p i { font-size: 12.5px; font-style: normal; font-weight: 600; color: #1d7a4a; font-variant-numeric: tabular-nums; }
+.bank .circle { font-weight: 500; color: #6f695f; }
+.bank .pen { left: 12px; bottom: -22px; }
+.list { position: relative; }
+.list .pen { left: 8px; bottom: -22px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .scraps:is([data-phase=before], [data-phase=say], [data-phase=strike]) .banner { animation: buzz .5s linear calc(var(--d) + .55s) 2; }
+  .scraps:is([data-phase=before], [data-phase=say], [data-phase=strike]) .thread p { animation: bubble .35s cubic-bezier(.2, .9, .3, 1.3) calc(var(--d) + .25s + var(--k) * .55s) backwards; }
+  .scraps:is([data-phase=before], [data-phase=say], [data-phase=strike]) .thread p[data-nudge] { animation-delay: calc(var(--d) + 1.9s); }
+  .scraps:is([data-phase=before], [data-phase=say], [data-phase=strike]) .typing { animation: typing 1.9s linear var(--d) backwards; }
+  .scraps:is([data-phase=before], [data-phase=say], [data-phase=strike]) .typing i { animation: dot .9s ease-in-out infinite; }
+  .typing i:nth-child(2) { animation-delay: .15s !important; } .typing i:nth-child(3) { animation-delay: .3s !important; }
+  .scraps:is([data-phase=before], [data-phase=say], [data-phase=strike]) .count { animation: tally 2.4s cubic-bezier(.3, 0, .2, 1) calc(var(--d) + .2s) backwards; }
+  .scraps:is([data-phase=before], [data-phase=say], [data-phase=strike]) .diary p[data-clash=ring]::after { animation: ring .6s ease-out calc(var(--d) + 1.2s) backwards; }
+  .scraps:is([data-phase=before], [data-phase=say], [data-phase=strike]) .circle::after { animation: ring .6s ease-out calc(var(--d) + var(--rd)) backwards; }
+  .scraps:is([data-phase=before], [data-phase=say], [data-phase=strike]) .pen { animation: ring .5s ease-out calc(var(--d) + var(--rd)) backwards; }
+  .scraps:is([data-phase=before], [data-phase=say], [data-phase=strike]) .reach i { animation: reach 1.2s cubic-bezier(.3, 0, .2, 1) calc(var(--d) + .5s) backwards; }
+  .scraps:is([data-phase=before], [data-phase=say], [data-phase=strike]) .progress i { animation: crawl 3s linear calc(var(--d) + .4s) backwards; }
+  .scraps:is([data-phase=before], [data-phase=say], [data-phase=strike]) .of { animation: tally 3s steps(2, end) calc(var(--d) + .4s) backwards; }
+  .scraps:is([data-phase=before], [data-phase=say], [data-phase=strike]) .list p { animation: bubble .3s ease-out calc(var(--d) + .3s + var(--li, 0) * .25s) backwards; }
+  /* The clock: a minute every .8s, then 1:00 in red and the clients arriving. */
+  .scraps:is([data-phase=before], [data-phase=say], [data-phase=strike]) .clock b span:nth-child(1) { animation: tick1 2.4s linear calc(var(--d) + .3s) both; }
+  .scraps:is([data-phase=before], [data-phase=say], [data-phase=strike]) .clock b span:nth-child(2) { animation: tick2 2.4s linear calc(var(--d) + .3s) both; }
+  .scraps:is([data-phase=before], [data-phase=say], [data-phase=strike]) .clock b span:nth-child(3),
+  .scraps:is([data-phase=before], [data-phase=say], [data-phase=strike]) .arrive { animation: tick3 2.4s linear calc(var(--d) + .3s) both; }
+}
+@keyframes tick1 { 0%, 33% { opacity: 1; } 33.5%, 100% { opacity: 0; } }
+@keyframes tick2 { 0%, 33% { opacity: 0; } 33.5%, 66% { opacity: 1; } 66.5%, 100% { opacity: 0; } }
+@keyframes tick3 { 0%, 66% { opacity: 0; } 66.5%, 100% { opacity: 1; } }
+@keyframes buzz { 0%, 100% { transform: none; } 15% { transform: translateX(-3px) rotate(-1.5deg); } 30% { transform: translateX(3px) rotate(1.5deg); } 45% { transform: translateX(-2px); } 60% { transform: translateX(2px); } 75% { transform: translateX(-1px); } }
+@keyframes bubble { from { opacity: 0; transform: translateY(6px) scale(.9); } }
+/* The dots show between the second message and the nudge, then give way to it. */
+@keyframes typing { 0%, 54% { height: 0; margin: -2.5px 0; opacity: 0; } 57%, 97% { height: 24px; margin: 0; opacity: 1; } 100% { height: 0; margin: -2.5px 0; opacity: 0; } }
+@keyframes dot { 0%, 100% { opacity: .35; transform: none; } 50% { opacity: 1; transform: translateY(-2px); } }
+@keyframes tally { from { --n: 1; } }
+@keyframes reach { from { width: 0; } }
+@keyframes crawl { from { width: 0; min-width: 0; } }
+@keyframes ring { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+/* While the problem is on screen the scraps step back behind it. */
+.scraps:is([data-phase=say], [data-phase=strike]) .item { opacity: .38; transition-delay: 0s; }
+
+/* The problem, on a card in the section's own colours, then crossed out. */
+.say { position: absolute; left: 50%; top: 50%; z-index: 3; width: min(calc(100% - 32px), 400px); padding: 16px 18px 20px; border-radius: 18px;
+  background: var(--bg); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.1), 0 24px 50px -18px rgba(0,0,0,.55);
+  opacity: 0; transform: translate(-50%, -44%) scale(.96); transition: opacity .35s ease, transform .5s cubic-bezier(.2, .9, .3, 1); }
+.scraps:is([data-phase=say], [data-phase=strike]) .say { opacity: 1; transform: translate(-50%, -50%); }
+.scraps[data-phase=merge] .say { opacity: 0; transform: translate(-50%, -50%) scale(.4); transition: opacity .35s ease .2s, transform .6s cubic-bezier(.6, 0, .3, 1); }
+.label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px 6px 9px; border-radius: 99px; background: var(--fg); color: var(--bg);
+  font: 500 12px/1 var(--g-mono); letter-spacing: .04em; text-transform: uppercase; }
+.label::before { content: '✕'; font-size: 11px; }
+.say p { margin: 12px 0 0; font: 500 clamp(19px, 1.7vw, 24px)/1.32 var(--g-text); letter-spacing: -0.02em; text-wrap: pretty; }
+.say s { text-decoration: none; background: linear-gradient(var(--em), var(--em)) 0 58% / 0 3px no-repeat; transition: background-size 1.1s cubic-bezier(.6, 0, .2, 1); }
+.scraps:is([data-phase=strike], [data-phase=merge]) .say s { background-size: 100% 3px; }
+
+
+@media (max-width: 760px) {
+  .item { width: var(--w, clamp(140px, 56%, 210px)); font-size: 13px; }
+  .scraps .diary { font-size: 14px; } .scraps .thread p { font-size: 12.5px; }
+  .item { left: var(--px, var(--x)); top: var(--py, var(--y)); }
+  .item[data-phone=hide] { display: none; }
+  .contacts .pen { left: 6%; bottom: -22px; font-size: 14px; }
+  .form .pen { right: -6px; top: -20px; font-size: 15px; }
+  .say p { font-size: 19px; }
+}
+/* Reduced motion: the same steps as fades, nothing drifts or scales. */
+@media (prefers-reduced-motion: reduce) {
+  .scraps .item, .scraps .say { transform: translate(-50%, -50%) rotate(var(--r, 0deg)) !important; transition-property: opacity !important; }
+  .scraps:is([data-phase=merge], [data-phase=after]) .item { left: var(--x); top: var(--y); }
+  .say s { transition-duration: .3s; }
+}

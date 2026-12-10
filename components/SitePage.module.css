@@ -1,0 +1,41 @@
+/* Frame for the smaller gallery pages: same bar and type as the home and studio pages. */
+.page {
+  --gutter: max(clamp(16px, 3.2vw, 48px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --line: color-mix(in srgb, var(--g-ink) 11%, transparent);
+  --card: #fff;
+  height: 100dvh; width: 100%; margin: 0; padding: 0; overflow-y: auto; overflow-x: hidden; position: relative;
+  display: flex; flex-direction: column; overscroll-behavior: none;
+}
+.page a { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.page a:focus-visible { outline: 2px solid var(--g-stencil); outline-offset: 4px; border-radius: 4px; }
+.page h1, .page h2, .page h3 { font-family: var(--g-display); color: inherit; margin: 0; max-width: none; text-wrap: balance; }
+.page p { margin: 0; }
+.page em { font-style: normal; color: var(--g-stencil); }
+
+.navigation { flex: none; height: 88px; padding-inline: var(--gutter); display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.wordmark { font: 800 30px/1 var(--g-display); letter-spacing: -0.065em; min-height: 44px; display: inline-flex; align-items: center; }
+.navigation nav { display: flex; align-items: center; gap: clamp(16px, 2.4vw, 28px); }
+.navigation nav a { font-size: 15px; font-weight: 500; color: var(--g-ink-2); min-height: 44px; display: inline-flex; align-items: center; white-space: nowrap; transition: color .2s; }
+.navigation nav .navCta { padding: 0 20px; border-radius: 999px; background: var(--g-ink); color: var(--g-on-ink); font-weight: 600; transition: transform .12s ease-out; }
+.navigation nav .navCta:active { transform: scale(.97); }
+
+.body { flex: 1 0 auto; width: 100%; max-width: calc(1600px + 2 * var(--gutter)); margin: 0 auto; padding: clamp(24px, 5vw, 72px) var(--gutter) clamp(64px, 8vw, 120px); }
+.body[data-narrow] { max-width: calc(760px + 2 * var(--gutter)); }
+.body[data-center] { display: grid; place-items: center; align-content: center; }
+
+.footer { flex: none; width: auto; margin: 0; z-index: auto; display: flex; justify-content: space-between; align-items: center; gap: 4px 24px; flex-wrap: wrap; padding: 12px var(--gutter) 20px; border-top: 1px solid var(--line); font-size: 14px; color: var(--g-ink-2); }
+.footer nav { display: flex; flex-wrap: wrap; gap: 0 22px; }
+.footer a { display: inline-flex; align-items: center; min-height: 44px; transition: color .2s; }
+
+@media (hover: hover) and (pointer: fine) {
+  .navigation nav a:hover, .footer a:hover { color: var(--g-ink); }
+  .navigation nav .navCta:hover { color: var(--g-on-ink); background: #000; }
+}
+/* Phones: the wordmark already goes home, and the page carries its own call to action. */
+@media (max-width: 600px) {
+  .navigation { height: 72px; }
+  .wordmark { font-size: 27px; }
+  .navigation nav { gap: 18px; }
+  .navigation nav a { font-size: 14px; }
+  .navigation nav a[data-first], .navigation nav .navCta { display: none; }
+}

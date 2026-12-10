@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { afterSiteIntro } from '../lib/siteIntro';
 import styles from './home.module.css';
+import FooterMark from '@/components/FooterMark';
 
 const appStore = 'https://apps.apple.com/au/app/vanta-find-your-next-tattoo/id6760996738';
 // The Android app is a closed beta on Google Play: only invited testers can install it, and the Play
@@ -499,7 +500,7 @@ export default function HomePage() {
       </div>
     </section>
     <footer className={styles.footer}>
-      <a href="/" aria-label="Vanta home" className={styles.footerMark}>vanta</a>
+      <FooterMark className={styles.footerMark} />
       <div className={styles.footerBottom}>
         <span>© {new Date().getFullYear()} Vanta Ink</span>
         <nav aria-label="Footer"><a href="/artists">Vanta Artist</a><a href="/studio">Vanta Studio</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@vanta.tattoo">Contact</a></nav>

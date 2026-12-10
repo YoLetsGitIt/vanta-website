@@ -1,19 +1,56 @@
-import NavBar from '@/components/NavBar';
+import SitePage from '@/components/SitePage';
 import styles from './pricing.module.css';
+import StudioPlan, { PlanFaq } from '@/components/StudioPlan';
+
 const studioApp = (process.env.NEXT_PUBLIC_STUDIO_URL || 'https://studio.vanta.tattoo').replace(/\/$/, '');
-export const metadata = { title: 'Studio pricing — Vanta', description: 'Vanta Studio pricing, trial and deposit fees.' };
+const signup = `${studioApp}/signup/`;
+const signin = `${studioApp}/signin/`;
+
+export const metadata = {
+  title: 'Vanta Studio pricing',
+  description: 'One plan for the whole studio: A$60 a month + GST for up to 6 artists, A$15 + GST for each extra artist. Try it free for 14 days.',
+  alternates: { canonical: 'https://vanta.tattoo/pricing' },
+  openGraph: {
+    siteName: 'Vanta', type: 'website', url: '/pricing',
+    title: 'Vanta Studio pricing',
+    description: 'A$60 a month + GST for up to 6 artists. Try it free for 14 days.',
+    images: [{ url: '/og/og-studio.jpg', width: 1200, height: 630, alt: 'Vanta Studio' }],
+  },
+};
+export const viewport = { themeColor: '#f3f3f1' };
+
+// A worked example of a deposit paid through Vanta when the client pays the booking fee (3% + A$0.50).
+const example = [['Deposit', 'A$100.00'], ['Vanta booking fee', 'A$3.50'], ['Client pays', 'A$103.50', true], ['Your studio receives', 'A$100.00', true]];
+
 export default function PricingPage() {
-  return <div className={styles.page}><NavBar /><main className={styles.main}>
-    <a className={styles.back} href="/studio">← Back to the studio</a>
-    <p className={styles.eyebrow}>VANTA STUDIO</p>
-    <h1>One studio plan.<br /><span>Room for your whole team.</span></h1>
-    <section className={styles.plan} aria-label="Studio plan">
-      <p className={styles.price}>A$60 <span>/ month + GST</span></p>
-      <p>Includes up to 6 artists.<br />A$15/month + GST per additional artist.</p>
-      <a className={styles.cta} href={`${studioApp}/signup/`}>Start your 14-day free trial</a>
-      <p className={styles.note}>Card required. Billing begins when the trial ends unless you cancel.</p>
+  return <SitePage label="Vanta Studio pricing" cta={{ href: signup, label: 'Start free trial' }}>
+    <a className={styles.back} href="/studio">← Vanta Studio</a>
+    <div className={styles.top}>
+      <div className={styles.copy}>
+        <p className={styles.kicker}>Vanta Studio pricing</p>
+        <h1>One plan for <em>the whole studio.</em></h1>
+        <p className={styles.lead}>Every feature, for every artist at your studio. Try it free for 14 days.</p>
+      </div>
+      <section className={styles.plan} aria-label="Studio plan">
+        <StudioPlan signup={signup}>
+          <p className={styles.small}>Already on Vanta? <a href={signin}>Sign in</a></p>
+        </StudioPlan>
+      </section>
+      <PlanFaq className={styles.faq}/>
+    </div>
+
+    <section className={styles.fees} aria-labelledby="fees-heading">
+      <div className={styles.copy}>
+        <p className={styles.kicker}>Deposits</p>
+        <h2 id="fees-heading">Deposits through Vanta</h2>
+        <p>Clients pay a Vanta booking fee of 3% + A$0.50 for booking through Vanta. It’s the same however they pay, and it’s shown with the total before they pay, so your studio receives the deposit in full.</p>
+        <p>Want clients to see only the deposit? Your studio can cover the fee instead, in Settings → Payments.</p>
+        <p className={styles.muted}>The booking fee is separate from your studio plan.</p>
+      </div>
+      <div className={styles.example}>
+        <p className={styles.exampleHead} id="fee-example">Example: an A$100 deposit</p>
+        <dl aria-labelledby="fee-example">{example.map(([term, value, strong]) => <div key={term} data-strong={strong || undefined}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>
+      </div>
     </section>
-    <section className={styles.fees}><h2>Deposits through Vanta</h2><p>Studios receive every deposit in full. Clients who book a deposit through Vanta pay a Vanta booking fee of 3% + A$0.50, shown with the total before they pay. It’s the same however they pay. On an A$100 deposit the client pays A$103.50 and the studio receives A$100. This is separate from your studio subscription.</p></section>
-    <footer><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="mailto:support@vanta.tattoo">Contact</a></footer>
-  </main></div>;
+  </SitePage>;
 }

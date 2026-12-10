@@ -1,4 +1,6 @@
-import Link from 'next/link';
+import SitePage from '@/components/SitePage';
+
+export const viewport = { themeColor: '#f3f3f1' };
 
 export const metadata = {
   title: 'Privacy Policy | Vanta',
@@ -135,14 +137,11 @@ function BodyText({ text }) {
 
 export default function PrivacyPage() {
   return (
-    <div className="legal-page">
-      <div className="legal-container">
-        <header className="legal-header">
-          <Link href="/" className="legal-back">← Vanta</Link>
-        </header>
+    <SitePage label="Privacy Policy" narrow>
+      <div className="legal">
 
         <h1 className="legal-title">Privacy Policy</h1>
-        <p className="legal-date">Last Updated: 5 October 2026</p>
+        <p className="legal-date">Last updated 5 October 2026</p>
 
         {sections.map((section) => (
           <div key={section.id} className="legal-section">
@@ -157,14 +156,7 @@ export default function PrivacyPage() {
           <p className="legal-para"><a href="https://myaccount.google.com/connections">Manage or revoke Vanta’s access in your Google Account</a></p>
         </div>
 
-        <footer className="legal-footer">
-          <span>© 2026 Vanta Ink</span>
-          <div className="legal-footer-links">
-            <Link href="/terms">Terms of Use</Link>
-            <Link href="/privacy">Privacy Policy</Link>
-          </div>
-        </footer>
       </div>
-    </div>
+    </SitePage>
   );
 }
