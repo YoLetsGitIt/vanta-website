@@ -10,6 +10,8 @@ import AddressFields, { EMPTY_ADDRESS, addressProblem } from '@/components/Addre
 import { addressAnswers, addressFieldOf, withAddressField } from '@/lib/consent-address';
 import AppPromo from '../../components/AppPromo';
 import { validEmail, EMAIL_ERROR } from '../../lib/email.mjs';
+import { dateLocale, tr } from '../../lib/i18n.mjs';
+import { trParts, useLang } from '../../lib/useLang';
 
 const BACKEND = 'https://inkspire-backend-xa2a.onrender.com';
 
@@ -17,7 +19,7 @@ async function getPublicConsentInfo(token) {
   const resource = token.startsWith('bc_') ? 'booking-consent' : 'consent';
   const res = await fetch(`${BACKEND}/public/${resource}/${encodeURIComponent(token)}`, { cache: 'no-store' });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error ?? 'Invalid or expired consent link');
+  if (!res.ok) throw new Error(data.error ?? tr('Invalid or expired consent link'));
   return data;
 }
 
@@ -31,7 +33,7 @@ async function signatureUploadSign(studioId, files, token) {
     body: JSON.stringify({ files }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error ?? 'Failed to get upload URL');
+  if (!res.ok) throw new Error(data.error ?? tr('Failed to get upload URL'));
   return data.uploads;
 }
 
@@ -42,7 +44,7 @@ async function photoIdUploadSign(studioId, file, token) {
     : `${BACKEND}/studios/${studioId}/id-upload-sign`;
   const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(file) });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error ?? 'Could not prepare your ID upload');
+  if (!res.ok) throw new Error(data.error ?? tr('Could not prepare your ID upload'));
   return data;
 }
 
@@ -54,7 +56,7 @@ async function submitPublicConsent(token, submissions, signerName, dob) {
     body: JSON.stringify({ submissions, signer_name: signerName, dob }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error ?? 'Failed to submit consent');
+  if (!res.ok) throw new Error(data.error ?? tr('Failed to submit consent'));
   return data;
 }
 
@@ -81,7 +83,7 @@ function ConsentForm() {
   const [submitErr, setSubmitErr] = useState('');
 
   useEffect(() => {
-    if (!token) { setLoadErr('No consent token provided.'); return; }
+    if (!token) { setLoadErr(tr('No consent token provided.')); return; }
     getPublicConsentInfo(token)
       .then(data => { setInfo({ ...data, templates: (data.templates ?? []).map(withAddressField) }); { const n = splitName(data.signer_name); setFirstName(n.first); setLastName(n.last); } setDateOfBirth(data.dob || data.saved_dob || ''); })
       .catch(e => setLoadErr(e.message));
@@ -126,7 +128,7 @@ function ConsentForm() {
       for (const field of (t.fields ?? [])) {
         if (field.type === 'address') {
           const problem = addressProblem(address, field.required);
-          if (problem) { setSubmitErr(`${field.label || 'Address'}: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}`); return; }
+          if (problem) { setSubmitErr(`${field.label || tr('Address')}: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}`); return; }
           continue;
         }
         if (field.required && !ts.answers?.[field.id]) {
@@ -135,13 +137,13 @@ function ConsentForm() {
         }
       }
       if (t.requires_signature && !ts.sigBlob) {
-        setSubmitErr(`Signature required for "${t.name}".`);
+        setSubmitErr(tr('Signature required for “{form}”.', { form: t.name }));
         return;
       }
       if (isMinor && t.requires_minor_guardian) {
         if (!guardianName.trim()) { setSubmitErr('Please provide the guardian\'s name.'); return; }
-        if (guardianEmail.trim() && !validEmail(guardianEmail)) { setSubmitErr(`Guardian email: ${EMAIL_ERROR}`); return; }
-        if (!guardianSigBlobs[t.id]) { setSubmitErr(`Guardian signature required for "${t.name}".`); return; }
+        if (guardianEmail.trim() && !validEmail(guardianEmail)) { setSubmitErr(tr('Guardian email: {error}', { error: tr(EMAIL_ERROR) })); return; }
+        if (!guardianSigBlobs[t.id]) { setSubmitErr(tr('Guardian signature required for “{form}”.', { form: t.name })); return; }
       }
     }
 
@@ -189,9 +191,9 @@ function ConsentForm() {
     return (
       <div style={s.card}>
         <div style={s.statusIcon}>✕</div>
-        <h2 style={s.heading}>Link unavailable</h2>
+        <h2 style={s.heading}>{tr('Link unavailable')}</h2>
         <p style={s.muted}>{loadErr}</p>
-        <p style={s.hint}>Ask your artist or studio for a new consent link.</p>
+        <p style={s.hint}>{tr('Ask your artist or studio for a new consent link.')}</p>
       </div>
     );
   }
@@ -204,9 +206,9 @@ function ConsentForm() {
     return (
       <div style={s.card}>
         <div style={{ ...s.statusIcon, color: 'var(--success)' }}>✓</div>
-        <h2 style={s.heading}>Consent recorded</h2>
+        <h2 style={s.heading}>{tr('Consent recorded')}</h2>
         <p style={s.muted}>
-          Your consent has been recorded for <strong style={{ color: 'var(--ink)' }}>{info.studio_name}</strong>.
+          {trParts('Your consent has been recorded for {studio}.', { studio: <strong style={{ color: 'var(--ink)' }}>{info.studio_name}</strong> })}
         </p>
         {/* The same app promo clients see after booking. */}
         <AppPromo />
@@ -214,34 +216,34 @@ function ConsentForm() {
     );
   }
 
-  const expires = new Date(info.expires_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
+  const expires = new Date(info.expires_at).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
   const templates = info.templates ?? [];
 
   return (
     <div style={s.card}>
       {info.logo_url && <img src={info.logo_url} alt={`${info.studio_name} logo`} style={{ maxHeight: 56, maxWidth: 200, objectFit: 'contain', display: 'block', marginBottom: '0.6rem' }} />}
       <p style={s.studioTag}>{info.studio_name}</p>
-      <h2 style={s.heading}>Consent form</h2>
-      <p style={s.muted}>Please read and complete the form below.</p>
+      <h2 style={s.heading}>{tr('Consent form')}</h2>
+      <p style={s.muted}>{tr('Please read and complete the form below.')}</p>
 
       <form onSubmit={handleSubmit} style={s.form}>
         {/* Every link asks who's signing, like a walk-in; a saved name and date of birth are filled in. */}
         <div style={s.fieldStack}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 }}>
-            <label style={s.label}>First name
+            <label style={s.label}>{tr('First name')}
               <input style={s.input} autoComplete="given-name" value={firstName} onChange={e => setFirstName(e.target.value)} required />
             </label>
-            <label style={s.label}>Last name
+            <label style={s.label}>{tr('Last name')}
               <input style={s.input} autoComplete="family-name" value={lastName} onChange={e => setLastName(e.target.value)} required />
             </label>
           </div>
-          <div style={s.label}>Date of birth
+          <div style={s.label}>{tr('Date of birth')}
             <DateOfBirthInput style={s.input} value={dateOfBirth} onChange={setDateOfBirth} disabled={Boolean(info.dob)} />
           </div>
         </div>
         {templates.length === 0 && (
           <p style={s.muted}>
-            By submitting you confirm that you have read and agree to the studio&apos;s consent policy and consent to receive the agreed studio services.
+            {tr('By submitting you confirm that you have read and agree to the studio’s consent policy and consent to receive the agreed studio services.')}
           </p>
         )}
 
@@ -252,7 +254,7 @@ function ConsentForm() {
               <div style={s.templateHeader}>
                 <span style={s.templateTitle}>{t.name}</span>
                 <span style={{ ...s.typeBadge, ...(typeBadgeColor[t.type] ?? typeBadgeColor.consent) }}>
-                  {t.type === 'health' ? 'Health' : t.type === 'waiver' ? 'Waiver' : 'Consent'}
+                  {t.type === 'health' ? tr('Health') : t.type === 'waiver' ? tr('Waiver') : tr('Consent')}
                 </span>
               </div>
 
@@ -262,8 +264,8 @@ function ConsentForm() {
                   templates.find(x => addressFieldOf(x)) === t && field === addressFieldOf(t) ? (() => {
                     const required = templates.some(x => addressFieldOf(x)?.required);
                     return (
-                      <AddressFields key={field.id} value={address} onChange={setAddress} required={required} inputStyle={s.input} legend={field.label || 'Address'}
-                        labelStyle={{ ...s.label, marginBottom: 0 }} legendExtra={required ? null : <span style={{ fontWeight: 400, opacity: 0.7 }}> (optional)</span>} />
+                      <AddressFields key={field.id} value={address} onChange={setAddress} required={required} inputStyle={s.input} legend={field.label || tr('Address')}
+                        labelStyle={{ ...s.label, marginBottom: 0 }} legendExtra={required ? null : <span style={{ fontWeight: 400, opacity: 0.7 }}> {tr('(optional)')}</span>} />
                     );
                   })() : null
                 ) : (
@@ -279,44 +281,44 @@ function ConsentForm() {
               {t.requires_signature && (
                 <div style={{ marginTop: '1.25rem' }}>
                   <p style={{ ...s.label, marginBottom: '0.4rem' }}>
-                    {isMinor && t.requires_minor_guardian ? 'Client signature' : 'Signature'} <span style={{ color: 'var(--danger)' }}>*</span>
+                    {isMinor && t.requires_minor_guardian ? tr('Client signature') : tr('Signature')} <span style={{ color: 'var(--danger)' }}>*</span>
                   </p>
-                  <p style={{ ...s.hint, margin: '0 0 0.5rem' }}>By signing, I agree that my electronic signature is legally binding and I consent to sign this form electronically.</p>
+                  <p style={{ ...s.hint, margin: '0 0 0.5rem' }}>{tr('By signing, I agree that my electronic signature is legally binding and I consent to sign this form electronically.')}</p>
                   <SignaturePad onCapture={blob => setSigBlob(t.id, blob)} />
                 </div>
               )}
 
               {isMinor && t.requires_minor_guardian && (
                 <div style={s.guardianBox}>
-                  <p style={s.guardianTitle}>Parent / Guardian Consent Required</p>
+                  <p style={s.guardianTitle}>{tr('Parent / Guardian Consent Required')}</p>
                   <p style={{ fontSize: '0.8rem', color: 'rgba(var(--ink-rgb), 0.55)', margin: '0 0 0.75rem', lineHeight: 1.55 }}>
-                    The client is under 18. A parent or legal guardian must provide their details and sign below.
+                    {tr('The client is under 18. A parent or legal guardian must provide their details and sign below.')}
                   </p>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
                       <div>
-                        <p style={{ ...s.label, marginBottom: '0.3rem' }}>Guardian name <span style={{ color: 'var(--danger)' }}>*</span></p>
-                        <input style={s.input} type="text" value={guardianName} onChange={e => setGuardianName(e.target.value)} placeholder="Full name" />
+                        <p style={{ ...s.label, marginBottom: '0.3rem' }}>{tr('Guardian name')} <span style={{ color: 'var(--danger)' }}>*</span></p>
+                        <input style={s.input} type="text" value={guardianName} onChange={e => setGuardianName(e.target.value)} placeholder={tr('Full name')} />
                       </div>
                       <div>
-                        <p style={{ ...s.label, marginBottom: '0.3rem' }}>Relationship</p>
+                        <p style={{ ...s.label, marginBottom: '0.3rem' }}>{tr('Relationship')}</p>
                         <select style={s.input} value={guardianRelationship} onChange={e => setGuardianRelationship(e.target.value)}>
-                          <option>Parent</option>
-                          <option>Legal Guardian</option>
-                          <option>Other</option>
+                          <option value="Parent">{tr('Parent')}</option>
+                          <option value="Legal Guardian">{tr('Legal Guardian')}</option>
+                          <option value="Other">{tr('Other')}</option>
                         </select>
                       </div>
                     </div>
                     <div>
-                      <p style={{ ...s.label, marginBottom: '0.3rem' }}>Guardian email</p>
+                      <p style={{ ...s.label, marginBottom: '0.3rem' }}>{tr('Guardian email')}</p>
                       <input style={s.input} type="email" value={guardianEmail} onChange={e => setGuardianEmail(e.target.value)} placeholder="guardian@example.com" />
                     </div>
                     <div>
-                      <p style={{ ...s.label, marginBottom: '0.3rem' }}>Guardian phone</p>
-                      <input style={s.input} type="tel" value={guardianPhone} onChange={e => setGuardianPhone(e.target.value)} placeholder="Phone number" />
+                      <p style={{ ...s.label, marginBottom: '0.3rem' }}>{tr('Guardian phone')}</p>
+                      <input style={s.input} type="tel" value={guardianPhone} onChange={e => setGuardianPhone(e.target.value)} placeholder={tr('Phone number')} />
                     </div>
                     <div>
-                      <p style={{ ...s.label, marginBottom: '0.4rem' }}>Guardian signature <span style={{ color: 'var(--danger)' }}>*</span></p>
+                      <p style={{ ...s.label, marginBottom: '0.4rem' }}>{tr('Guardian signature')} <span style={{ color: 'var(--danger)' }}>*</span></p>
                       <SignaturePad onCapture={blob => setGuardianSigBlob(t.id, blob)} />
                     </div>
                   </div>
@@ -329,10 +331,10 @@ function ConsentForm() {
         {submitErr && <p style={s.error}>{submitErr}</p>}
 
         <button type="submit" disabled={submitting} style={{ ...s.btn, opacity: submitting ? 0.6 : 1 }}>
-          {submitting ? 'Submitting…' : 'Submit consent'}
+          {submitting ? tr('Submitting…') : tr('Submit consent')}
         </button>
 
-        <p style={s.expiry}>This link expires {expires}.</p>
+        <p style={s.expiry}>{tr('This link expires {date}.', { date: expires })}</p>
       </form>
     </div>
   );
@@ -390,7 +392,7 @@ function ConsentFormField({ field, value, onChange }) {
                   background: value === opt ? 'rgba(245,236,217,0.1)' : 'rgba(var(--ink-rgb), 0.04)',
                   color: value === opt ? 'var(--highlight)' : 'rgba(var(--ink-rgb), 0.45)',
                   fontSize: '0.82rem', fontWeight: 600, fontFamily: 'inherit',
-                }}>{opt}</button>
+                }}>{tr(opt)}</button>
             ))}
           </div>
         </div>
@@ -405,7 +407,7 @@ function ConsentFormField({ field, value, onChange }) {
             style={{ ...s.input, minHeight: 72, resize: 'vertical' }}
             value={value}
             onChange={e => onChange(e.target.value)}
-            placeholder="Your answer…"
+            placeholder={tr('Your answer…')}
           />
         </div>
       );
@@ -415,7 +417,7 @@ function ConsentFormField({ field, value, onChange }) {
           <span style={s.label}>
             {field.label}{field.required && <span style={{ color: 'var(--danger)', marginLeft: 2 }}>*</span>}
           </span>
-          <input type="text" style={s.input} value={value} onChange={e => onChange(e.target.value)} placeholder="Your answer…" />
+          <input type="text" style={s.input} value={value} onChange={e => onChange(e.target.value)} placeholder={tr('Your answer…')} />
         </div>
       );
   }
@@ -482,7 +484,7 @@ function SignaturePad({ onCapture }) {
     <div style={s.sigWrap}>
       <canvas
         ref={canvasRef}
-        aria-label="Draw your signature"
+        aria-label={tr('Draw your signature')}
         width={440}
         height={140}
         style={{ ...s.sigCanvas, display: 'block' }}
@@ -490,14 +492,15 @@ function SignaturePad({ onCapture }) {
         onTouchStart={startDraw} onTouchMove={draw} onTouchEnd={endDraw}
       />
       <div style={s.sigFooter}>
-        <span style={{ fontSize: '0.72rem', color: 'rgba(var(--ink-rgb), 0.3)' }}>Draw your signature above</span>
-        <button type="button" onClick={clear} style={s.sigClear}>Clear</button>
+        <span style={{ fontSize: '0.72rem', color: 'rgba(var(--ink-rgb), 0.3)' }}>{tr('Draw your signature above')}</span>
+        <button type="button" onClick={clear} style={s.sigClear}>{tr('Clear')}</button>
       </div>
     </div>
   );
 }
 
 export default function ConsentPage() {
+  useLang();
   useEffect(() => {
     // globals.css sets overflow:hidden on both html and body for the main site
     const html = document.documentElement;

@@ -20,37 +20,41 @@ import { useSearchParams } from 'next/navigation';
 import { websiteAuth, createAccountAndSignIn } from '../../lib/website-auth';
 import SocialSignIn from '../../components/SocialSignIn';
 import BrandLoader, { Wordmark } from '../../components/BrandLoader';
+import { msg, regionName, tr, trc } from '../../lib/i18n.mjs';
+import { trParts, useLang } from '../../lib/useLang';
 
 const REMEMBERED_CONTACT_KEY = 'vanta-booking-contact';
 const BACKEND_URL = process.env.NEXT_PUBLIC_BOOKING_API_URL || 'https://inkspire-backend-xa2a.onrender.com';
 
 const supabase = websiteAuth();
 
-const PIERCING_PLACEMENTS = ['Earlobe', 'Helix', 'Tragus', 'Conch', 'Daith', 'Rook', 'Industrial', 'Nostril', 'Septum', 'Eyebrow', 'Lip', 'Tongue', 'Navel', 'Nipple', 'Other'];
+// Saved in English; people see tr(value).
+const PIERCING_PLACEMENTS = [msg('Earlobe'), msg('Helix'), msg('Tragus'), msg('Conch'), msg('Daith'), msg('Rook'), msg('Industrial'), msg('Nostril'), msg('Septum'), msg('Eyebrow'), msg('Lip'), msg('Tongue'), msg('Navel'), msg('Nipple'), msg('Other')];
 
 // Without appointment types: Tattoo or Piercing. The artist works out the length; the old
 // sizes (Touch-up, Small, Medium, Large) are retired.
 const SESSION_TYPES = [
-  { value: 'tattoo',   label: 'Tattoo',   desc: 'Any size, from small pieces to full sleeves' },
-  { value: 'piercing', label: 'Piercing', desc: 'Piercing placement and jewellery' },
+  { value: 'tattoo',   label: msg('Tattoo'),   desc: msg('Any size, from small pieces to full sleeves') },
+  { value: 'piercing', label: msg('Piercing'), desc: msg('Piercing placement and jewellery') },
 ];
 
 const BODY_PARTS = [
-  'Ankle','Arm','Back','Calf','Chest','Foot','Forearm',
-  'Hand','Head','Hip','Knee','Neck','Ribs','Shoulder',
-  'Stomach','Thigh','Wrist','Other',
+  msg('Ankle'), msg('Arm'), msg('Back'), msg('Calf'), msg('Chest'), msg('Foot'), msg('Forearm'),
+  msg('Hand'), msg('Head'), msg('Hip'), msg('Knee'), msg('Neck'), msg('Ribs'), msg('Shoulder'),
+  msg('Stomach'), msg('Thigh'), msg('Wrist'), msg('Other'),
 ];
 
 const COLOUR_STYLES = ['Black & Grey', 'Color'];
 // The same choices as a studio's booking form on Vanta Studio.
-const SKIN_TONES = ['Very light', 'Light', 'Medium', 'Olive', 'Brown', 'Dark'];
+const SKIN_TONES = [msg('Very light'), msg('Light'), msg('Medium'), msg('Olive'), msg('Brown'), msg('Dark')];
 // Saved values stay as the backend expects; people see these labels.
-const colourLabel = value => ({ 'Black & Grey': 'Black & grey', Color: 'Colour' }[value] || value);
+const colourLabel = value => ({ 'Black & Grey': tr('Black & grey'), Color: tr('Colour') }[value] || value);
 
-const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const DAYS = [msg('Mon'), msg('Tue'), msg('Wed'), msg('Thu'), msg('Fri'), msg('Sat'), msg('Sun')];
+const DAY_NAMES = [msg('Sunday'), msg('Monday'), msg('Tuesday'), msg('Wednesday'), msg('Thursday'), msg('Friday'), msg('Saturday')];
 const DAY_VALUES = [1,2,3,4,5,6,0]; // ISO weekday → JS dayOfWeek (0=Sun)
 
-const STEP_TITLES = ['Appointment','Your design','Availability','Your details','Review'];
+const STEP_TITLES = [msg('Appointment'), msg('Your design'), msg('Availability'), msg('Your details'), msg('Review')];
 const TOTAL_STEPS = 5;
 
 // Availability grid (static constants; dynamic range is computed inside AvailabilityGrid)
@@ -76,9 +80,9 @@ function uploadFileXHR(url, file, onProgress) {
     });
     xhr.addEventListener('load', () => {
       if (xhr.status >= 200 && xhr.status < 300) resolve();
-      else reject(new Error(`Upload failed (${xhr.status})`));
+      else reject(new Error(tr('Upload failed ({status})', { status: xhr.status })));
     });
-    xhr.addEventListener('error', () => reject(new Error('Upload failed')));
+    xhr.addEventListener('error', () => reject(new Error(tr('Upload failed'))));
     const mimeType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
     xhr.open('PUT', url);
     xhr.setRequestHeader('Content-Type', mimeType);
@@ -97,7 +101,7 @@ async function uploadReferencePhotos(files, artistId, session, onProgress = () =
       files: files.map(f => ({ mime_type: f.type === 'image/png' ? 'image/png' : 'image/jpeg', byte_size: f.size })),
     }),
   });
-  if (!signRes.ok) throw new Error('Failed to prepare photo upload.');
+  if (!signRes.ok) throw new Error(tr('Failed to prepare photo upload.'));
   const { uploads } = await signRes.json();
   const fileProgress = new Array(uploads.length).fill(0);
   await Promise.all(uploads.map((slot, idx) =>
@@ -454,7 +458,7 @@ function BookingContent() {
     e.preventDefault();
     setAuthError('');
     if (authMode === 'signup' && !authConsent) {
-      setAuthError('You must agree to the Terms of Use and Privacy Policy.');
+      setAuthError(tr('You must agree to the Terms of Use and Privacy Policy.'));
       return;
     }
     setAuthLoading(true);
@@ -485,7 +489,7 @@ function BookingContent() {
         setView('form');
       }
     } catch (err) {
-      setAuthError(err.message || 'Something went wrong. Please try again.');
+      setAuthError(err.message || tr('Something went wrong. Please try again.'));
     } finally {
       setAuthLoading(false);
     }
@@ -513,7 +517,7 @@ function BookingContent() {
 
   // What this step still needs before Continue works (shown under the button).
   function missingNow() {
-    if (page === -1) return selectedStudio ? [] : ['A studio'];
+    if (page === -1) return selectedStudio ? [] : [tr('A studio')];
     return stepNeeds(page, {
       asks, needs, types, chosenType, sessionType,
       isPiercing, designDetails, bodyLocations, tattooSize, skinTone, colourStyle, photoCount: photoFiles.length, notes,
@@ -563,7 +567,7 @@ function BookingContent() {
     const next = await fetch(`${BACKEND_URL}/artists/${artistId}/instant-booking?studio_id=${encodeURIComponent(param)}`, { cache: 'no-store' })
       .then(r => (r.ok ? r.json() : null)).catch(() => null);
     setPlaceSwitching(undefined);
-    if (!next?.available) { setSubmitError('That place isn\u2019t taking instant bookings right now.'); return; }
+    if (!next?.available) { setSubmitError(tr('That place isn’t taking instant bookings right now.')); return; }
     setInstantInfo(next);
     setPlaceInfo(next);
     setInstantType('');
@@ -660,10 +664,10 @@ function BookingContent() {
   async function handleSubmit() {
     if ((!session && !guest) || !artistId) return;
     const wantsAccount = !session && createAccount;
-    if (wantsAccount && accountPassword.length < 6) { setSubmitError('Choose a password of at least 6 characters, or untick "Create a Vanta account".'); return; }
-    if (!instantMode && studios.length && !selectedStudio) { setSubmitError('Choose a studio for your booking.'); return; }
+    if (wantsAccount && accountPassword.length < 6) { setSubmitError(tr('Choose a password of at least 6 characters, or untick "Create a Vanta account".')); return; }
+    if (!instantMode && studios.length && !selectedStudio) { setSubmitError(tr('Choose a studio for your booking.')); return; }
     if (!instantMode && availabilityWindows.length && !windowsFitSchedule(availabilityWindows, studioSchedule, restrictSchedule)) {
-      setSubmitError('Choose availability within the working hours at your selected studio.'); return;
+      setSubmitError(tr('Choose availability within the working hours at your selected studio.')); return;
     }
     setSubmitting(true);
     setSubmitError('');
@@ -674,11 +678,11 @@ function BookingContent() {
     try {
       // Their account first (instant, no email code), then the booking is made under it.
       if (wantsAccount) {
-        setSubmitPhase('Creating your account…');
+        setSubmitPhase(tr('Creating your account…'));
         try {
           activeSession = await createAccountAndSignIn({ email: contactEmail, password: accountPassword, name: contactName });
         } catch (err) {
-          if (err.code === 'exists') throw new Error('You already have a Vanta account with this email. Sign in, or untick "Create a Vanta account" to book as a guest.');
+          if (err.code === 'exists') throw new Error(tr('You already have a Vanta account with this email. Sign in, or untick "Create a Vanta account" to book as a guest.'));
           throw err;
         }
         await createProfile(activeSession, contactName.trim(), referralCode || '', true);
@@ -694,13 +698,13 @@ function BookingContent() {
       const photosAfterPayment = instantMode && Number(instantChoice?.deposit) > 0 && photoFiles.length > 0 && await canKeepPhotos();
 
       if (photoFiles.length > 0 && !photosAfterPayment) {
-        setSubmitPhase('Uploading photos…');
+        setSubmitPhase(tr('Uploading photos…'));
         setSubmitProgress(0.05);
         refImages = await uploadReferencePhotos(photoFiles, artistId, activeSession, ratio => setSubmitProgress(0.05 + ratio * 0.65));
         setSubmitProgress(0.7);
       }
 
-      setSubmitPhase(instantMode ? (Number(instantChoice?.deposit) > 0 ? 'Opening secure payment…' : 'Booking your appointment…') : 'Sending your request…');
+      setSubmitPhase(instantMode ? (Number(instantChoice?.deposit) > 0 ? tr('Opening secure payment…') : tr('Booking your appointment…')) : tr('Sending your request…'));
       setSubmitProgress(photoFiles.length > 0 ? 0.72 : 0.3);
       // tick slowly while the server processes so the bar keeps moving
       const ticker = setInterval(() => {
@@ -769,16 +773,16 @@ function BookingContent() {
           clearOpenTimes();
           setInstantStart('');
           setStep(2 + studioStep);
-          setStepError(err.error || 'That time was just taken. Pick another time.');
+          setStepError(err.error || tr('That time was just taken. Pick another time.'));
           return;
         }
-        throw new Error(err.error || `Request failed (${res.status})`);
+        throw new Error(err.error || tr('Request failed ({status})', { status: res.status }));
       }
       clearInterval(ticker);
       const created = await res.json().catch(() => ({}));
       if (instantMode && created.instant?.checkout_url) {
         // A free appointment is already booked: its link is the "you're booked" page.
-        setSubmitPhase(created.instant.confirmed ? 'Booking your appointment…' : 'Opening secure payment…');
+        setSubmitPhase(created.instant.confirmed ? tr('Booking your appointment…') : tr('Opening secure payment…'));
         setSubmitProgress(1);
         if (photosAfterPayment) {
           // Kept against the checkout; the return page uploads them once it's paid.
@@ -797,7 +801,7 @@ function BookingContent() {
       }
       setView('success');
     } catch (err) {
-      setSubmitError(err.message || 'Something went wrong. Please try again.');
+      setSubmitError(err.message || tr('Something went wrong. Please try again.'));
     } finally {
       setSubmitting(false);
       setSubmitPhase('');
@@ -882,8 +886,8 @@ function BookingContent() {
       <div className="booking-page" style={{ display: 'flex', justifyContent: 'center', padding: '40px 20px' }}>
         <div style={s.card}>
           <p style={{ margin: '0 0 20px' }}><Wordmark size={24} /></p>
-          <h1 style={s.heading}>Artist not found</h1>
-          <p style={s.muted}>This booking link may be invalid or expired.</p>
+          <h1 style={s.heading}>{tr('Artist not found')}</h1>
+          <p style={s.muted}>{tr('This booking link may be invalid or expired.')}</p>
         </div>
       </div>
     );
@@ -893,7 +897,7 @@ function BookingContent() {
   const firstScreen = view !== 'form' || step === 0;
 
   const inForm = view === 'form';
-  const stepName = page === -1 ? 'Studio' : page === 2 && (instantMode || !asks('availability_windows')) ? 'Time' : STEP_TITLES[page];
+  const stepName = page === -1 ? tr('Studio') : page === 2 && (instantMode || !asks('availability_windows')) ? tr('Time') : tr(STEP_TITLES[page]);
   const barTitle = inForm && !firstScreen ? stepName : (titleTucked && artist ? artist.name : '');
   const onBarBack = inForm && step > 0 ? handleBack : view === 'auth' ? () => setGuest(true) : null;
   const slide = step < lastStepRef.current ? 'back' : 'fwd';
@@ -905,7 +909,7 @@ function BookingContent() {
       <header className="bk-bar" data-raised={scrolled || undefined}>
         <div className="bk-bar-inner">
           {onBarBack ? (
-            <button type="button" className="bk-bar-back" onClick={onBarBack} aria-label={view === 'auth' ? 'Back to booking' : 'Back'}>
+            <button type="button" className="bk-bar-back" onClick={onBarBack} aria-label={view === 'auth' ? tr('Back to booking') : tr('Back')}>
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" /></svg>
             </button>
           ) : <span aria-hidden="true" />}
@@ -913,10 +917,10 @@ function BookingContent() {
             {firstScreen && artist?.profileImage && <img src={artist.profileImage} alt="" className="bk-bar-avatar" />}
             <span>{barTitle || artist?.name || ''}</span>
           </div>
-          {inForm ? <span className="bk-bar-count">{step + 1} of {totalSteps}</span> : <span aria-hidden="true" />}
+          {inForm ? <span className="bk-bar-count">{tr('{n} of {total}', { n: step + 1, total: totalSteps })}</span> : <span aria-hidden="true" />}
         </div>
         {inForm && (
-          <div className="bk-progress" role="progressbar" aria-label="Booking progress" aria-valuemin={1} aria-valuemax={totalSteps} aria-valuenow={step + 1}>
+          <div className="bk-progress" role="progressbar" aria-label={tr('Booking progress')} aria-valuemin={1} aria-valuemax={totalSteps} aria-valuenow={step + 1}>
             <div style={{ width: `${((step + 1) / totalSteps) * 100}%` }} />
           </div>
         )}
@@ -947,16 +951,16 @@ function BookingContent() {
             <div aria-live="polite">
               {payment.state === 'checking' && (
                 <>
-                  <h1 style={s.heading}>{payment.result === 'paid' ? 'Confirming your booking…' : 'One moment…'}</h1>
-                  <p style={s.muted}>This only takes a few seconds.</p>
+                  <h1 style={s.heading}>{payment.result === 'paid' ? tr('Confirming your booking…') : tr('One moment…')}</h1>
+                  <p style={s.muted}>{tr('This only takes a few seconds.')}</p>
                 </>
               )}
               {payment.state === 'photos' && (
                 <>
                   <div style={s.successIcon}>✓</div>
-                  <h1 style={s.heading}>Payment received</h1>
-                  <p style={s.muted}>Adding your reference photos to the booking…</p>
-                  <div style={s.progressTrack} role="progressbar" aria-label="Uploading photos" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((payment.photoProgress || 0) * 100)}>
+                  <h1 style={s.heading}>{tr('Payment received')}</h1>
+                  <p style={s.muted}>{tr('Adding your reference photos to the booking…')}</p>
+                  <div style={s.progressTrack} role="progressbar" aria-label={tr('Uploading photos')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((payment.photoProgress || 0) * 100)}>
                     <div style={{ ...s.progressFill, width: `${Math.max(6, Math.round((payment.photoProgress || 0) * 100))}%` }} />
                   </div>
                 </>
@@ -964,13 +968,13 @@ function BookingContent() {
               {payment.state === 'booked' && (
                 <>
                   <div style={s.successIcon}>✓</div>
-                  <h1 style={s.heading}>You’re booked in</h1>
+                  <h1 style={s.heading}>{tr('You’re booked in')}</h1>
                   <p style={s.muted}>
-                    {payment.chosen_time && instantInfo?.timezone ? `${formatWhen(payment.chosen_time, instantInfo.timezone)} with ${artist?.name || 'your artist'}. ` : ''}
-                    {payment.free ? 'A confirmation is on its way to your email.' : 'Your deposit is paid and a confirmation is on its way to your email.'}
+                    {payment.chosen_time && instantInfo?.timezone ? `${tr('{when} with {artist}.', { when: formatWhen(payment.chosen_time, instantInfo.timezone), artist: artist?.name || tr('your artist') })} ` : ''}
+                    {payment.free ? tr('A confirmation is on its way to your email.') : tr('Your deposit is paid and a confirmation is on its way to your email.')}
                   </p>
                   {payment.photosFailed && (
-                    <p role="alert" style={{ ...s.error, marginBottom: 20 }}>Your reference photos couldn’t be added. Your booking is safe; send them to {artist?.name || 'your artist'} directly.</p>
+                    <p role="alert" style={{ ...s.error, marginBottom: 20 }}>{tr('Your reference photos couldn’t be added. Your booking is safe; send them to {artist} directly.', { artist: artist?.name || tr('your artist') })}</p>
                   )}
                   <AppPromo />
                 </>
@@ -978,34 +982,34 @@ function BookingContent() {
               {payment.state === 'waiting' && (
                 <>
                   <div style={s.successIcon}>✓</div>
-                  <h1 style={s.heading}>Payment received</h1>
-                  <p style={s.muted}>We’re confirming your booking now. You’ll get an email as soon as it’s done.</p>
+                  <h1 style={s.heading}>{tr('Payment received')}</h1>
+                  <p style={s.muted}>{tr('We’re confirming your booking now. You’ll get an email as soon as it’s done.')}</p>
                   <AppPromo />
                 </>
               )}
               {payment.state === 'processing' && (
                 <>
                   <div style={s.successIcon}>✓</div>
-                  <h1 style={s.heading}>Your bank payment is on its way</h1>
+                  <h1 style={s.heading}>{tr('Your bank payment is on its way')}</h1>
                   <p style={s.muted}>
-                    {payment.chosen_time && instantInfo?.timezone ? `${formatWhen(payment.chosen_time, instantInfo.timezone)} is held for you. ` : 'Your time is held for you. '}
-                    Bank payments can take a little while to arrive. You’ll get an email as soon as it has and you’re booked in.
+                    {payment.chosen_time && instantInfo?.timezone ? `${tr('{when} is held for you.', { when: formatWhen(payment.chosen_time, instantInfo.timezone) })} ` : `${tr('Your time is held for you.')} `}
+                    {tr('Bank payments can take a little while to arrive. You’ll get an email as soon as it has and you’re booked in.')}
                   </p>
                   <AppPromo />
                 </>
               )}
               {payment.state === 'closed' && (
                 <>
-                  <h1 style={s.heading}>This time is no longer held</h1>
-                  <p style={s.muted}>The hold ran out before payment finished, so you haven’t been charged for it. Pick a time again to book.</p>
-                  <button type="button" style={{ ...s.submitBtn, marginTop: 8 }} onClick={bookAgain}>Pick a time</button>
+                  <h1 style={s.heading}>{tr('This time is no longer held')}</h1>
+                  <p style={s.muted}>{tr('The hold ran out before payment finished, so you haven’t been charged for it. Pick a time again to book.')}</p>
+                  <button type="button" style={{ ...s.submitBtn, marginTop: 8 }} onClick={bookAgain}>{tr('Pick a time')}</button>
                 </>
               )}
               {payment.state === 'released' && (
                 <>
-                  <h1 style={s.heading}>Payment cancelled</h1>
-                  <p style={s.muted}>You haven’t been charged and the time wasn’t booked. You can pick a time again whenever you’re ready.</p>
-                  <button type="button" style={{ ...s.submitBtn, marginTop: 8 }} onClick={bookAgain}>Book again</button>
+                  <h1 style={s.heading}>{tr('Payment cancelled')}</h1>
+                  <p style={s.muted}>{tr('You haven’t been charged and the time wasn’t booked. You can pick a time again whenever you’re ready.')}</p>
+                  <button type="button" style={{ ...s.submitBtn, marginTop: 8 }} onClick={bookAgain}>{tr('Book again')}</button>
                 </>
               )}
             </div>
@@ -1014,29 +1018,30 @@ function BookingContent() {
           {/* ── Auth ── */}
           {view === 'auth' && (
             <>
-              <h1 style={s.heading}>Sign in</h1>
-              <p style={s.muted}>Optional: your details are filled in for you, and your bookings are in the Vanta app.</p>
+              <h1 style={s.heading}>{tr('Sign in')}</h1>
+              <p style={s.muted}>{tr('Optional: your details are filled in for you, and your bookings are in the Vanta app.')}</p>
 
               <button type="button" style={{ ...s.submitBtn, marginTop: 4 }} onClick={() => setGuest(true)}>
-                Back to booking
+                {tr('Back to booking')}
               </button>
 
               <SocialSignIn consentAccepted disabled={authLoading} />
               <p style={{ ...s.muted, fontSize: 12, marginTop: 12 }}>
-                By continuing with Apple or Google, you agree to the{' '}
-                <a href="https://www.vanta.tattoo/terms" target="_blank" rel="noopener noreferrer" style={s.consentLink}>Terms of Use</a> and{' '}
-                <a href="https://www.vanta.tattoo/privacy" target="_blank" rel="noopener noreferrer" style={s.consentLink}>Privacy Policy</a>.
+                {trParts('By continuing with Apple or Google, you agree to the {terms} and {privacy}.', {
+                  terms: <a href="https://www.vanta.tattoo/terms" target="_blank" rel="noopener noreferrer" style={s.consentLink}>{tr('Terms of Use')}</a>,
+                  privacy: <a href="https://www.vanta.tattoo/privacy" target="_blank" rel="noopener noreferrer" style={s.consentLink}>{tr('Privacy Policy')}</a>,
+                })}
               </p>
 
               {!showEmailAuth && (
                 // One tap each: returning clients go straight to log-in, new ones to sign-up.
                 <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
                   <button type="button" style={{ ...s.emailAuthLink, margin: 0, padding: '0 4px' }} onClick={() => { setAuthMode('login'); setShowEmailAuth(true); }}>
-                    Log in with email
+                    {tr('Log in with email')}
                   </button>
                   <span aria-hidden="true" style={{ color: 'rgba(var(--ink-rgb), 0.3)' }}>·</span>
                   <button type="button" style={{ ...s.emailAuthLink, margin: 0, padding: '0 4px' }} onClick={() => { setAuthMode('signup'); setShowEmailAuth(true); }}>
-                    Create account
+                    {tr('Create account')}
                   </button>
                 </div>
               )}
@@ -1044,49 +1049,49 @@ function BookingContent() {
               {showEmailAuth && <>
               <div style={s.authDivider}>
                 <div style={s.authDividerLine} />
-                <span style={s.authDividerLabel}>or use email</span>
+                <span style={s.authDividerLabel}>{tr('or use email')}</span>
                 <div style={s.authDividerLine} />
               </div>
 
 
               <div style={s.tabs}>
                 <button style={{ ...s.tab, ...(authMode === 'signup' ? s.tabActive : {}) }} onClick={() => { setAuthMode('signup'); setAuthError(''); }}>
-                  Create account
+                  {tr('Create account')}
                 </button>
                 <button style={{ ...s.tab, ...(authMode === 'login' ? s.tabActive : {}) }} onClick={() => { setAuthMode('login'); setAuthError(''); }}>
-                  Log in
+                  {tr('Log in')}
                 </button>
               </div>
 
               <form onSubmit={handleAuth} style={s.form}>
                 {authMode === 'signup' && (
                   <div style={s.field}>
-                    <label style={s.label}>Name</label>
-                    <input style={s.input} type="text" placeholder="Your name" value={authName} onChange={e => setAuthName(e.target.value)} />
+                    <label style={s.label}>{tr('Name')}</label>
+                    <input style={s.input} type="text" placeholder={tr('Your name')} value={authName} onChange={e => setAuthName(e.target.value)} />
                   </div>
                 )}
                 <div style={s.field}>
-                  <label style={s.label}>Email</label>
+                  <label style={s.label}>{tr('Email')}</label>
                   <input style={s.input} type="email" placeholder="you@example.com" value={authEmail} onChange={e => setAuthEmail(e.target.value)} required />
                 </div>
                 <div style={s.field}>
-                  <label style={s.label}>Password</label>
+                  <label style={s.label}>{tr('Password')}</label>
                   <input style={s.input} type="password" placeholder="••••••••" value={authPassword} onChange={e => setAuthPassword(e.target.value)} required minLength={6} />
                 </div>
                 {authMode === 'signup' && (
                   <label style={s.consentLabel}>
                     <Checkbox checked={authConsent} onChange={setAuthConsent} />
                     <span>
-                      I agree to the{' '}
-                      <a href="https://www.vanta.tattoo/terms" target="_blank" rel="noopener noreferrer" style={s.consentLink}>Terms of Use</a>
-                      {' '}and{' '}
-                      <a href="https://www.vanta.tattoo/privacy" target="_blank" rel="noopener noreferrer" style={s.consentLink}>Privacy Policy</a>
+                      {trParts('I agree to the {terms} and {privacy}', {
+                        terms: <a href="https://www.vanta.tattoo/terms" target="_blank" rel="noopener noreferrer" style={s.consentLink}>{tr('Terms of Use')}</a>,
+                        privacy: <a href="https://www.vanta.tattoo/privacy" target="_blank" rel="noopener noreferrer" style={s.consentLink}>{tr('Privacy Policy')}</a>,
+                      })}
                     </span>
                   </label>
                 )}
                 {authError && <p style={s.error}>{authError}</p>}
                 <button style={{ ...s.submitBtn, ...(authLoading ? s.submitBtnDisabled : {}) }} type="submit" disabled={authLoading}>
-                  {authLoading ? 'Please wait…' : authMode === 'signup' ? 'Create account' : 'Log in'}
+                  {authLoading ? tr('Please wait…') : authMode === 'signup' ? tr('Create account') : tr('Log in')}
                 </button>
               </form>
               </>}
@@ -1098,7 +1103,7 @@ function BookingContent() {
                 style={{ ...s.appCta, marginTop: 24 }}
               >
                 <img src="/vanta-app-icon.png" alt="Vanta" style={s.appCtaIcon} />
-                <span>Have the Vanta app? Book directly from there</span>
+                <span>{tr('Have the Vanta app? Book directly from there')}</span>
               </a>
             </>
           )}
@@ -1108,15 +1113,15 @@ function BookingContent() {
             <>
               {previewing && (
                 <p role="status" style={{ ...s.muted, fontSize: 13, margin: '0 0 16px', padding: '10px 14px', borderRadius: 10, border: '1px solid rgba(var(--ink-rgb), 0.12)', background: 'rgba(var(--ink-rgb), 0.04)' }}>
-                  <strong style={{ color: 'var(--main)' }}>Preview</strong> · This is how clients see your booking form. Nothing is sent.
+                  <strong style={{ color: 'var(--main)' }}>{tr('Preview')}</strong> · {tr('This is how clients see your booking form. Nothing is sent.')}
                 </p>
               )}
-              {step === 0 && <h1 style={{ ...s.heading, marginBottom: guest && !session && !previewing ? 12 : 24 }}>{flash ? 'Book this flash' : 'Make a booking'}</h1>}
+              {step === 0 && <h1 style={{ ...s.heading, marginBottom: guest && !session && !previewing ? 12 : 24 }}>{flash ? tr('Book this flash') : tr('Make a booking')}</h1>}
               {guest && !session && step === 0 && !previewing && (
                 <p style={{ ...s.muted, fontSize: 14, margin: '0 0 24px' }}>
-                  Have a Vanta account?{' '}
-                  <button type="button" onClick={() => setGuest(false)} style={{ ...s.emailAuthLink, display: 'inline', margin: 0, minHeight: 0, fontSize: 14 }}>Sign in</button>
-                  {' '}to fill in your details.
+                  {trParts('Have a Vanta account? {signIn} to fill in your details.', {
+                    signIn: <button type="button" onClick={() => setGuest(false)} style={{ ...s.emailAuthLink, display: 'inline', margin: 0, minHeight: 0, fontSize: 14 }}>{tr('Sign in')}</button>,
+                  })}
                 </p>
               )}
 
@@ -1224,9 +1229,11 @@ function BookingContent() {
           {view === 'success' && (
             <>
               <div style={s.successIcon}>✓</div>
-              <h1 style={s.heading}>Request sent!</h1>
+              <h1 style={s.heading}>{tr('Request sent!')}</h1>
               <p style={s.muted}>
-                {artist?.name} will review your request{flash ? ` for "${flash.title}"` : ''} and propose available times. You'll receive an email when they respond.
+                {flash
+                  ? tr('{artist} will review your request for “{flash}” and propose available times. You’ll receive an email when they respond.', { artist: artist?.name, flash: flash.title })
+                  : tr('{artist} will review your request and propose available times. You’ll receive an email when they respond.', { artist: artist?.name })}
               </p>
 
               <AppPromo />
@@ -1235,7 +1242,7 @@ function BookingContent() {
                 href="https://www.vanta.tattoo"
                 style={{ display: 'block', textAlign: 'center', marginTop: 16, fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 500, color: 'rgba(var(--ink-rgb), 0.35)', textDecoration: 'none' }}
               >
-                Back to home
+                {tr('Back to home')}
               </a>
             </>
           )}
@@ -1268,17 +1275,17 @@ function BookingContent() {
               {studioLoading ? (
                 <span className="bk-busy">
                   <span className="bk-spinner" aria-hidden="true" />
-                  <span>Loading {selectedStudio.name || 'studio'}…</span>
+                  <span>{tr('Loading {studio}…', { studio: selectedStudio.name || tr('studio') })}</span>
                 </span>
               ) : submitting ? (
                 // One clear phrase; a percentage only while photos upload.
                 <span className="bk-busy">
                   <span className="bk-spinner" aria-hidden="true" />
-                  <span>{submitPhase === 'Uploading photos…' ? `Uploading photos · ${Math.round(submitProgress * 100)}%` : (submitPhase || 'Just a moment…')}</span>
+                  <span>{submitPhase === tr('Uploading photos…') ? tr('Uploading photos · {percent}%', { percent: Math.round(submitProgress * 100) }) : (submitPhase || tr('Just a moment…'))}</span>
                 </span>
-              ) : step < totalSteps - 1 ? 'Continue' : previewing ? 'End of preview' : instantMode ? (Number(instantChoice?.deposit) > 0 ? `Pay ${money(depositCharge(instantChoice?.deposit, { fee_absorbed: instantInfo?.fee_absorbed }).total)}` : 'Book') : 'Send request'}
+              ) : step < totalSteps - 1 ? tr('Continue') : previewing ? tr('End of preview') : instantMode ? (Number(instantChoice?.deposit) > 0 ? tr('Pay {amount}', { amount: money(depositCharge(instantChoice?.deposit, { fee_absorbed: instantInfo?.fee_absorbed }).total) }) : tr('Book')) : tr('Send request')}
             </button>
-            {missing.length > 0 && <p role="status" style={s.stillNeeded}>Still needed: {missing.length > 2 ? `${missing.slice(0, 2).join(' · ')} and ${missing.length - 2} more` : missing.join(' · ')}</p>}
+            {missing.length > 0 && <p role="status" style={s.stillNeeded}>{tr('Still needed: {items}', { items: missing.length > 2 ? tr('{items} and {n} more', { items: missing.slice(0, 2).join(' · '), n: missing.length - 2 }) : missing.join(' · ') })}</p>}
           </div>
         </div>
       )}
@@ -1292,9 +1299,9 @@ function BookingContent() {
 function StepStudio({ studios, selectedStudio, onChoose }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <h2 style={s.stepHeading}>Where would you like to book?</h2>
+      <h2 style={s.stepHeading}>{tr('Where would you like to book?')}</h2>
       <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-        <legend style={{ ...s.label, marginBottom: 12 }}>This artist works at more than one studio.</legend>
+        <legend style={{ ...s.label, marginBottom: 12 }}>{tr('This artist works at more than one studio.')}</legend>
         <div style={{ display: 'grid', gap: 10 }}>
           {studios.map(studio => {
             const on = selectedStudio?.id === studio.id;
@@ -1336,9 +1343,9 @@ function StepAppointmentType({ types, chosen, onChoose, instant, work = {}, pick
   const showsWork = types.some(t => work[t.id]?.length);
   return (
     <div>
-      <h2 style={s.stepHeading}>What appointment would you like?</h2>
-      {showsWork && <p style={{ ...s.muted, fontSize: 14, lineHeight: 1.5, margin: '6px 0 0' }}>Tap a photo to see it up close. If there’s a piece you’d like, you can pick it.</p>}
-      <div role="radiogroup" aria-label="Appointment" style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 20 }}>
+      <h2 style={s.stepHeading}>{tr('What appointment would you like?')}</h2>
+      {showsWork && <p style={{ ...s.muted, fontSize: 14, lineHeight: 1.5, margin: '6px 0 0' }}>{tr('Tap a photo to see it up close. If there’s a piece you’d like, you can pick it.')}</p>}
+      <div role="radiogroup" aria-label={tr('Appointment')} style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 20 }}>
         {types.map(t => {
           const selected = chosen?.id === t.id;
           if (!work[t.id]?.length) return <AppointmentTypeRow key={t.id} type={t} selected={selected} onChoose={onChoose} />;
@@ -1360,8 +1367,8 @@ function StepAppointmentType({ types, chosen, onChoose, instant, work = {}, pick
             </svg>
           )}
           <span>
-            {quoted && 'Prices are the artist’s quote. The final price is confirmed on the day and can change with the design, size and time it takes. '}
-            {instant && 'You’ll pick a time next.'}
+            {quoted && `${tr('Prices are the artist’s quote. The final price is confirmed on the day and can change with the design, size and time it takes.')} `}
+            {instant && tr('You’ll pick a time next.')}
           </span>
         </p>
       )}
@@ -1386,12 +1393,12 @@ function useWorkColumns() {
 function WorkTile({ tattoo: t, isPicked, onClick, size }) {
   return (
     <button type="button" role="listitem" onClick={onClick}
-      aria-label={`${t.title || 'Tattoo'}${t.flash ? ', flash' : ''}${isPicked ? ', your pick' : ''}`}
+      aria-label={[t.title || tr('Tattoo'), t.flash && tr('flash'), isPicked && tr('your pick')].filter(Boolean).join(', ')}
       style={{ ...(size ? { width: size, height: size } : { width: '100%', aspectRatio: '1 / 1' }), padding: 0, borderRadius: 10, overflow: 'hidden',
         position: 'relative', cursor: 'pointer', background: 'rgba(var(--ink-rgb), 0.08)', minWidth: 0, boxShadow: 'none',
         border: isPicked ? '2px solid var(--main)' : '1px solid rgba(var(--ink-rgb), 0.1)' }}>
       <img src={t.image_url} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-      {t.flash && <span style={s.workBadge}>Flash</span>}
+      {t.flash && <span style={s.workBadge}>{tr('Flash')}</span>}
       {isPicked && <span style={s.workCheck} aria-hidden="true">✓</span>}
     </button>
   );
@@ -1417,22 +1424,22 @@ function TypeWorkStrip({ type, tattoos, picked, onView, onUnpick, onShowAll }) {
     <div style={{ margin: '0 18px 0 54px', padding: '12px 0 16px', borderTop: `1px solid rgba(${ink}, 0.08)` }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
         <span style={{ fontFamily: 'var(--font-body)', fontSize: 12.5, fontWeight: 600, color: `rgba(${ink}, 0.6)` }}>
-          Example work
+          {tr('Example work')}
         </span>
         {overflow && (
           <button type="button" onClick={() => onShowAll(type)}
             style={{ ...s.workTextButton, fontSize: 12.5, textDecoration: 'none', boxShadow: 'none', color: 'var(--main)' }}>
-            See all {tattoos.length} →
+            {tr('See all {n}', { n: tattoos.length })} →
           </button>
         )}
       </div>
-      <div role="list" aria-label={`${type.name}: the artist’s work`}
+      <div role="list" aria-label={tr('{type}: the artist’s work', { type: type.name })}
         style={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap: 8 }}>
         {shown.map(t => (
           <WorkTile key={t.id} tattoo={t} isPicked={pickedHere && picked.id === t.id} onClick={() => onView(t, type)} />
         ))}
         {more > 0 && (
-          <button type="button" onClick={() => onShowAll(type)} aria-label={`See all ${tattoos.length} pieces for ${type.name}`}
+          <button type="button" onClick={() => onShowAll(type)} aria-label={tr('See all {n} pieces for {type}', { n: tattoos.length, type: type.name })}
             style={{ width: '100%', aspectRatio: '1 / 1', padding: 0, borderRadius: 10, overflow: 'hidden', position: 'relative', cursor: 'pointer',
               background: `rgba(${ink}, 0.08)`, border: `1px solid rgba(${ink}, 0.1)`, minWidth: 0, boxShadow: 'none' }}>
             {behind && <img src={behind.image_url} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', filter: 'blur(2px)', transform: 'scale(1.08)' }} />}
@@ -1445,8 +1452,8 @@ function TypeWorkStrip({ type, tattoos, picked, onView, onUnpick, onShowAll }) {
       </div>
       {pickedHere && (
         <p style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: `rgba(${ink}, 0.75)`, margin: '10px 0 0', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <span>You picked “{picked.title || 'this piece'}”.</span>
-          <button type="button" onClick={onUnpick} style={{ ...s.workTextButton, boxShadow: 'none' }}>Remove</button>
+          <span>{tr('You picked “{piece}”.', { piece: picked.title || tr('this piece') })}</span>
+          <button type="button" onClick={onUnpick} style={{ ...s.workTextButton, boxShadow: 'none' }}>{tr('Remove')}</button>
         </p>
       )}
     </div>
@@ -1463,13 +1470,13 @@ function AllWorkSheet({ type, tattoos, picked, onView, onClose }) {
   const pickedHere = picked && picked.typeId === type.id;
   return (
     <div style={s.modalOverlay} onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={`${type.name}: the artist’s work`} style={{ ...s.modal, maxHeight: '88dvh' }} onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={tr('{type}: the artist’s work', { type: type.name })} style={{ ...s.modal, maxHeight: '88dvh' }} onClick={e => e.stopPropagation()}>
         <div style={s.modalHeader}>
           <div>
             <div style={s.modalTitle}>{type.name}</div>
-            <div style={s.modalSub}>{tattoos.length} pieces · tap one to view or pick it</div>
+            <div style={s.modalSub}>{tr('{n} pieces · tap one to view or pick it', { n: tattoos.length })}</div>
           </div>
-          <button type="button" onClick={onClose} style={s.modalDone}>Done</button>
+          <button type="button" onClick={onClose} style={s.modalDone}>{tr('Done')}</button>
         </div>
         <div role="list" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6, padding: 16, overflowY: 'auto' }}>
           {tattoos.map(t => (
@@ -1494,7 +1501,7 @@ function WorkViewer({ tattoo, type, picked, onPick, onUnpick, onClose }) {
     : '';
   return (
     <div style={s.modalOverlay} onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={tattoo.title || 'Tattoo'} style={{ ...s.modal, maxHeight: '92dvh' }} onClick={e => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label={tattoo.title || tr('Tattoo')} style={{ ...s.modal, maxHeight: '92dvh' }} onClick={e => e.stopPropagation()}>
         <div style={{ display: 'flex', gap: 8, overflowX: 'auto', scrollSnapType: 'x mandatory', background: 'rgba(var(--ink-rgb), 0.04)' }}>
           {images.map((src, i) => (
             <img key={i} src={src} alt={i === 0 ? tattoo.title : ''}
@@ -1505,14 +1512,14 @@ function WorkViewer({ tattoo, type, picked, onPick, onUnpick, onClose }) {
           <div>
             <div style={s.modalTitle}>{tattoo.title || type.name}</div>
             <div style={s.modalSub}>
-              {[type.name, tattoo.flash ? (tattoo.one_off ? 'One-off flash' : 'Flash') : null, price, images.length > 1 ? `${images.length} photos` : null].filter(Boolean).join(' · ')}
+              {[type.name, tattoo.flash ? (tattoo.one_off ? tr('One-off flash') : tr('Flash')) : null, price, images.length > 1 ? tr('{n} photos', { n: images.length }) : null].filter(Boolean).join(' · ')}
             </div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            <button type="button" onClick={onClose} style={s.workSecondary}>Close</button>
+            <button type="button" onClick={onClose} style={s.workSecondary}>{tr('Close')}</button>
             {picked
-              ? <button type="button" onClick={onUnpick} style={s.workSecondary}>Remove pick</button>
-              : <button type="button" onClick={onPick} style={s.workPrimary}>I want this one</button>}
+              ? <button type="button" onClick={onUnpick} style={s.workSecondary}>{tr('Remove pick')}</button>
+              : <button type="button" onClick={onPick} style={s.workPrimary}>{tr('I want this one')}</button>}
           </div>
         </div>
       </div>
@@ -1567,14 +1574,14 @@ function AppointmentTypeRow({ type: t, selected, onChoose, bare = false }) {
         // The artist's price for this appointment; $0 is free (e.g. a consultation).
         <span style={{ display: 'grid', justifyItems: 'end', gap: 2, textAlign: 'right' }}>
           <span style={{ fontFamily: 'var(--font-body)', fontSize: 18, fontWeight: 700, lineHeight: 1.25, fontVariantNumeric: 'tabular-nums', color: 'var(--main)' }}>
-            {price === 0 ? 'Free' : formatMoney(price)}
+            {price === 0 ? tr('Free') : formatMoney(price)}
           </span>
-          {price > 0 && <span style={{ fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: 500, color: `rgba(${ink}, 0.5)` }}>quote</span>}
+          {price > 0 && <span style={{ fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: 500, color: `rgba(${ink}, 0.5)` }}>{tr('quote')}</span>}
         </span>
       ) : (
         // No price set: the artist quotes once they know the design.
         <span style={{ fontFamily: 'var(--font-body)', fontSize: 12.5, fontWeight: 500, lineHeight: 1.6, color: `rgba(${ink}, 0.5)`, textAlign: 'right' }}>
-          Quoted on request
+          {tr('Quoted on request')}
         </span>
       )}
       {t.description && (
@@ -1598,7 +1605,7 @@ function offeredSessionTypes(services) {
 function StepSessionType({ sessionType, setSessionType, services }) {
   return (
     <div>
-      <h2 style={s.stepHeading}>What appointment would you like?</h2>
+      <h2 style={s.stepHeading}>{tr('What appointment would you like?')}</h2>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 20 }}>
         {offeredSessionTypes(services).map(t => {
           const selected = sessionType === t.value;
@@ -1609,8 +1616,8 @@ function StepSessionType({ sessionType, setSessionType, services }) {
               onClick={() => setSessionType(t.value)}
             >
               <div style={{ flex: 1, textAlign: 'left' }}>
-                <div style={{ ...s.sessionCardLabel, ...(selected ? { color: 'var(--paper)' } : {}) }}>{t.label}</div>
-                <div style={{ ...s.sessionCardDesc, ...(selected ? { color: 'rgba(var(--paper-rgb), 0.55)' } : {}) }}>{t.desc}</div>
+                <div style={{ ...s.sessionCardLabel, ...(selected ? { color: 'var(--paper)' } : {}) }}>{tr(t.label)}</div>
+                <div style={{ ...s.sessionCardDesc, ...(selected ? { color: 'rgba(var(--paper-rgb), 0.55)' } : {}) }}>{tr(t.desc)}</div>
               </div>
               <div style={{ ...s.sessionCheckCircle, ...(selected ? s.sessionCheckCircleActive : {}) }}>
                 {selected && <span style={{ fontSize: 12, color: 'var(--ink)' }}>✓</span>}
@@ -1642,11 +1649,11 @@ function StepDesign({
   const photosRequired = photos.required && !isPiercing;
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      <h2 style={s.stepHeading}>{isPiercing ? 'Tell us about your piercing' : 'Tell us about your design'}</h2>
+      <h2 style={s.stepHeading}>{isPiercing ? tr('Tell us about your piercing') : tr('Tell us about your design')}</h2>
 
       {/* Reference photos */}
       {photos.asked && <div>
-        <div style={s.sectionLabel}>REFERENCE PHOTOS</div>
+        <div style={s.sectionLabel}>{tr('REFERENCE PHOTOS')}</div>
         <input
           ref={photoInputRef}
           type="file"
@@ -1658,8 +1665,8 @@ function StepDesign({
         {photoPreviews.length === 0 ? (
           <button style={s.photoDropzone} onClick={() => photoInputRef.current?.click()}>
             <span style={s.photoDropzoneIcon}>+</span>
-            <span style={s.photoDropzoneText}>Add reference photos</span>
-            <span style={s.photoDropzoneSub}>Up to 5 images · {photosRequired ? 'Required' : 'Optional'}</span>
+            <span style={s.photoDropzoneText}>{tr('Add reference photos')}</span>
+            <span style={s.photoDropzoneSub}>{tr('Up to 5 images')} · {photosRequired ? tr('Required') : tr('Optional')}</span>
           </button>
         ) : (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
@@ -1679,12 +1686,12 @@ function StepDesign({
       {/* Design description */}
       {designAsked && <div style={s.field}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <label style={{ ...s.sectionLabel, marginBottom: 0 }}>{isPiercing ? 'PIERCING DETAILS' : 'DESIGN DESCRIPTION'}</label>
-          {designOptional && <span style={s.optionalBadge}>Optional</span>}
+          <label style={{ ...s.sectionLabel, marginBottom: 0 }}>{isPiercing ? tr('PIERCING DETAILS') : tr('DESIGN DESCRIPTION')}</label>
+          {designOptional && <span style={s.optionalBadge}>{tr('Optional')}</span>}
         </div>
         <textarea
           style={{ ...s.input, ...s.textarea }}
-          placeholder={isPiercing ? 'e.g. Left nostril, one piercing, jewellery preference…' : 'e.g. Japanese dragon on the upper arm with waves…'}
+          placeholder={isPiercing ? tr('e.g. Left nostril, one piercing, jewellery preference…') : tr('e.g. Japanese dragon on the upper arm with waves…')}
           value={designDetails}
           onChange={e => setDesignDetails(e.target.value)}
           rows={4}
@@ -1694,12 +1701,12 @@ function StepDesign({
       {/* Body placement */}
       {placementAsked && <div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ ...s.sectionLabel, marginBottom: 0 }}>BODY PLACEMENT</div>
-          {placementOptional && <span style={s.optionalBadge}>Optional</span>}
+          <div style={{ ...s.sectionLabel, marginBottom: 0 }}>{tr('BODY PLACEMENT')}</div>
+          {placementOptional && <span style={s.optionalBadge}>{tr('Optional')}</span>}
         </div>
         <button style={s.placementBtn} onClick={() => setShowBodyPicker(true)}>
           <span style={bodyLocations.length ? { color: 'var(--main)' } : { color: 'rgba(var(--ink-rgb), 0.35)' }}>
-            {bodyLocations.length ? bodyLocations.join(', ') : 'Select placement…'}
+            {bodyLocations.length ? bodyLocations.map(p => trc(p, 'body part')).join(', ') : tr('Select placement…')}
           </span>
           <span style={{ color: 'rgba(var(--ink-rgb), 0.3)', fontSize: 12 }}>›</span>
         </button>
@@ -1710,14 +1717,14 @@ function StepDesign({
             <div style={s.modal} onClick={e => e.stopPropagation()}>
               <div style={s.modalHeader}>
                 <div>
-                  <div style={s.modalTitle}>Body Placement</div>
-                  <div style={s.modalSub}>Select all that apply</div>
+                  <div style={s.modalTitle}>{tr('Body Placement')}</div>
+                  <div style={s.modalSub}>{tr('Select all that apply')}</div>
                 </div>
                 <button
                   style={{ ...s.modalDone, ...(bodyLocations.length === 0 && !placementOptional ? { opacity: 0.3, pointerEvents: 'none' } : {}) }}
                   onClick={() => setShowBodyPicker(false)}
                 >
-                  Done
+                  {tr('Done')}
                 </button>
               </div>
               <div style={s.bodyGrid}>
@@ -1731,7 +1738,7 @@ function StepDesign({
                         selected ? prev.filter(p => p !== part) : [...prev, part]
                       )}
                     >
-                      {part}
+                      {trc(part, 'body part')}
                     </button>
                   );
                 })}
@@ -1744,18 +1751,18 @@ function StepDesign({
       {/* Size */}
       {!isPiercing && size.asked && <div style={s.field}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <label htmlFor="booking-size" style={{ ...s.sectionLabel, marginBottom: 0 }}>SIZE</label>
-          {!size.required && <span style={s.optionalBadge}>Optional</span>}
+          <label htmlFor="booking-size" style={{ ...s.sectionLabel, marginBottom: 0 }}>{tr('SIZE')}</label>
+          {!size.required && <span style={s.optionalBadge}>{tr('Optional')}</span>}
         </div>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <input
             id="booking-size"
             style={{ ...s.input, flex: 1, minWidth: 0 }}
-            type="text" inputMode="decimal" placeholder="e.g. 10"
+            type="text" inputMode="decimal" placeholder={tr('e.g. 10')}
             value={size.value}
             onChange={e => { const v = e.target.value; if (v === '' || /^\d*\.?\d*$/.test(v)) size.set(v); }}
           />
-          <div role="group" aria-label="Size unit" style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+          <div role="group" aria-label={tr('Size unit')} style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
             {['cm', 'in'].map(u => (
               <button key={u} type="button" aria-pressed={size.unit === u}
                 style={{ ...s.colourBtn, flex: '0 0 auto', padding: '0 16px', height: 46, minWidth: 52, ...(size.unit === u ? s.colourBtnActive : {}) }}
@@ -1768,16 +1775,16 @@ function StepDesign({
       {/* Skin tone */}
       {!isPiercing && skinTone.asked && <div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ ...s.sectionLabel, marginBottom: 0 }}>SKIN TONE</div>
-          {!skinTone.required && <span style={s.optionalBadge}>Optional</span>}
+          <div style={{ ...s.sectionLabel, marginBottom: 0 }}>{tr('SKIN TONE')}</div>
+          {!skinTone.required && <span style={s.optionalBadge}>{tr('Optional')}</span>}
         </div>
-        <div role="radiogroup" aria-label="Skin tone" style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+        <div role="radiogroup" aria-label={tr('Skin tone')} style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
           {SKIN_TONES.map(tone => {
             const selected = skinTone.value === tone;
             return (
               <button key={tone} type="button" role="radio" aria-checked={selected}
                 style={{ ...s.bodyPill, ...(selected ? s.bodyPillActive : {}) }}
-                onClick={() => skinTone.set(selected ? '' : tone)}>{tone}</button>
+                onClick={() => skinTone.set(selected ? '' : tone)}>{tr(tone)}</button>
             );
           })}
         </div>
@@ -1786,8 +1793,8 @@ function StepDesign({
       {/* Colour */}
       {!isPiercing && colour.asked && <div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ ...s.sectionLabel, marginBottom: 0 }}>COLOUR</div>
-          {!colour.required && <span style={s.optionalBadge}>Optional</span>}
+          <div style={{ ...s.sectionLabel, marginBottom: 0 }}>{tr('COLOUR')}</div>
+          {!colour.required && <span style={s.optionalBadge}>{tr('Optional')}</span>}
         </div>
         <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
           {COLOUR_STYLES.map(c => {
@@ -1807,7 +1814,7 @@ function StepDesign({
           <input
             style={{ ...s.input, marginTop: 10 }}
             type="text"
-            placeholder="e.g. deep red, gold highlights…"
+            placeholder={tr('e.g. deep red, gold highlights…')}
             value={colourDetails}
             onChange={e => setColourDetails(e.target.value)}
           />
@@ -1819,12 +1826,12 @@ function StepDesign({
       {/* Notes */}
       {notesQuestion.asked && <div style={s.field}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <label style={{ ...s.sectionLabel, marginBottom: 0 }}>ADDITIONAL NOTES</label>
-          {!notesQuestion.required && <span style={s.optionalBadge}>Optional</span>}
+          <label style={{ ...s.sectionLabel, marginBottom: 0 }}>{tr('ADDITIONAL NOTES')}</label>
+          {!notesQuestion.required && <span style={s.optionalBadge}>{tr('Optional')}</span>}
         </div>
         <textarea
           style={{ ...s.input, ...s.textarea }}
-          placeholder="Allergies, size constraints, style preferences…"
+          placeholder={tr('Allergies, size constraints, style preferences…')}
           value={notes}
           onChange={e => setNotes(e.target.value)}
           rows={3}
@@ -1853,7 +1860,7 @@ function StudioChoice({ studios, selectedStudio, onChooseStudio }) {
   }
   return (
     <fieldset style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
-        <legend style={{ ...s.label, marginBottom: 12 }}>Choose a studio to see the artist’s working hours.</legend>
+        <legend style={{ ...s.label, marginBottom: 12 }}>{tr('Choose a studio to see the artist’s working hours.')}</legend>
         <div style={{ display: 'grid', gap: 10 }}>
           {studios.map(studio => <label key={studio.id} style={{ display: 'flex', alignItems: 'center', gap: 12,
             border: selectedStudio?.id === studio.id ? '1px solid rgba(var(--ink-rgb), 0.65)' : '1px solid rgba(var(--ink-rgb), 0.12)',
@@ -1878,46 +1885,46 @@ function StepAvailability({ availabilityWindows, setAvailabilityWindows, pushToL
   if (!availability.asked) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-        <h2 style={s.stepHeading}>{studios.length > 1 ? 'Where would you like to book?' : 'Choosing a time'}</h2>
+        <h2 style={s.stepHeading}>{studios.length > 1 ? tr('Where would you like to book?') : tr('Choosing a time')}</h2>
         {studios.length > 0 && <StudioChoice studios={studios} selectedStudio={selectedStudio} onChooseStudio={onChooseStudio} />}
-        {ready && <p style={{ ...s.muted, margin: 0 }}>Once {artistName || 'the artist'} has looked at your request, they’ll send you times to choose from.</p>}
+        {ready && <p style={{ ...s.muted, margin: 0 }}>{tr('Once {artist} has looked at your request, they’ll send you times to choose from.', { artist: artistName || tr('the artist') })}</p>}
       </div>
     );
   }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      <h2 style={s.stepHeading}>{studios.length > 1 ? 'Where would you like to book?' : 'When are you available?'}</h2>
+      <h2 style={s.stepHeading}>{studios.length > 1 ? tr('Where would you like to book?') : tr('When are you available?')}</h2>
       {studios.length > 0 && <StudioChoice studios={studios} selectedStudio={selectedStudio} onChooseStudio={onChooseStudio} />}
       {ready && <>
-      {studios.length > 1 && <h3 style={{ ...s.stepHeading, fontSize: 20 }}>When are you available?</h3>}
+      {studios.length > 1 && <h3 style={{ ...s.stepHeading, fontSize: 20 }}>{tr('When are you available?')}</h3>}
 
       <div>
         <p style={{ ...s.muted, marginBottom: 6 }}>
           {appointment
-            ? `Your ${appointment.name} takes around ${formatLength(appointment.duration_minutes)}. Drag down a day to mark when you’re free; tap a block to remove it.`
-            : 'Drag down a day to mark when you’re free; tap a block to remove it. Your artist confirms how long the session takes.'}
+            ? tr('Your {appointment} takes around {length}. Drag down a day to mark when you’re free; tap a block to remove it.', { appointment: appointment.name, length: formatLength(appointment.duration_minutes) })
+            : tr('Drag down a day to mark when you’re free; tap a block to remove it. Your artist confirms how long the session takes.')}
         </p>
         <p style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.45)', margin: 0 }}>
-          {[selectedStudio?.timezone && `Times are ${zoneName(selectedStudio.timezone)}`, !availability.required && 'Optional'].filter(Boolean).join(' · ')}
+          {[selectedStudio?.timezone && tr('Times are {zone}', { zone: zoneName(selectedStudio.timezone) }), !availability.required && tr('Optional')].filter(Boolean).join(' · ')}
         </p>
       </div>
 
       {restrictSchedule && !artistSchedule.length
-        ? <p role="status" style={{ ...s.muted, margin: 0 }}>Weekly hours haven’t been set for this studio. You can request a later date for the artist to arrange.</p>
+        ? <p role="status" style={{ ...s.muted, margin: 0 }}>{tr('Weekly hours haven’t been set for this studio. You can request a later date for the artist to arrange.')}</p>
         : <AvailabilityGrid key={selectedStudio?.id || 'independent'} windows={availabilityWindows} setWindows={setAvailabilityWindows} schedule={artistSchedule} />}
 
       {/* Push to later */}
       <div style={s.pushCard}>
         <div style={{ flex: 1 }}>
-          <div style={s.pushTitle}>Earliest available date</div>
-          <div style={s.pushSub}>Not available in the coming weeks? Set a later start date.</div>
+          <div style={s.pushTitle}>{tr('Earliest available date')}</div>
+          <div style={s.pushSub}>{tr('Not available in the coming weeks? Set a later start date.')}</div>
         </div>
         <button
           style={{ ...s.toggle, ...(pushToLater ? s.toggleOn : {}) }}
           onClick={() => setPushToLater(p => !p)}
           role="switch"
           aria-checked={pushToLater}
-          aria-label="Earliest available date"
+          aria-label={tr('Earliest available date')}
         >
           <div style={{ ...s.toggleThumb, ...(pushToLater ? s.toggleThumbOn : {}) }} />
         </button>
@@ -1925,7 +1932,7 @@ function StepAvailability({ availabilityWindows, setAvailabilityWindows, pushToL
 
       {pushToLater && (
         <div style={s.field}>
-          <label style={s.label}>First available day</label>
+          <label style={s.label}>{tr('First available day')}</label>
           <input
             style={s.input}
             type="date"
@@ -2064,7 +2071,7 @@ function AvailabilityGrid({ windows, setWindows, schedule }) {
               flex: 1, textAlign: 'center', fontFamily: 'var(--font-body)', fontSize: 11, fontWeight: 600,
               color: isOpen ? 'rgba(var(--ink-rgb), 0.65)' : 'rgba(var(--ink-rgb), 0.2)',
             }}>
-              {d}
+              {tr(d)}
             </div>
           );
         })}
@@ -2105,7 +2112,7 @@ function AvailabilityGrid({ windows, setWindows, schedule }) {
               totalSlots={totalSlots}
               timeToSlot={timeToSlot}
               isOpen={isOpen && artistEndSlot > artistStartSlot}
-              label={`${['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][dayOfWeek]} availability`}
+              label={tr('{day} availability', { day: tr(DAY_NAMES[dayOfWeek]) })}
               onToggleDay={() => setWindows(previous => previous.some(window => window.dayOfWeek === dayOfWeek)
                 ? previous.filter(window => window.dayOfWeek !== dayOfWeek)
                 : [...previous, { dayOfWeek, startTime: slotToTime(artistStartSlot), endTime: slotToTime(artistEndSlot) }])}
@@ -2120,12 +2127,12 @@ function AvailabilityGrid({ windows, setWindows, schedule }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 10, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <div style={{ width: 12, height: 12, borderRadius: 3, background: 'rgba(var(--ink-rgb), 0.85)' }} />
-          <span style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: 'rgba(var(--ink-rgb), 0.4)' }}>Your selection</span>
+          <span style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: 'rgba(var(--ink-rgb), 0.4)' }}>{tr('Your selection')}</span>
         </div>
         {hasSchedule && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <div style={{ width: 12, height: 12, borderRadius: 3, background: 'rgba(var(--ink-rgb), 0.12)' }} />
-            <span style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: 'rgba(var(--ink-rgb), 0.4)' }}>Artist available</span>
+            <span style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: 'rgba(var(--ink-rgb), 0.4)' }}>{tr('Artist available')}</span>
           </div>
         )}
       </div>
@@ -2146,7 +2153,7 @@ function AvDayColumn({ label, onToggleDay, dayIndex, dayOfWeek, windows, drag, o
       ref={colRef}
       role="button" aria-label={label} aria-disabled={!isOpen} aria-pressed={windows.length > 0}
       tabIndex={isOpen ? 0 : -1}
-      aria-description="Press Enter or Space to select the full working day. Drag to select specific times."
+      aria-description={tr('Press Enter or Space to select the full working day. Drag to select specific times.')}
       onClick={event => { if (isOpen && event.detail === 0) onToggleDay(); }}
       onKeyDown={event => { if (isOpen && ['Enter', ' '].includes(event.key)) { event.preventDefault(); onToggleDay(); } }}
       style={{
@@ -2215,33 +2222,33 @@ function StepContact({ first, setFirst, last, setLast, email, setEmail, phoneCou
   const [touched, setTouched] = useState({});
   const touch = key => () => setTouched(t => ({ ...t, [key]: true }));
   const country = COUNTRIES.find(c => c.code === phoneCountry) || COUNTRIES[0];
-  const emailError = touched.email && email.trim() && !validEmail(email) ? 'Enter a valid email address, like jane@example.com.' : '';
+  const emailError = touched.email && email.trim() && !validEmail(email) ? tr('Enter a valid email address, like jane@example.com.') : '';
   const phoneError = touched.phone && phone.trim() && !validPhone(phoneCountry, phone)
-    ? `Enter a valid phone number for ${country.name}.`
+    ? tr('Enter a valid phone number for {country}.', { country: regionName(country.code, country.name) })
     : '';
   return (
     <div className="bk-contact">
-      <h2 style={{ ...s.stepHeading, marginBottom: 6 }}>Your contact details</h2>
+      <h2 style={{ ...s.stepHeading, marginBottom: 6 }}>{tr('Your contact details')}</h2>
       <p style={{ ...s.muted, fontSize: 14, marginBottom: 24 }}>
-        {guest ? 'So the studio can confirm your booking. All fields are required.' : 'So the studio can confirm your booking.'}
+        {guest ? tr('So the studio can confirm your booking. All fields are required.') : tr('So the studio can confirm your booking.')}
       </p>
 
       <div className="bk-fields">
         <div className="bk-row">
           <div className="bk-field">
-            <label className="bk-label" htmlFor="contact-first">First name</label>
+            <label className="bk-label" htmlFor="contact-first">{tr('First name')}</label>
             <input id="contact-first" className="bk-input" type="text" autoComplete="given-name" autoCapitalize="words" enterKeyHint="next"
               value={first} onChange={e => setFirst(e.target.value)} />
           </div>
           <div className="bk-field">
-            <label className="bk-label" htmlFor="contact-last">Last name</label>
+            <label className="bk-label" htmlFor="contact-last">{tr('Last name')}</label>
             <input id="contact-last" className="bk-input" type="text" autoComplete="family-name" autoCapitalize="words" enterKeyHint="next"
               value={last} onChange={e => setLast(e.target.value)} />
           </div>
         </div>
 
         <div className="bk-field">
-          <label className="bk-label" htmlFor="contact-email">Email</label>
+          <label className="bk-label" htmlFor="contact-email">{tr('Email')}</label>
           <input id="contact-email" className="bk-input" type="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
             autoComplete="email" enterKeyHint="next" placeholder="jane@example.com"
             value={email} onChange={e => setEmail(e.target.value)} onBlur={touch('email')}
@@ -2250,18 +2257,18 @@ function StepContact({ first, setFirst, last, setLast, email, setEmail, phoneCou
         </div>
 
         <div className="bk-field">
-          <label className="bk-label" htmlFor="contact-phone">Mobile number</label>
+          <label className="bk-label" htmlFor="contact-phone">{tr('Mobile number')}</label>
           <div className="bk-phone" data-invalid={Boolean(phoneError) || undefined}>
             {/* The closed picker shows just the flag and code; the list names each country. */}
             <span className="bk-country">
               <span aria-hidden="true">{flagOf(country.code)} {country.dial}</span>
               <svg aria-hidden="true" width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              <select value={phoneCountry} onChange={e => setPhoneCountry(e.target.value)} aria-label="Country code">
-                {COUNTRIES.map(c => <option key={c.code} value={c.code}>{c.name} ({c.dial})</option>)}
+              <select value={phoneCountry} onChange={e => setPhoneCountry(e.target.value)} aria-label={tr('Country code')}>
+                {COUNTRIES.map(c => <option key={c.code} value={c.code}>{regionName(c.code, c.name)} ({c.dial})</option>)}
               </select>
             </span>
             <input id="contact-phone" type="tel" inputMode="tel" autoComplete="tel-national" enterKeyHint="next"
-              placeholder={phoneCountry === 'AU' ? '0412 345 678' : 'Phone number'}
+              placeholder={phoneCountry === 'AU' ? '0412 345 678' : tr('Phone number')}
               value={phone} onChange={e => setPhone(e.target.value)} onBlur={touch('phone')}
               aria-invalid={Boolean(phoneError)} aria-describedby={phoneError ? 'contact-phone-error' : undefined} />
           </div>
@@ -2270,25 +2277,25 @@ function StepContact({ first, setFirst, last, setLast, email, setEmail, phoneCou
 
         {guest && (
           <div className="bk-field">
-            <span className="bk-label" id="contact-dob-label">Date of birth</span>
+            <span className="bk-label" id="contact-dob-label">{tr('Date of birth')}</span>
             <DateOfBirthInput id="contact-dob" value={dob} onChange={setDob} className="bk-input" />
           </div>
         )}
       </div>
 
       {studioQuestions?.allergies && (
-        <StudioQuestion label="Allergies or medical conditions" placeholder={studioQuestions.allergies.required ? 'Write none if there aren\u2019t any' : ''} {...studioQuestions.allergies} />
+        <StudioQuestion label={tr('Allergies or medical conditions')} placeholder={studioQuestions.allergies.required ? tr('Write none if there aren’t any') : ''} {...studioQuestions.allergies} />
       )}
       {studioQuestions?.address && (
-        <StudioQuestion label="Home address" placeholder="Street, suburb, postcode" {...studioQuestions.address} />
+        <StudioQuestion label={tr('Home address')} placeholder={tr('Street, suburb, postcode')} {...studioQuestions.address} />
       )}
 
       <label style={{ ...s.reminderOption, ...(smsReminders ? s.reminderOptionOn : {}) }}>
         <Checkbox checked={smsReminders} onChange={setSmsReminders} />
         <span>
-          <span style={{ display: 'block', color: 'var(--ink)', fontWeight: 600, fontSize: 14 }}>Send me SMS reminders</span>
+          <span style={{ display: 'block', color: 'var(--ink)', fontWeight: 600, fontSize: 14 }}>{tr('Send me SMS reminders')}</span>
           <span style={{ display: 'block', ...s.muted, fontSize: 12, margin: '2px 0 0', lineHeight: 1.5 }}>
-            A text before your appointment. Reply STOP to any reminder to turn them off.
+            {tr('A text before your appointment. Reply STOP to any reminder to turn them off.')}
           </span>
         </span>
       </label>
@@ -2296,9 +2303,9 @@ function StepContact({ first, setFirst, last, setLast, email, setEmail, phoneCou
       <label style={{ ...s.reminderOption, ...(offers ? s.reminderOptionOn : {}), marginTop: 12 }}>
         <Checkbox checked={offers} onChange={setOffers} />
         <span>
-          <span style={{ display: 'block', color: 'var(--ink)', fontWeight: 600, fontSize: 14 }}>Send me offers and updates</span>
+          <span style={{ display: 'block', color: 'var(--ink)', fontWeight: 600, fontSize: 14 }}>{tr('Send me offers and updates')}</span>
           <span style={{ display: 'block', ...s.muted, fontSize: 12, margin: '2px 0 0', lineHeight: 1.5 }}>
-            News and offers from {studioName || 'the studio'} by email and text. Optional; unsubscribe at any time.
+            {tr('News and offers from {studio} by email and text. Optional; unsubscribe at any time.', { studio: studioName || tr('the studio') })}
           </span>
         </span>
       </label>
@@ -2308,20 +2315,21 @@ function StepContact({ first, setFirst, last, setLast, email, setEmail, phoneCou
           <label style={{ display: 'flex', alignItems: 'flex-start', gap: 12, cursor: 'pointer' }}>
             <Checkbox checked={account.on} onChange={account.setOn} />
             <span>
-              <span style={{ display: 'block', color: 'var(--ink)', fontWeight: 600, fontSize: 14 }}>Create a Vanta account with these details</span>
+              <span style={{ display: 'block', color: 'var(--ink)', fontWeight: 600, fontSize: 14 }}>{tr('Create a Vanta account with these details')}</span>
               <span style={{ display: 'block', ...s.muted, fontSize: 12, margin: '2px 0 0', lineHeight: 1.5 }}>
-                Track your bookings and book faster next time.
+                {tr('Track your bookings and book faster next time.')}
               </span>
             </span>
           </label>
           {account.on && (
             <>
-              <input className="bk-input" type="password" autoComplete="new-password" placeholder="Password (6+ characters)" value={account.password}
-                onChange={e => account.setPassword(e.target.value)} minLength={6} aria-label="Account password" />
+              <input className="bk-input" type="password" autoComplete="new-password" placeholder={tr('Password (6+ characters)')} value={account.password}
+                onChange={e => account.setPassword(e.target.value)} minLength={6} aria-label={tr('Account password')} />
               <span style={{ ...s.muted, fontSize: 12, margin: 0, lineHeight: 1.5 }}>
-                By creating an account you agree to the{' '}
-                <a href="https://www.vanta.tattoo/terms" target="_blank" rel="noopener noreferrer" style={s.consentLink}>Terms of Use</a> and{' '}
-                <a href="https://www.vanta.tattoo/privacy" target="_blank" rel="noopener noreferrer" style={s.consentLink}>Privacy Policy</a>.
+                {trParts('By creating an account you agree to the {terms} and {privacy}.', {
+                  terms: <a href="https://www.vanta.tattoo/terms" target="_blank" rel="noopener noreferrer" style={s.consentLink}>{tr('Terms of Use')}</a>,
+                  privacy: <a href="https://www.vanta.tattoo/privacy" target="_blank" rel="noopener noreferrer" style={s.consentLink}>{tr('Privacy Policy')}</a>,
+                })}
               </span>
             </>
           )}
@@ -2335,7 +2343,7 @@ function StepContact({ first, setFirst, last, setLast, email, setEmail, phoneCou
 
 function StepReview({ sessionType, appointment, picked, designDetails, bodyLocations, size, skinTone, colourStyle, colourDetails, notes, photoPreviews, availabilityWindows, pushToLater, earliestDate, name, email, phone, smsReminders, studio, instant }) {
   const st = SESSION_TYPES.find(t => t.value === sessionType);
-  const colourValue = sessionType === 'piercing' ? '' : colourStyle === 'Color' && colourDetails ? `Colour — ${colourDetails}` : colourLabel(colourStyle);
+  const colourValue = sessionType === 'piercing' ? '' : colourStyle === 'Color' && colourDetails ? `${tr('Colour')} — ${colourDetails}` : colourLabel(colourStyle);
 
   function ReviewGroup({ title, rows }) {
     // Nothing answered here (e.g. the artist's form doesn't ask about the design).
@@ -2360,23 +2368,23 @@ function StepReview({ sessionType, appointment, picked, designDetails, bodyLocat
 
   return (
     <div>
-      <h2 style={{ ...s.stepHeading, marginBottom: instant ? 6 : 20 }}>{instant ? (Number(instant.type.deposit) > 0 ? 'Review and pay' : 'Review and book') : 'Review your request'}</h2>
-      {instant && <p style={{ ...s.muted, fontSize: 13, margin: '0 0 20px' }}>{Number(instant.type.deposit) > 0 ? 'Your time is held for 30 minutes while you pay. It’s booked once the deposit goes through.' : 'It’s free: you’re booked as soon as you tap Book.'}</p>}
+      <h2 style={{ ...s.stepHeading, marginBottom: instant ? 6 : 20 }}>{instant ? (Number(instant.type.deposit) > 0 ? tr('Review and pay') : tr('Review and book')) : tr('Review your request')}</h2>
+      {instant && <p style={{ ...s.muted, fontSize: 13, margin: '0 0 20px' }}>{Number(instant.type.deposit) > 0 ? tr('Your time is held for 30 minutes while you pay. It’s booked once the deposit goes through.') : tr('It’s free: you’re booked as soon as you tap Book.')}</p>}
 
       {/* Session type */}
       {(appointment || st) && !instant && (
         <div style={{ ...s.reviewGroup, marginBottom: 16 }}>
           <div style={s.reviewRow}>
-            <span style={s.reviewLabel}>{appointment ? 'Appointment' : 'Session'}</span>
-            <span style={s.reviewValue}>{appointment ? `${appointment.name} · ${formatLength(appointment.duration_minutes)}` : st.label}</span>
+            <span style={s.reviewLabel}>{appointment ? tr('Appointment') : tr('Session')}</span>
+            <span style={s.reviewValue}>{appointment ? `${appointment.name} · ${formatLength(appointment.duration_minutes)}` : tr(st.label)}</span>
           </div>
         </div>
       )}
       {!appointment && st && instant && (
         <div style={{ ...s.reviewGroup, marginBottom: 16 }}>
           <div style={s.reviewRow}>
-            <span style={s.reviewLabel}>Session</span>
-            <span style={s.reviewValue}>{st.label}</span>
+            <span style={s.reviewLabel}>{tr('Session')}</span>
+            <span style={s.reviewValue}>{tr(st.label)}</span>
           </div>
         </div>
       )}
@@ -2384,7 +2392,7 @@ function StepReview({ sessionType, appointment, picked, designDetails, bodyLocat
       {picked && (
         <div style={{ ...s.reviewGroup, marginBottom: 16 }}>
           <div style={{ ...s.reviewRow, alignItems: 'center' }}>
-            <span style={s.reviewLabel}>Your pick</span>
+            <span style={s.reviewLabel}>{tr('Your pick')}</span>
             <span style={{ ...s.reviewValue, display: 'inline-flex', alignItems: 'center', gap: 10 }}>
               <img src={picked.image_url} alt="" width={40} height={40} style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 8, flex: 'none' }} />
               {picked.title}
@@ -2393,18 +2401,18 @@ function StepReview({ sessionType, appointment, picked, designDetails, bodyLocat
         </div>
       )}
 
-      <ReviewGroup title={sessionType === 'piercing' ? 'PIERCING' : 'DESIGN'} rows={[
-        designDetails.trim() && { label: 'Details', value: designDetails },
-        bodyLocations.length > 0 && { label: 'Placement', value: bodyLocations.join(', ') },
-        size && { label: 'Size', value: size },
-        skinTone && { label: 'Skin tone', value: skinTone },
-        colourValue && { label: 'Colour', value: colourValue },
-        notes && { label: 'Notes', value: notes },
+      <ReviewGroup title={sessionType === 'piercing' ? tr('PIERCING') : tr('DESIGN')} rows={[
+        designDetails.trim() && { label: tr('Details'), value: designDetails },
+        bodyLocations.length > 0 && { label: tr('Placement'), value: bodyLocations.map(p => trc(p, 'body part')).join(', ') },
+        size && { label: tr('Size'), value: size },
+        skinTone && { label: tr('Skin tone'), value: tr(skinTone) },
+        colourValue && { label: tr('Colour'), value: colourValue },
+        notes && { label: tr('Notes'), value: notes },
       ].filter(Boolean)} />
 
       {photoPreviews.length > 0 && (
         <div style={{ marginBottom: 16 }}>
-          <div style={{ ...s.sectionLabel, marginBottom: 8 }}>PHOTOS</div>
+          <div style={{ ...s.sectionLabel, marginBottom: 8 }}>{tr('PHOTOS')}</div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {photoPreviews.map((src, i) => (
               <img key={i} src={src} alt="" style={{ width: 64, height: 64, borderRadius: 8, objectFit: 'cover' }} />
@@ -2413,40 +2421,40 @@ function StepReview({ sessionType, appointment, picked, designDetails, bodyLocat
         </div>
       )}
 
-      {studio && <ReviewGroup title="STUDIO" rows={[
-        { label: 'Location', value: studio.name },
-        studio.addressString && { label: 'Address', value: studio.addressString },
-        studio.timezone && { label: 'Times', value: zoneName(studio.timezone) },
+      {studio && <ReviewGroup title={tr('STUDIO')} rows={[
+        { label: tr('Location'), value: studio.name },
+        studio.addressString && { label: tr('Address'), value: studio.addressString },
+        studio.timezone && { label: tr('Times'), value: zoneName(studio.timezone) },
       ].filter(Boolean)} />}
 
-      {instant && <ReviewGroup title="APPOINTMENT" rows={Number(instant.type.deposit) > 0 ? [
-        { label: 'Type', value: `${instant.type.name} · ${formatLength(instant.type.duration_minutes)}` },
-        { label: 'Time', value: formatWhen(instant.start, instant.zone) },
-        { label: 'Deposit', value: money(instant.type.deposit) },
-        { label: 'Vanta booking fee', value: instant.feeAbsorbed ? 'Covered' : money(depositCharge(instant.type.deposit).fee) },
-        { label: 'Total to pay now', value: `${money(depositCharge(instant.type.deposit, { fee_absorbed: instant.feeAbsorbed }).total)} AUD` },
+      {instant && <ReviewGroup title={tr('APPOINTMENT')} rows={Number(instant.type.deposit) > 0 ? [
+        { label: tr('Type'), value: `${instant.type.name} · ${formatLength(instant.type.duration_minutes)}` },
+        { label: tr('Time'), value: formatWhen(instant.start, instant.zone) },
+        { label: tr('Deposit'), value: money(instant.type.deposit) },
+        { label: tr('Vanta booking fee'), value: instant.feeAbsorbed ? tr('Covered') : money(depositCharge(instant.type.deposit).fee) },
+        { label: tr('Total to pay now'), value: `${money(depositCharge(instant.type.deposit, { fee_absorbed: instant.feeAbsorbed }).total)} AUD` },
       ] : [
         // A free appointment: nothing to pay.
-        { label: 'Type', value: `${instant.type.name} · ${formatLength(instant.type.duration_minutes)}` },
-        { label: 'Time', value: formatWhen(instant.start, instant.zone) },
-        { label: 'Price', value: 'Free · nothing to pay' },
+        { label: tr('Type'), value: `${instant.type.name} · ${formatLength(instant.type.duration_minutes)}` },
+        { label: tr('Time'), value: formatWhen(instant.start, instant.zone) },
+        { label: tr('Price'), value: tr('Free · nothing to pay') },
       ]} />}
-      {instant && Number(instant.type.deposit) > 0 && <p style={{ ...s.muted, fontSize: 12, margin: '-8px 0 20px' }}>{instant.feeAbsorbed ? BOOKING_FEE_COVERED_NOTE : BOOKING_FEE_NOTE} {payWays(false)}</p>}
+      {instant && Number(instant.type.deposit) > 0 && <p style={{ ...s.muted, fontSize: 12, margin: '-8px 0 20px' }}>{tr(instant.feeAbsorbed ? BOOKING_FEE_COVERED_NOTE : BOOKING_FEE_NOTE)} {payWays(false)}</p>}
 
-      {!instant && (availabilityWindows.length > 0 || (pushToLater && earliestDate)) && <ReviewGroup title="AVAILABILITY" rows={[
+      {!instant && (availabilityWindows.length > 0 || (pushToLater && earliestDate)) && <ReviewGroup title={tr('AVAILABILITY')} rows={[
         ...windowsInDayOrder(availabilityWindows).map(w => {
           const dayIdx = DAY_VALUES.indexOf(w.dayOfWeek);
           const day = DAYS[dayIdx] ?? '?';
-          return { label: day, value: windowLabel(w.startTime, w.endTime) };
+          return { label: tr(day), value: windowLabel(w.startTime, w.endTime) };
         }),
-        pushToLater && earliestDate && { label: 'From', value: earliestDate },
+        pushToLater && earliestDate && { label: tr('From'), value: earliestDate },
       ].filter(Boolean)} />}
 
-      <ReviewGroup title="CONTACT" rows={[
-        { label: 'Name', value: name },
-        { label: 'Email', value: email },
-        phone && { label: 'Phone', value: phone },
-        phone && { label: 'SMS reminders', value: smsReminders ? 'Yes' : 'No' },
+      <ReviewGroup title={tr('CONTACT')} rows={[
+        { label: tr('Name'), value: name },
+        { label: tr('Email'), value: email },
+        phone && { label: tr('Phone'), value: phone },
+        phone && { label: tr('SMS reminders'), value: smsReminders ? tr('Yes') : tr('No') },
       ].filter(Boolean)} />
     </div>
   );
@@ -2455,6 +2463,7 @@ function StepReview({ sessionType, appointment, picked, designDetails, bodyLocat
 // ─── Page wrapper ────────────────────────────────────────────────────────────
 
 export default function BookingPage() {
+  useLang();
   return (
     <Suspense fallback={<BrandLoader />}>
       <BookingContent />
@@ -2470,10 +2479,10 @@ function FlashCard({ post }) {
   const details = [price, post.flash_size].filter(Boolean).join(' · ');
   const image = Array.isArray(post.images) ? post.images[0] : null;
   return (
-    <div style={s.flashCard} aria-label={`Flash: ${post.title}`}>
+    <div style={s.flashCard} aria-label={tr('Flash: {title}', { title: post.title })}>
       {image ? <img src={image} alt="" style={s.flashImage} /> : <div style={s.flashImage} />}
       <div style={{ minWidth: 0 }}>
-        <div style={s.flashEyebrow}>{post.flash_one_off ? 'ONE-OFF FLASH' : 'FLASH'}</div>
+        <div style={s.flashEyebrow}>{post.flash_one_off ? tr('ONE-OFF FLASH') : tr('FLASH')}</div>
         <div style={s.flashTitle}>{post.title}</div>
         {details && <div style={s.flashDetails}>{details}</div>}
       </div>
@@ -2818,7 +2827,7 @@ const s = {
 function InstantPlacePicker({ places, current, switching, artistName, onChoose }) {
   return (
     <div style={{ marginBottom: 18 }}>
-      <p style={{ ...s.label, margin: '0 0 8px' }}>Where</p>
+      <p style={{ ...s.label, margin: '0 0 8px' }}>{tr('Where')}</p>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }} aria-busy={switching !== undefined}>
         {places.map(place => {
           const id = place.studio_id || null;
@@ -2833,7 +2842,7 @@ function InstantPlacePicker({ places, current, switching, artistName, onChoose }
               }}>
               <span className="bk-busy" style={{ gap: 8 }}>
                 {loading && <span className="bk-spinner" aria-hidden="true" style={{ width: 12, height: 12 }} />}
-                {place.name || `With ${artistName || 'the artist'}`}
+                {place.name || tr('With {artist}', { artist: artistName || tr('the artist') })}
               </span>
             </button>
           );
@@ -2847,7 +2856,7 @@ function InstantPlacePicker({ places, current, switching, artistName, onChoose }
 function StudioQuestion({ label, placeholder, value, set, required }) {
   return (
     <label className="bk-field" style={{ marginTop: 18 }}>
-      <span className="bk-label">{label}{!required && <span className="bk-optional"> (optional)</span>}</span>
+      <span className="bk-label">{label}{!required && <span className="bk-optional"> {tr('(optional)')}</span>}</span>
       <textarea className="bk-input bk-textarea" value={value} onChange={e => set(e.target.value)} placeholder={placeholder} rows={2} />
     </label>
   );

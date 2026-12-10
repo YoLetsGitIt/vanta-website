@@ -9,6 +9,8 @@ import { BACKEND_URL, formatWhen, noticeText } from '../policyText';
 import TimeCalendar from '../../../../components/TimeCalendar';
 import { cachedMonth, monthOf } from '../../../../lib/open-times.mjs';
 import { formatWhen as shortWhen } from '../../../../lib/booking-instant.mjs';
+import { tr } from '../../../../lib/i18n.mjs';
+import { useLang } from '../../../../lib/useLang';
 
 const s = {
   wrap: { background: 'var(--page)', color: 'var(--ink)', fontFamily: 'var(--font-body)' },
@@ -31,27 +33,27 @@ const s = {
 
 // Why the booking can't be moved online: a heading, the reason, and the tone of the notice.
 function refusal(opts) {
-  const who = opts.business_name || 'your studio or artist';
+  const who = opts.business_name || tr('your studio or artist');
   switch (opts.reason) {
     case 'late': {
       const notice = opts.notice_hours > 0 ? noticeText(opts.notice_hours) : '';
       return {
-        tone: 'warn', title: 'It’s too late to reschedule online',
+        tone: 'warn', title: tr('It’s too late to reschedule online'),
         text: notice
-          ? `Bookings with ${who} can be moved online up to ${notice} before the appointment, and yours is less than ${notice} away.`
-          : 'Your appointment is too close to move it online.',
+          ? tr('Bookings with {who} can be moved online up to {notice} before the appointment, and yours is less than {notice} away.', { who, notice })
+          : tr('Your appointment is too close to move it online.'),
       };
     }
     case 'used':
-      return { tone: 'warn', title: 'This booking has already been moved', text: 'A booking can be moved online once. To change the time again, contact ' + who + '.' };
+      return { tone: 'warn', title: tr('This booking has already been moved'), text: tr('A booking can be moved online once. To change the time again, contact {who}.', { who }) };
     case 'off':
-      return { tone: 'warn', title: 'Online rescheduling isn’t available', text: `${who} doesn’t move bookings online. Contact them to change your time.` };
+      return { tone: 'warn', title: tr('Online rescheduling isn’t available'), text: tr('{who} doesn’t move bookings online. Contact them to change your time.', { who }) };
     case 'requested':
-      return { tone: 'info', title: 'Your request is with ' + who, text: 'You’ve asked for a new time. They’ll be in touch, and your booking stays as it is until then.' };
+      return { tone: 'info', title: tr('Your request is with {who}', { who }), text: tr('You’ve asked for a new time. They’ll be in touch, and your booking stays as it is until then.') };
     case 'not_booked':
-      return { tone: 'info', title: 'There’s no time to move yet', text: 'This booking doesn’t have a confirmed time. You’ll be able to move it once it does.' };
+      return { tone: 'info', title: tr('There’s no time to move yet'), text: tr('This booking doesn’t have a confirmed time. You’ll be able to move it once it does.') };
     default:
-      return { tone: 'warn', title: 'This booking can’t be moved online', text: `Contact ${who} to change your time.` };
+      return { tone: 'warn', title: tr('This booking can’t be moved online'), text: tr('Contact {who} to change your time.', { who }) };
   }
 }
 
@@ -71,6 +73,7 @@ function todayIn(timeZone) {
 }
 
 export default function RescheduleClient({ params }) {
+  useLang();
   const searchParams = useSearchParams();
   const { id: pathId } = use(params);
   const id = pathId === '_' ? (searchParams.get('id') ?? pathId) : pathId;
@@ -139,19 +142,19 @@ export default function RescheduleClient({ params }) {
 
   const page = children => <main className="page-scroll" style={s.wrap}><div style={s.inner}>{children}</div></main>;
 
-  if (view === 'loading') return page(<p style={{ ...s.muted, textAlign: 'center', paddingTop: 40 }}>Loading…</p>);
-  if (view === 'invalid') return page(<><h1 style={s.heading}>Link not found</h1><p style={s.sub}>This link is invalid. Check the latest email about your booking.</p></>);
+  if (view === 'loading') return page(<p style={{ ...s.muted, textAlign: 'center', paddingTop: 40 }}>{tr('Loading…')}</p>);
+  if (view === 'invalid') return page(<><h1 style={s.heading}>{tr('Link not found')}</h1><p style={s.sub}>{tr('This link is invalid. Check the latest email about your booking.')}</p></>);
   if (view === 'load-error') {
     return page(<div role="alert">
-      <h1 style={s.heading}>Unable to load your booking</h1>
-      <p style={s.sub}>Please check your connection and try again.</p>
-      <button style={s.secondary} onClick={() => setAttempt(a => a + 1)}>Try again</button>
+      <h1 style={s.heading}>{tr('Unable to load your booking')}</h1>
+      <p style={s.sub}>{tr('Please check your connection and try again.')}</p>
+      <button style={s.secondary} onClick={() => setAttempt(a => a + 1)}>{tr('Try again')}</button>
     </div>);
   }
   if (view === 'done') {
     return page(<div style={{ textAlign: 'center', paddingTop: 24 }}>
       <div style={{ fontSize: 48, marginBottom: 16 }}>✓</div>
-      <h1 style={s.heading}>{opts?.mode === 'request' ? 'Request sent' : 'Booking moved'}</h1>
+      <h1 style={s.heading}>{opts?.mode === 'request' ? tr('Request sent') : tr('Booking moved')}</h1>
       <p style={s.sub}>{doneText}</p>
     </div>);
   }
@@ -159,7 +162,7 @@ export default function RescheduleClient({ params }) {
   const tz = opts?.timezone;
   const current = opts?.chosen_time && (
     <div style={s.current}>
-      <div style={s.label}>Currently booked</div>
+      <div style={s.label}>{tr('Currently booked')}</div>
       <div style={{ fontSize: 15, fontWeight: 600 }}>{formatWhen(opts.chosen_time, tz)}</div>
     </div>
   );
@@ -167,7 +170,7 @@ export default function RescheduleClient({ params }) {
   if (!opts.allowed) {
     const why = refusal(opts);
     const warn = why.tone === 'warn';
-    const who = opts.business_name || 'your studio or artist';
+    const who = opts.business_name || tr('your studio or artist');
     return page(<>
       <div role="status" style={{
         display: 'flex', gap: 14, alignItems: 'flex-start', padding: '18px 18px', borderRadius: 16, marginBottom: 20,
@@ -191,9 +194,9 @@ export default function RescheduleClient({ params }) {
       {current}
       {opts.reason !== 'requested' && opts.reason !== 'not_booked' && (
         <>
-          <div style={s.label}>What you can do</div>
-          <p style={{ ...s.sub, marginTop: 6 }}>Contact {who} directly to change your booking. If you can’t make it at all, you can cancel instead.</p>
-          <a href={cancelHref} style={{ ...s.secondary, textAlign: 'center', textDecoration: 'none', boxSizing: 'border-box' }}>Cancel my booking</a>
+          <div style={s.label}>{tr('What you can do')}</div>
+          <p style={{ ...s.sub, marginTop: 6 }}>{tr('Contact {who} directly to change your booking. If you can’t make it at all, you can cancel instead.', { who })}</p>
+          <a href={cancelHref} style={{ ...s.secondary, textAlign: 'center', textDecoration: 'none', boxSizing: 'border-box' }}>{tr('Cancel my booking')}</a>
         </>
       )}
     </>);
@@ -201,24 +204,24 @@ export default function RescheduleClient({ params }) {
 
   if (opts.mode === 'request') {
     return page(<>
-      <h1 style={s.heading}>Ask for a new time</h1>
+      <h1 style={s.heading}>{tr('Ask for a new time')}</h1>
       {current}
-      <p style={s.sub}>Tell the studio when suits you better. Your booking and deposit stay as they are until they move it. You can move a booking once.</p>
-      <div style={s.label}>A time that suits you <span style={{ fontWeight: 400 }}>(optional)</span></div>
+      <p style={s.sub}>{tr('Tell the studio when suits you better. Your booking and deposit stay as they are until they move it. You can move a booking once.')}</p>
+      <div style={s.label}>{tr('A time that suits you')} <span style={{ fontWeight: 400 }}>{tr('(optional)')}</span></div>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)', gap: 8, marginBottom: 16 }}>
-        <input type="date" aria-label="Preferred date" style={{ ...s.textarea, minHeight: 0, minWidth: 0 }} min={todayIn(opts.timezone || 'Australia/Sydney')} value={wantDate} onChange={e => setWantDate(e.target.value)} />
-        <input type="time" aria-label="Preferred time" step={900} style={{ ...s.textarea, minHeight: 0, minWidth: 0 }} value={wantTime} onChange={e => setWantTime(e.target.value)} />
+        <input type="date" aria-label={tr('Preferred date')} style={{ ...s.textarea, minHeight: 0, minWidth: 0 }} min={todayIn(opts.timezone || 'Australia/Sydney')} value={wantDate} onChange={e => setWantDate(e.target.value)} />
+        <input type="time" aria-label={tr('Preferred time')} step={900} style={{ ...s.textarea, minHeight: 0, minWidth: 0 }} value={wantTime} onChange={e => setWantTime(e.target.value)} />
       </div>
-      <label htmlFor="msg" style={s.label}>Anything else?</label>
-      <textarea id="msg" style={s.textarea} maxLength={1000} value={message} onChange={e => setMessage(e.target.value)} placeholder="e.g. Any weekday afternoon the week after" />
+      <label htmlFor="msg" style={s.label}>{tr('Anything else?')}</label>
+      <textarea id="msg" style={s.textarea} maxLength={1000} value={message} onChange={e => setMessage(e.target.value)} placeholder={tr('e.g. Any weekday afternoon the week after')} />
       <button style={{ ...s.primary, ...(saving || (wantDate && !wantTime) ? s.disabled : {}) }} disabled={saving || Boolean(wantDate && !wantTime)}
         onClick={() => submit('reschedule-request', {
           message,
           ...(wantDate && wantTime ? { preferred_time: zonedISO(wantDate, wantTime, opts.timezone || 'Australia/Sydney') } : {}),
         }, wantDate && wantTime
-          ? 'We’ve asked the studio to move you to that time. They’ll confirm it or send you other times to choose from. Your booking stays as it is until then.'
-          : 'The studio will be in touch with times to choose from. Your booking stays as it is until then.')}>
-        {saving ? 'Sending…' : 'Ask for a new time'}
+          ? tr('We’ve asked the studio to move you to that time. They’ll confirm it or send you other times to choose from. Your booking stays as it is until then.')
+          : tr('The studio will be in touch with times to choose from. Your booking stays as it is until then.'))}>
+        {saving ? tr('Sending…') : tr('Ask for a new time')}
       </button>
       {error && <p style={s.err}>{error}</p>}
     </>);
@@ -229,9 +232,9 @@ export default function RescheduleClient({ params }) {
   if (opts.mode === 'choose') {
     const offered = opts.offered || [];
     return page(<>
-      <h1 style={s.heading}>Choose a new time</h1>
+      <h1 style={s.heading}>{tr('Choose a new time')}</h1>
       {current}
-      <p style={s.sub}>These times were offered for your booking. Your deposit moves with it. You can move a booking once, so choose a time you're sure about.</p>
+      <p style={s.sub}>{tr('These times were offered for your booking. Your deposit moves with it. You can move a booking once, so choose a time you\'re sure about.')}</p>
       <div style={{ display: 'grid', gap: 8 }}>
         {offered.map(at => (
           <button key={at} style={{ ...s.slot, textAlign: 'left', padding: '14px 16px', ...(picked === at ? s.slotOn : {}) }} aria-pressed={picked === at} onClick={() => setPicked(at)}>
@@ -240,22 +243,22 @@ export default function RescheduleClient({ params }) {
         ))}
       </div>
       <button style={{ ...s.primary, ...(!picked || saving ? s.disabled : {}) }} disabled={!picked || saving}
-        onClick={() => submit('client-reschedule', { start_time: picked }, `You're now booked for ${formatWhen(picked, tz)}. We've emailed you the new time.`)}>
-        {saving ? 'Moving…' : picked ? `Move to ${formatWhen(picked, tz)}` : 'Choose a time'}
+        onClick={() => submit('client-reschedule', { start_time: picked }, tr('You’re now booked for {when}. We’ve emailed you the new time.', { when: formatWhen(picked, tz) }))}>
+        {saving ? tr('Moving…') : picked ? tr('Move to {when}', { when: formatWhen(picked, tz) }) : tr('Choose a time')}
       </button>
       {error && <p style={s.err}>{error}</p>}
     </>);
   }
 
   return page(<>
-    <h1 style={s.heading}>{calendarView === 'month' ? 'Pick a new day' : 'Pick a new time'}</h1>
+    <h1 style={s.heading}>{calendarView === 'month' ? tr('Pick a new day') : tr('Pick a new time')}</h1>
     {current}
-    <p style={s.sub}>Your deposit moves with your booking. You can move a booking once, so pick a time you're sure about.</p>
+    <p style={s.sub}>{tr('Your deposit moves with your booking. You can move a booking once, so pick a time you\'re sure about.')}</p>
     <TimeCalendar zone={tz} source={`reschedule|${id}`} start={picked} onStart={setPicked} onView={setCalendarView}
       loadMonth={month => loadTimes(month, tz)} prefetch={month => { loadTimes(month, tz).catch(() => {}); }} />
     <button style={{ ...s.primary, ...(!picked || saving ? s.disabled : {}) }} disabled={!picked || saving}
-      onClick={() => submit('client-reschedule', { start_time: picked }, `You're now booked for ${formatWhen(picked, tz)}. We've emailed you the new time.`)}>
-      {saving ? 'Moving…' : picked ? `Move to ${shortWhen(picked, tz)}` : 'Choose a time'}
+      onClick={() => submit('client-reschedule', { start_time: picked }, tr('You’re now booked for {when}. We’ve emailed you the new time.', { when: formatWhen(picked, tz) }))}>
+      {saving ? tr('Moving…') : picked ? tr('Move to {when}', { when: shortWhen(picked, tz) }) : tr('Choose a time')}
     </button>
     {error && <p style={s.err}>{error}</p>}
   </>);

@@ -3,6 +3,8 @@
 import { useState, useEffect, use } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { BACKEND_URL, cancelConsequence, cancelledText, formatWhen as formatTime } from '../policyText';
+import { tr } from '../../../../lib/i18n.mjs';
+import { useLang } from '../../../../lib/useLang';
 
 const s = {
   wrap: { background: 'var(--page)', color: 'var(--ink)', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
@@ -42,6 +44,7 @@ const s = {
 };
 
 export default function CancelClient({ params }) {
+  useLang();
   const searchParams = useSearchParams();
   const { id: pathId } = use(params);
   const id = pathId === '_' ? (searchParams.get('id') ?? pathId) : pathId;
@@ -61,7 +64,7 @@ export default function CancelClient({ params }) {
     fetch(`${BACKEND_URL}/bookings/${id}/manage?t=${tok}`)
       .then(r => {
         if ([400, 401, 403, 404, 410].includes(r.status)) return null;
-        if (!r.ok) throw new Error('Unable to load booking');
+        if (!r.ok) throw new Error(tr('Unable to load booking'));
         return r.json();
       })
       .then(data => {
@@ -95,7 +98,7 @@ export default function CancelClient({ params }) {
     return (
       <main className="page-scroll" style={s.wrap}>
         <div style={{ ...s.inner, textAlign: 'center', paddingTop: 80 }}>
-          <p style={{ color: 'rgba(var(--ink-rgb), 0.4)' }}>Loading…</p>
+          <p style={{ color: 'rgba(var(--ink-rgb), 0.4)' }}>{tr('Loading…')}</p>
         </div>
       </main>
     );
@@ -105,9 +108,9 @@ export default function CancelClient({ params }) {
     return (
       <main className="page-scroll" style={s.wrap}>
         <div style={s.inner} role="alert">
-          <h1 style={{ fontSize: 24 }}>Unable to load your booking</h1>
-          <p>Please check your connection and try again.</p>
-          <button style={s.btnBack} onClick={() => setLoadAttempt(value => value + 1)}>Try again</button>
+          <h1 style={{ fontSize: 24 }}>{tr('Unable to load your booking')}</h1>
+          <p>{tr('Please check your connection and try again.')}</p>
+          <button style={s.btnBack} onClick={() => setLoadAttempt(value => value + 1)}>{tr('Try again')}</button>
         </div>
       </main>
     );
@@ -117,8 +120,8 @@ export default function CancelClient({ params }) {
     return (
       <main className="page-scroll" style={s.wrap}>
         <div style={{ ...s.inner, textAlign: 'center', paddingTop: 80 }}>
-          <p style={{ fontSize: 20, marginBottom: 12 }}>Link not found</p>
-          <p style={{ color: 'rgba(var(--ink-rgb), 0.4)', fontSize: 14 }}>This cancellation link is invalid.</p>
+          <p style={{ fontSize: 20, marginBottom: 12 }}>{tr('Link not found')}</p>
+          <p style={{ color: 'rgba(var(--ink-rgb), 0.4)', fontSize: 14 }}>{tr('This cancellation link is invalid.')}</p>
         </div>
       </main>
     );
@@ -128,8 +131,8 @@ export default function CancelClient({ params }) {
     return (
       <main className="page-scroll" style={s.wrap}>
         <div style={{ ...s.inner, textAlign: 'center', paddingTop: 80 }}>
-          <p style={{ fontSize: 20, marginBottom: 12 }}>Already cancelled</p>
-          <p style={{ color: 'rgba(var(--ink-rgb), 0.4)', fontSize: 14 }}>This booking has already been cancelled or has ended.</p>
+          <p style={{ fontSize: 20, marginBottom: 12 }}>{tr('Already cancelled')}</p>
+          <p style={{ color: 'rgba(var(--ink-rgb), 0.4)', fontSize: 14 }}>{tr('This booking has already been cancelled or has ended.')}</p>
         </div>
       </main>
     );
@@ -140,9 +143,9 @@ export default function CancelClient({ params }) {
       <main className="page-scroll" style={s.wrap}>
         <div style={{ ...s.inner, ...s.success }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>✓</div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 12 }}>Booking cancelled</h1>
+          <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 12 }}>{tr('Booking cancelled')}</h1>
           <p style={{ color: 'rgba(var(--ink-rgb), 0.5)', fontSize: 15, lineHeight: 1.5 }}>
-            Your booking has been cancelled. {cancelledText(result)} We've emailed you a copy.
+            {[tr('Your booking has been cancelled.'), cancelledText(result), tr('We’ve emailed you a copy.')].filter(Boolean).join(' ')}
           </p>
         </div>
       </main>
@@ -154,7 +157,7 @@ export default function CancelClient({ params }) {
   return (
     <main className="page-scroll" style={s.wrap}>
       <div style={s.inner}>
-        <h1 style={s.heading}>Cancel appointment</h1>
+        <h1 style={s.heading}>{tr('Cancel appointment')}</h1>
         <p style={s.sub}>
           {booking?.chosen_time ? formatTime(booking.chosen_time) : ''}
         </p>
@@ -166,14 +169,14 @@ export default function CancelClient({ params }) {
         {step === 'info' && (
           <>
             <button style={s.btnCancel} onClick={() => setStep('confirm')}>
-              Cancel booking
+              {tr('Cancel booking')}
             </button>
             <button style={s.btnBack} onClick={() => window.history.back()}>
-              Keep my appointment
+              {tr('Keep my appointment')}
             </button>
             {booking?.can_reschedule && (
               <a style={s.move} href={`/bookings/_/reschedule?id=${encodeURIComponent(id)}&t=${encodeURIComponent(tok)}`}>
-                Need a different time? Move it instead
+                {tr('Need a different time? Move it instead')}
               </a>
             )}
           </>
@@ -182,18 +185,18 @@ export default function CancelClient({ params }) {
         {step === 'confirm' && (
           <>
             <div style={s.confirm}>
-              <p style={s.confirmText}>Are you sure you want to cancel?</p>
-              <p style={s.confirmSub}>{consequence.tone === 'warn' ? 'Your deposit won’t be refunded. ' : ''}This can’t be undone.</p>
+              <p style={s.confirmText}>{tr('Are you sure you want to cancel?')}</p>
+              <p style={s.confirmSub}>{consequence.tone === 'warn' ? `${tr('Your deposit won’t be refunded.')} ` : ''}{tr('This can’t be undone.')}</p>
               <button
                 style={{ ...s.btnCancel, ...(cancelling ? s.btnDisabled : {}) }}
                 onClick={handleCancel}
                 disabled={cancelling}
               >
-                {cancelling ? 'Cancelling…' : 'Yes, cancel my booking'}
+                {cancelling ? tr('Cancelling…') : tr('Yes, cancel my booking')}
               </button>
             </div>
             <button style={s.btnBack} onClick={() => setStep('info')}>
-              Go back
+              {tr('Go back')}
             </button>
             {error && <p style={s.err}>{error}</p>}
           </>

@@ -4,6 +4,8 @@ import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
+import { tr } from '../../lib/i18n.mjs';
+import { useLang } from '../../lib/useLang';
 
 function ResetPasswordContent() {
   const searchParams = useSearchParams();
@@ -29,23 +31,23 @@ function ResetPasswordContent() {
         </svg>
       </div>
 
-      <h1 style={styles.heading}>Reset your password</h1>
+      <h1 style={styles.heading}>{tr('Reset your password')}</h1>
       <p style={styles.body}>
-        Open the Vanta app to set your new password.
+        {tr('Open the Vanta app to set your new password.')}
       </p>
 
       <a
         href={`vanta://reset-password${code ? `?code=${encodeURIComponent(code)}` : ''}`}
         style={styles.button}
       >
-        Open Vanta
+        {tr('Open Vanta')}
       </a>
 
       {attempted && (
         <p style={styles.hint}>
-          App not opening?{' '}
+          {tr('App not opening?')}{' '}
           <Link href="https://apps.apple.com/au/app/vanta-find-your-next-tattoo/id6760996738" style={styles.link}>
-            Download from the App Store
+            {tr('Download from the App Store')}
           </Link>
         </p>
       )}
@@ -54,6 +56,7 @@ function ResetPasswordContent() {
 }
 
 export default function ResetPasswordPage() {
+  useLang();
   return (
     <div className="page-scroll page-scroll--center" style={styles.page}>
       <Suspense fallback={<div style={styles.card} />}>
