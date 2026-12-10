@@ -664,7 +664,7 @@ function BookingContent() {
   async function handleSubmit() {
     if ((!session && !guest) || !artistId) return;
     const wantsAccount = !session && createAccount;
-    if (wantsAccount && accountPassword.length < 6) { setSubmitError(tr('Choose a password of at least 6 characters, or untick "Create a Vanta account".')); return; }
+    if (wantsAccount && accountPassword.length < 8) { setSubmitError(tr('Choose a password of at least 8 characters, or untick "Create a Vanta account".')); return; }
     if (!instantMode && studios.length && !selectedStudio) { setSubmitError(tr('Choose a studio for your booking.')); return; }
     if (!instantMode && availabilityWindows.length && !windowsFitSchedule(availabilityWindows, studioSchedule, restrictSchedule)) {
       setSubmitError(tr('Choose availability within the working hours at your selected studio.')); return;
@@ -1076,7 +1076,7 @@ function BookingContent() {
                 </div>
                 <div style={s.field}>
                   <label style={s.label}>{tr('Password')}</label>
-                  <input style={s.input} type="password" placeholder="••••••••" value={authPassword} onChange={e => setAuthPassword(e.target.value)} required minLength={6} />
+                  <input style={s.input} type="password" placeholder="••••••••" value={authPassword} onChange={e => setAuthPassword(e.target.value)} required minLength={authMode === 'signup' ? 8 : undefined} />
                 </div>
                 {authMode === 'signup' && (
                   <label style={s.consentLabel}>
@@ -2323,8 +2323,8 @@ function StepContact({ first, setFirst, last, setLast, email, setEmail, phoneCou
           </label>
           {account.on && (
             <>
-              <input className="bk-input" type="password" autoComplete="new-password" placeholder={tr('Password (6+ characters)')} value={account.password}
-                onChange={e => account.setPassword(e.target.value)} minLength={6} aria-label={tr('Account password')} />
+              <input className="bk-input" type="password" autoComplete="new-password" placeholder={tr('Password (8+ characters)')} value={account.password}
+                onChange={e => account.setPassword(e.target.value)} minLength={8} aria-label={tr('Account password')} />
               <span style={{ ...s.muted, fontSize: 12, margin: 0, lineHeight: 1.5 }}>
                 {trParts('By creating an account you agree to the {terms} and {privacy}.', {
                   terms: <a href="https://www.vanta.tattoo/terms" target="_blank" rel="noopener noreferrer" style={s.consentLink}>{tr('Terms of Use')}</a>,
@@ -2369,7 +2369,7 @@ function StepReview({ sessionType, appointment, picked, designDetails, bodyLocat
   return (
     <div>
       <h2 style={{ ...s.stepHeading, marginBottom: instant ? 6 : 20 }}>{instant ? (Number(instant.type.deposit) > 0 ? tr('Review and pay') : tr('Review and book')) : tr('Review your request')}</h2>
-      {instant && <p style={{ ...s.muted, fontSize: 13, margin: '0 0 20px' }}>{Number(instant.type.deposit) > 0 ? tr('Your time is held for 30 minutes while you pay. It’s booked once the deposit goes through.') : tr('It’s free: you’re booked as soon as you tap Book.')}</p>}
+      {instant && <p style={{ ...s.muted, fontSize: 13, margin: '0 0 20px' }}>{Number(instant.type.deposit) > 0 ? tr('When you tap Pay, your time is held for 30 minutes while you pay. It’s booked once the deposit goes through.') : tr('It’s free: you’re booked as soon as you tap Book.')}</p>}
 
       {/* Session type */}
       {(appointment || st) && !instant && (

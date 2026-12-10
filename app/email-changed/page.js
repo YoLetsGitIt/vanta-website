@@ -6,10 +6,14 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { tr } from '../../lib/i18n.mjs';
 import { useLang } from '../../lib/useLang';
+import { ANDROID_BETA_URL, APP_STORE_URL } from '../../components/AppPromo';
 
 function EmailChangedContent() {
   const searchParams = useSearchParams();
   const [attempted, setAttempted] = useState(false);
+  // Android phones get the Android beta; everyone else the App Store.
+  const [android, setAndroid] = useState(false);
+  useEffect(() => { setAndroid(/android/i.test(navigator.userAgent || '')); }, []);
   const code = searchParams.get('code');
 
   useEffect(() => {
@@ -45,8 +49,8 @@ function EmailChangedContent() {
       {attempted && (
         <p style={styles.hint}>
           {tr('App not opening?')}{' '}
-          <Link href="https://apps.apple.com/au/app/vanta-find-your-next-tattoo/id6760996738" style={styles.link}>
-            {tr('Download from the App Store')}
+          <Link href={android ? ANDROID_BETA_URL : APP_STORE_URL} style={styles.link}>
+            {android ? tr('Join the Android beta') : tr('Download from the App Store')}
           </Link>
         </p>
       )}
