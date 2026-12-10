@@ -7,10 +7,12 @@ import { bookingReceipt, hasPayableDeposit } from '../../../lib/booking-state.mj
 import DepositBreakdown from '../../../components/DepositBreakdown';
 import { depositCharge, money } from '../../../lib/booking-fee.mjs';
 import ManualDepositDetails, { hasManualDeposit } from '../../../components/ManualDepositDetails';
-import BrandLoader, { Wordmark } from '../../../components/BrandLoader';
+import BrandLoader from '../../../components/BrandLoader';
 import { validEmail, EMAIL_ERROR } from '../../../lib/email.mjs';
 import { dateLocale, msg, tr, zoneLabel } from '../../../lib/i18n.mjs';
 import { trParts, useLang } from '../../../lib/useLang';
+import AppShell from '../../../components/AppShell';
+import { formatLength } from '../../../lib/booking-instant.mjs';
 
 const BACKEND_URL = 'https://inkspire-backend-xa2a.onrender.com';
 
@@ -41,14 +43,8 @@ function fmtDateTime(iso, timeZone) {
   return d.toLocaleString(dateLocale(), { dateStyle: 'long', timeStyle: 'short', ...(timeZone ? { timeZone } : {}) });
 }
 
-function fmtDuration(minutes) {
-  if (!minutes) return '';
-  const h = Math.floor(minutes / 60);
-  const m = minutes % 60;
-  if (h === 0) return tr('{n}min', { n: m });
-  if (m === 0) return tr('{n}hr', { n: h });
-  return `${tr('{n}hr', { n: h })} ${tr('{n}min', { n: m })}`;
-}
+// Lengths read like the booking form: "2 hours 30 min".
+const fmtDuration = minutes => (minutes ? formatLength(minutes) : '');
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
@@ -416,7 +412,7 @@ export default function BookingSelectionClient() {
   }
 
   if (view === 'load-error') {
-    return <Shell studio={ctx?.studio}><h1 style={s.heading}>{tr('Unable to load your booking')}</h1><p style={s.muted}>{tr('Please check your connection and try again.')}</p><button style={s.btnPrimary} onClick={() => setLoadAttempt(value => value + 1)}>{tr('Try again')}</button></Shell>;
+    return <Shell studio={ctx?.studio} screenKey="load-error"><h1 style={s.heading}>{tr('Unable to load your booking')}</h1><p style={s.muted}>{tr('Please check your connection and try again.')}</p><button style={s.btnPrimary} onClick={() => setLoadAttempt(value => value + 1)}>{tr('Try again')}</button></Shell>;
   }
 
   if (view === 'verified-result' || view === 'payment-processing') {
@@ -480,7 +476,7 @@ export default function BookingSelectionClient() {
     const manual = !card && hasManualDeposit(options);
     const charge = depositCharge(ctx?.booking?.deposit_amount, options);
     return (
-      <Shell studio={ctx?.studio}>
+      <Shell studio={ctx?.studio} title={tr('Pay deposit')} screenKey="pay-deposit">
         <h1 style={s.heading}>{tr('Pay deposit')}</h1>
         <p style={s.muted}>
           {ctx?.booking?.status === 'confirmed' ? tr('Your appointment is confirmed. Pay your deposit below.') : tr('Your time is held. Pay the deposit to confirm your appointment.')}
@@ -520,7 +516,7 @@ export default function BookingSelectionClient() {
 
   if (view === 'auth') {
     return (
-      <Shell studio={ctx?.studio}>
+      <Shell studio={ctx?.studio} title={tr('Sign in to book')} screenKey="auth">
         <h1 style={s.heading}>{tr('Sign in to book')}</h1>
         <p style={s.muted}>
           {ctx?.studio?.name
@@ -550,7 +546,7 @@ export default function BookingSelectionClient() {
           </div>
           <div style={s.field}>
             <label style={s.label}>{tr('Password')}</label>
-            <input style={s.input} type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="••••••••" required minLength={6} />
+            <input style={s.input} type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="••••••••" required minLength={authMode === 'signup' ? 8 : undefined} />
           </div>
           {authMode === 'signup' && (
             <label style={s.consentLabel}>
@@ -593,8 +589,33 @@ export default function BookingSelectionClient() {
 
   // ── Selection steps ───────────────────────────────────────────────────────────
 
+  const stepTitles = [tr('Artist'), tr('Date & Time'), tr('Confirm')];
+  const stepBack = step === 1 ? () => { setStep(0); setSelectedDate(null); setSelectedSlot(null); }
+    : step === 2 && !submitting ? () => { setStep(1); setSubmitError(''); } : undefined;
+  const stepActions = step === 0 ? (
+    <button style={{ ...s.btn, ...(!selectedArtist ? s.btnDisabled : {}) }} disabled={!selectedArtist} onClick={() => setStep(1)}>{tr('Continue')}</button>
+  ) : step === 1 ? (
+    <button style={{ ...s.btn, ...(!selectedSlot ? s.btnDisabled : {}) }} disabled={!selectedSlot} onClick={() => setStep(2)}>{tr('Continue')}</button>
+  ) : step === 2 && !payFirst ? (
+    <>
+      {submitError && <p role="alert" style={{ ...s.error, margin: '0 0 10px' }}>{tr(submitError)}</p>}
+      <button style={{ ...s.btn, ...(submitting ? s.btnDisabled : {}) }} disabled={submitting} onClick={() => handleSubmit()}>
+        {submitting
+          ? (ctx?.booking?.deposit_required && ctx.booking.deposit_options?.card !== false ? <span className="bk-busy"><span className="bk-spinner" aria-hidden="true" />{tr('Opening secure payment…')}</span> : <span className="bk-busy"><span className="bk-spinner" aria-hidden="true" />{tr('Sending your request…')}</span>)
+          : (ctx?.booking?.deposit_required && ctx.booking.deposit_options?.card !== false ? tr('Continue to payment') : tr('Request appointment'))}
+      </button>
+    </>
+  ) : null;
+
   return (
-    <Shell studio={ctx?.studio}>
+    <Shell studio={ctx?.studio} title={step === 0 ? ctx?.studio?.name : stepTitles[step]} count={tr('{n} of {total}', { n: step + 1, total: 3 })}
+      onBack={stepBack} screenKey={`step-${step}`} back={false} actions={stepActions}>
+      {step === 0 && ctx?.studio && (
+        <div style={{ marginBottom: 20 }}>
+          <h1 style={s.heading}>{ctx.studio.name}</h1>
+          {ctx.studio.address && <p style={{ ...s.muted, margin: 0 }}>{ctx.studio.address}</p>}
+        </div>
+      )}
       {ctx?.booking && (
         <div style={s.bookingSummary}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
@@ -614,20 +635,10 @@ export default function BookingSelectionClient() {
         </div>
       )}
 
-      <div style={s.steps}>
-        {[tr('Artist'), tr('Date & Time'), tr('Confirm')].map((label, i) => (
-          <div key={i} style={{ ...s.stepDot, ...(i <= step ? s.stepDotActive : {}) }}>
-            <div style={{ ...s.stepNum, ...(i === step ? s.stepNumActive : i < step ? s.stepNumDone : {}) }}>
-              {i < step ? '✓' : i + 1}
-            </div>
-            <span style={{ ...s.stepLabel, ...(i === step ? { color: 'var(--main)' } : {}) }}>{label}</span>
-          </div>
-        ))}
-      </div>
 
       {/* Step 0: Choose artist */}
       {step === 0 && (
-        <div style={{ marginTop: 28 }}>
+        <div style={{ marginTop: 8 }}>
           <h2 style={s.stepHeading}>{tr('Choose an artist')}</h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
             {(ctx?.artists ?? []).map(artist => {
@@ -656,19 +667,12 @@ export default function BookingSelectionClient() {
               <p style={s.muted}>{tr('No artists available at this studio yet.')}</p>
             )}
           </div>
-          <button
-            style={{ ...s.btn, marginTop: 28, ...(!selectedArtist ? s.btnDisabled : {}) }}
-            disabled={!selectedArtist}
-            onClick={() => setStep(1)}
-          >
-            {tr('Continue')}
-          </button>
         </div>
       )}
 
       {/* Step 1: Choose date and time */}
       {step === 1 && (
-        <div style={{ marginTop: 28 }}>
+        <div style={{ marginTop: 8 }}>
           <h2 style={s.stepHeading}>{tr('Choose a date')}</h2>
           <p style={s.muted}>{tr('All times are shown in {zone}.', { zone: zoneLabel(studioTimezone) })}</p>
           {slotsLoading && (
@@ -810,24 +814,12 @@ export default function BookingSelectionClient() {
             </div>
           )}
 
-          <div style={s.btnRow}>
-            <button style={s.btnSecondary} onClick={() => { setStep(0); setSelectedDate(null); setSelectedSlot(null); }}>
-              {tr('Back')}
-            </button>
-            <button
-              style={{ ...s.btn, width: 'auto', flex: 1, ...(!selectedSlot ? s.btnDisabled : {}) }}
-              disabled={!selectedSlot}
-              onClick={() => setStep(2)}
-            >
-              {tr('Continue')}
-            </button>
-          </div>
         </div>
       )}
 
       {/* Step 2: Confirm */}
       {step === 2 && (
-        <div style={{ marginTop: 28 }}>
+        <div style={{ marginTop: 8 }}>
           <h2 style={s.stepHeading}>{tr('Confirm your appointment')}</h2>
 
           <div style={s.reviewCard}>
@@ -923,22 +915,6 @@ export default function BookingSelectionClient() {
               : tr('The studio will confirm your appointment. You’ll receive an email once it’s locked in.')}
           </p>
 
-          {submitError && <p style={s.error}>{tr(submitError)}</p>}
-
-          <div style={s.btnRow}>
-            <button style={s.btnSecondary} onClick={() => { setStep(1); setSubmitError(''); }}>
-              {tr('Back')}
-            </button>
-            <button
-              style={{ ...s.btn, width: 'auto', flex: 1, ...(submitting ? s.btnDisabled : {}) }}
-              disabled={submitting}
-              onClick={() => handleSubmit()}
-            >
-              {submitting
-                ? (ctx?.booking?.deposit_required && ctx.booking.deposit_options?.card !== false ? <span className="bk-busy"><span className="bk-spinner" aria-hidden="true" />{tr('Opening secure payment…')}</span> : <span className="bk-busy"><span className="bk-spinner" aria-hidden="true" />{tr('Sending your request…')}</span>)
-                : (ctx?.booking?.deposit_required && ctx.booking.deposit_options?.card !== false ? tr('Continue to payment') : tr('Request appointment'))}
-            </button>
-          </div>
           </>}
         </div>
       )}
@@ -948,24 +924,13 @@ export default function BookingSelectionClient() {
 
 // ─── Helper components ────────────────────────────────────────────────────────
 
-function Shell({ studio, children }) {
+// Every screen uses the booking form's app layout: the studio in the top bar, Back
+// where there's a step to go back to, the main button pinned at the bottom.
+function Shell({ studio, title, onBack, count, screenKey, back, actions, children }) {
   return (
-    <div className="booking-page" style={{ animation: 'booking-fade-in 0.3s ease' }}>
-      <div style={s.pageInner}>
-        <div style={s.card}>
-          {studio && (
-            <div style={s.studioHeader}>
-              <p style={s.wordmark}><Wordmark size={22} /></p>
-              <h2 style={s.studioName}>{studio.name}</h2>
-              {studio.address && <p style={s.studioAddress}>{studio.address}</p>}
-            </div>
-          )}
-          {!studio && <p style={s.wordmark}><Wordmark size={22} /></p>}
-          {children}
-          <p style={s.wordmarkFooter}><Wordmark size={18} muted /></p>
-        </div>
-      </div>
-    </div>
+    <AppShell title={title || studio?.name || ''} onBack={onBack} count={count} screenKey={screenKey} back={back} actions={actions}>
+      {children}
+    </AppShell>
   );
 }
 

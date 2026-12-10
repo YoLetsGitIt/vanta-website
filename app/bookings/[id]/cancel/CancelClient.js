@@ -7,6 +7,12 @@ import { tr } from '../../../../lib/i18n.mjs';
 import { useLang } from '../../../../lib/useLang';
 
 const s = {
+  moveCard: { borderRadius: 14, padding: '16px 18px', marginBottom: 20, background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.1)' },
+  moveTitle: { margin: '0 0 4px', fontSize: 16, fontWeight: 650, color: 'var(--ink)' },
+  moveText: { margin: '0 0 14px', fontSize: 14, lineHeight: 1.5, color: 'rgba(var(--ink-rgb), 0.6)' },
+  moveBtn: { display: 'block', textAlign: 'center', padding: '13px 16px', borderRadius: 50, background: 'var(--ink)', color: 'var(--on-ink)', fontWeight: 600, fontSize: 15, textDecoration: 'none' },
+  reasonLabel: { display: 'block', margin: '4px 0 6px', fontSize: 14, fontWeight: 600, color: 'var(--ink)', textAlign: 'left' },
+  reason: { width: '100%', boxSizing: 'border-box', borderRadius: 12, border: '1px solid rgba(var(--ink-rgb), 0.15)', background: 'rgba(var(--ink-rgb), 0.04)', color: 'var(--ink)', padding: 12, fontSize: 16, fontFamily: 'inherit', marginBottom: 14, resize: 'vertical' },
   wrap: { background: 'var(--page)', color: 'var(--ink)', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
   inner: { maxWidth: 440, margin: '0 auto', padding: '48px 24px' },
   heading: { fontSize: 24, fontWeight: 700, marginBottom: 8 },
@@ -40,7 +46,6 @@ const s = {
     borderRadius: 10, padding: '16px', marginBottom: 28, fontSize: 14,
     color: 'rgba(var(--ink-rgb), 0.8)', lineHeight: 1.5,
   },
-  move: { display: 'block', textAlign: 'center', color: 'var(--gold)', fontSize: 14, marginTop: 20, textDecoration: 'none' },
 };
 
 export default function CancelClient({ params }) {
@@ -57,6 +62,7 @@ export default function CancelClient({ params }) {
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
+  const [reason, setReason] = useState('');
 
   useEffect(() => {
     setView('loading');
@@ -82,13 +88,15 @@ export default function CancelClient({ params }) {
     try {
       const res = await fetch(`${BACKEND_URL}/bookings/${id}/client-cancel?t=${tok}`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason: reason.trim() }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setError(data.error ?? 'Failed to cancel. Please try again.'); return; }
+      if (!res.ok) { setError(data.error ?? tr('Failed to cancel. Please try again.')); return; }
       setResult(data);
       setView('done');
     } catch {
-      setError('Network error. Please try again.');
+      setError(tr('Network error. Please try again.'));
     } finally {
       setCancelling(false);
     }
@@ -168,17 +176,22 @@ export default function CancelClient({ params }) {
 
         {step === 'info' && (
           <>
+            {/* Moving is offered first, while the booking can still be moved online. */}
+            {booking?.can_reschedule && (
+              <div style={s.moveCard}>
+                <p style={s.moveTitle}>{tr('Can’t make this time?')}</p>
+                <p style={s.moveText}>{tr('You can move your booking to another time instead of cancelling.')}</p>
+                <a style={s.moveBtn} href={`/bookings/_/reschedule?id=${encodeURIComponent(id)}&t=${encodeURIComponent(tok)}`}>
+                  {tr('Move my booking')}
+                </a>
+              </div>
+            )}
             <button style={s.btnCancel} onClick={() => setStep('confirm')}>
               {tr('Cancel booking')}
             </button>
             <button style={s.btnBack} onClick={() => window.history.back()}>
               {tr('Keep my appointment')}
             </button>
-            {booking?.can_reschedule && (
-              <a style={s.move} href={`/bookings/_/reschedule?id=${encodeURIComponent(id)}&t=${encodeURIComponent(tok)}`}>
-                {tr('Need a different time? Move it instead')}
-              </a>
-            )}
           </>
         )}
 
@@ -187,6 +200,9 @@ export default function CancelClient({ params }) {
             <div style={s.confirm}>
               <p style={s.confirmText}>{tr('Are you sure you want to cancel?')}</p>
               <p style={s.confirmSub}>{consequence.tone === 'warn' ? `${tr('Your deposit won’t be refunded.')} ` : ''}{tr('This can’t be undone.')}</p>
+              <label htmlFor="cancel-reason" style={s.reasonLabel}>{tr('Why are you cancelling?')} <span style={{ fontWeight: 400, opacity: 0.6 }}>{tr('(optional)')}</span></label>
+              <textarea id="cancel-reason" style={s.reason} maxLength={500} rows={3} value={reason} onChange={e => setReason(e.target.value)}
+                placeholder={tr('It helps the studio. Only they see it.')} />
               <button
                 style={{ ...s.btnCancel, ...(cancelling ? s.btnDisabled : {}) }}
                 onClick={handleCancel}

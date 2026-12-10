@@ -29,6 +29,8 @@ const s = {
   err: { color: 'var(--danger)', fontSize: 14, marginTop: 12 },
   link: { color: 'var(--gold)', textDecoration: 'none' },
   muted: { color: 'rgba(var(--ink-rgb), 0.5)', fontSize: 14 },
+  // Said before the client chooses, not after: a booking moves online only once.
+  once: { display: 'flex', gap: 10, alignItems: 'flex-start', background: 'color-mix(in srgb, var(--warning) 10%, transparent)', borderRadius: 12, padding: '12px 14px', margin: '0 0 20px', fontSize: 14, lineHeight: 1.5, color: 'var(--ink)' },
 };
 
 // Why the booking can't be moved online: a heading, the reason, and the tone of the notice.
@@ -130,11 +132,11 @@ export default function RescheduleClient({ params }) {
     try {
       const res = await fetch(`${base}/${path}?${q}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setError(data.error || 'Something went wrong. Please try again.'); return; }
+      if (!res.ok) { setError(data.error || tr('Something went wrong. Please try again.')); return; }
       setDoneText(okText);
       setView('done');
     } catch {
-      setError('Network error. Please try again.');
+      setError(tr('Network error. Please try again.'));
     } finally {
       setSaving(false);
     }
@@ -160,6 +162,12 @@ export default function RescheduleClient({ params }) {
   }
 
   const tz = opts?.timezone;
+  const onceNote = (
+    <p role="note" style={s.once}>
+      <span aria-hidden="true">ⓘ</span>
+      <span><strong>{tr('You can move this booking once.')}</strong> {tr('After that, changes go through the studio, so choose a time you’re sure about.')}</span>
+    </p>
+  );
   const current = opts?.chosen_time && (
     <div style={s.current}>
       <div style={s.label}>{tr('Currently booked')}</div>
@@ -205,8 +213,9 @@ export default function RescheduleClient({ params }) {
   if (opts.mode === 'request') {
     return page(<>
       <h1 style={s.heading}>{tr('Ask for a new time')}</h1>
+      {onceNote}
       {current}
-      <p style={s.sub}>{tr('Tell the studio when suits you better. Your booking and deposit stay as they are until they move it. You can move a booking once.')}</p>
+      <p style={s.sub}>{tr('Tell the studio when suits you better. Your booking and deposit stay as they are until they move it.')}</p>
       <div style={s.label}>{tr('A time that suits you')} <span style={{ fontWeight: 400 }}>{tr('(optional)')}</span></div>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 3fr) minmax(0, 2fr)', gap: 8, marginBottom: 16 }}>
         <input type="date" aria-label={tr('Preferred date')} style={{ ...s.textarea, minHeight: 0, minWidth: 0 }} min={todayIn(opts.timezone || 'Australia/Sydney')} value={wantDate} onChange={e => setWantDate(e.target.value)} />
@@ -233,8 +242,9 @@ export default function RescheduleClient({ params }) {
     const offered = opts.offered || [];
     return page(<>
       <h1 style={s.heading}>{tr('Choose a new time')}</h1>
+      {onceNote}
       {current}
-      <p style={s.sub}>{tr('These times were offered for your booking. Your deposit moves with it. You can move a booking once, so choose a time you\'re sure about.')}</p>
+      <p style={s.sub}>{tr('These times were offered for your booking. Your deposit moves with it.')}</p>
       <div style={{ display: 'grid', gap: 8 }}>
         {offered.map(at => (
           <button key={at} style={{ ...s.slot, textAlign: 'left', padding: '14px 16px', ...(picked === at ? s.slotOn : {}) }} aria-pressed={picked === at} onClick={() => setPicked(at)}>
@@ -252,8 +262,9 @@ export default function RescheduleClient({ params }) {
 
   return page(<>
     <h1 style={s.heading}>{calendarView === 'month' ? tr('Pick a new day') : tr('Pick a new time')}</h1>
+    {onceNote}
     {current}
-    <p style={s.sub}>{tr('Your deposit moves with your booking. You can move a booking once, so pick a time you\'re sure about.')}</p>
+    <p style={s.sub}>{tr('Your deposit moves with your booking.')}</p>
     <TimeCalendar zone={tz} source={`reschedule|${id}`} start={picked} onStart={setPicked} onView={setCalendarView}
       loadMonth={month => loadTimes(month, tz)} prefetch={month => { loadTimes(month, tz).catch(() => {}); }} />
     <button style={{ ...s.primary, ...(!picked || saving ? s.disabled : {}) }} disabled={!picked || saving}

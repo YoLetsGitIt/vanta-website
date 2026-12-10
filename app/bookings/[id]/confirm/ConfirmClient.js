@@ -10,23 +10,21 @@ import ManualDepositDetails, { hasManualDeposit } from '../../../../components/M
 import { bookingHeaders, proposalState, proposalTimes, bookingReceipt } from '../../../../lib/booking-state.mjs';
 import { dateLocale, tr } from '../../../../lib/i18n.mjs';
 import { useLang } from '../../../../lib/useLang';
+import AppShell, { shell } from '../../../../components/AppShell';
+import { formatLength } from '../../../../lib/booking-instant.mjs';
 
 const BACKEND_URL = 'https://inkspire-backend-xa2a.onrender.com';
 
 const supabase = websiteAuth();
 
-function formatTime(iso) {
+// Times read in the studio's time zone, like every other booking page and email
+// (the visitor's own zone only when the booking has no studio).
+function formatTime(iso, timeZone) {
   const d = new Date(iso);
   return d.toLocaleString(dateLocale(), {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-    hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short',
+    hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short', ...(timeZone ? { timeZone } : {}),
   });
-}
-
-function sessionLength(mins) {
-  const h = Math.floor(mins / 60), m = mins % 60;
-  if (!h) return `${m} min`;
-  return `${h} hr${h === 1 ? '' : 's'}${m ? ` ${m} min` : ''}`;
 }
 
 export default function ConfirmBookingPage({ params, receiptOnly = false }) {
@@ -180,12 +178,34 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
   const depositAmount = booking?.deposit_amount;
   const depositRequired = booking?.deposit_required;
 
+  const barTitle = {
+    auth: tr('Your booking'), selecting: tr('Choose your time'), paying: tr('Pay your deposit'), receipt: tr('Your booking'),
+  }[view] || '';
+  // Choosing a time ends in one main button, pinned at the bottom like the booking form.
+  const actions = view === 'selecting' && booking ? (
+    <>
+      <button
+        onClick={() => {
+          if (!chosen) {
+            // Say what's missing instead of a button that does nothing.
+            setPickFirst(true);
+            document.querySelector('.proposal-time')?.focus();
+            return;
+          }
+          if (needsDeposit) setView('paying'); else confirmBooking();
+        }}
+        style={{ ...shell.primary, ...(chosen ? {} : { opacity: 0.4 }) }}
+      >
+        {needsDeposit ? tr('Continue to pay deposit') : depositRequired && depositAmount ? tr('Confirm & pay {amount}', { amount: money(depositCharge(depositAmount, payment?.deposit_options).total) }) : tr('Confirm booking')}
+      </button>
+      {pickFirst && !chosen && <p role="alert" style={shell.note}>{tr('Choose one of the times above first.')}</p>}
+    </>
+  ) : null;
+
   return (
-    <main className="page-scroll" style={{ background: 'var(--page)', color: 'var(--ink)', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' }}>
-      <div style={{ maxWidth: 480, margin: '0 auto', padding: '48px 24px' }}>
-        <div style={{ marginBottom: 40 }}>
-          <a href="https://www.vanta.tattoo" style={{ color: 'rgba(var(--ink-rgb), 0.4)', fontSize: 14, textDecoration: 'none' }}>← vanta.tattoo</a>
-        </div>
+    <AppShell title={barTitle} screenKey={view} back={view === 'selecting' && Boolean(chosen)} actions={actions}
+      onBack={view === 'paying' && !paying ? () => { setView('selecting'); setPayError(''); } : undefined}>
+      <div style={{ fontFamily: 'var(--font-body)', color: 'var(--ink)' }}>
 
         {view === 'loading' && (
           <p style={{ color: 'rgba(var(--ink-rgb), 0.5)' }}>{tr('Loading…')}</p>
@@ -193,7 +213,7 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
 
         {view === 'auth' && (
           <div>
-            <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>{receiptOnly ? tr('View your booking') : tr('Confirm your booking')}</h1>
+            <h1 style={shell.heading}>{receiptOnly ? tr('View your booking') : tr('Confirm your booking')}</h1>
             <p style={{ color: 'rgba(var(--ink-rgb), 0.6)', fontSize: 15, lineHeight: 1.6, marginBottom: 24 }}>
               {tr('Open the link in the latest email from your artist, or we can email you a new one. No account needed.')}
             </p>
@@ -221,8 +241,8 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
 
         {view === 'selecting' && booking && (
           <div>
-            <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>{tr('Choose your time')}</h1>
-            <p style={{ color: 'rgba(var(--ink-rgb), 0.5)', fontSize: 14, marginBottom: 32 }}>
+            <h1 style={shell.heading}>{tr('Choose your time')}</h1>
+            <p style={shell.sub}>
               {tr('Your artist has proposed the following times. Select the one that works best for you.')}
             </p>
             {timeNotice && (
@@ -252,7 +272,7 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
                   }}>
                     {chosen === t && <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 6.3 5 8.7 9.5 3.6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>}
                   </span>
-                  <span style={{ fontSize: 15, fontWeight: chosen === t ? 600 : 400 }}>{formatTime(t)}</span>
+                  <span style={{ fontSize: 15, fontWeight: chosen === t ? 600 : 400 }}>{formatTime(t, booking.timezone)}</span>
                 </button>
               ))}
             </div>
@@ -269,7 +289,7 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
                 {Number(booking.proposed_duration_minutes) > 0 && (
                   <div>
                     <p style={{ margin: '0 0 4px', color: 'rgba(var(--ink-rgb), 0.5)', fontSize: 13 }}>{tr('Session length')}</p>
-                    <p style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{sessionLength(Number(booking.proposed_duration_minutes))}</p>
+                    <p style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{formatLength(Number(booking.proposed_duration_minutes))}</p>
                   </div>
                 )}
               </div>
@@ -285,27 +305,6 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
               </div>
             )}
 
-            {pickFirst && !chosen && (
-              <p role="alert" style={{ margin: '0 0 12px', color: 'var(--ink)', fontSize: 14, fontWeight: 600 }}>{tr('Choose one of the times above first.')}</p>
-            )}
-            <button
-              onClick={() => {
-                if (!chosen) {
-                  // Say what's missing instead of a button that does nothing.
-                  setPickFirst(true);
-                  document.querySelector('.proposal-time')?.focus();
-                  return;
-                }
-                if (needsDeposit) setView('paying'); else confirmBooking();
-              }}
-              style={{
-                width: '100%', minHeight: 52, padding: '16px', background: 'var(--ink)', color: 'var(--on-ink)',
-                border: 'none', borderRadius: 50, fontWeight: 600, fontSize: 15, cursor: 'pointer',
-                WebkitTapHighlightColor: 'transparent',
-              }}
-            >
-              {needsDeposit ? tr('Continue to pay deposit') : depositRequired && depositAmount ? tr('Confirm & pay {amount}', { amount: money(depositCharge(depositAmount, payment?.deposit_options).total) }) : tr('Confirm booking')}
-            </button>
           </div>
         )}
 
@@ -319,13 +318,13 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
           const btn = { width: '100%', minHeight: 52, padding: '14px', borderRadius: 50, fontWeight: 600, fontSize: 15, border: 'none', cursor: paying ? 'wait' : 'pointer', opacity: paying ? 0.7 : 1 };
           return (
             <div>
-              <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 8 }}>{tr('Pay your deposit')}</h1>
+              <h1 style={shell.heading}>{tr('Pay your deposit')}</h1>
               <p style={{ color: 'rgba(var(--ink-rgb), 0.6)', fontSize: 15, lineHeight: 1.6, marginBottom: 24 }}>
                 {tr('Your time is booked once the deposit is paid. The deposit comes off your total on the day.')}
               </p>
               <div style={{ background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: 14, padding: '16px 20px', marginBottom: 24 }}>
                 <p style={{ margin: 0, color: 'rgba(var(--ink-rgb), 0.5)', fontSize: 13 }}>{tr('Your time')}</p>
-                <p style={{ margin: '4px 0 0', fontSize: 16, fontWeight: 600 }}>{formatTime(chosen)}</p>
+                <p style={{ margin: '4px 0 0', fontSize: 16, fontWeight: 600 }}>{formatTime(chosen, booking.timezone)}</p>
               </div>
               <DepositBreakdown charge={charge} style={{ marginBottom: 24 }} />
               {payError && <p role="alert" style={{ color: 'var(--danger)', fontSize: 14, lineHeight: 1.5, marginBottom: 16 }}>{payError}</p>}
@@ -363,32 +362,32 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
         {view === 'submitting' && (
           <div role="status" style={{ textAlign: 'center', padding: '48px 0' }}>
             <span className="bk-spinner" aria-hidden="true" style={{ display: 'inline-block', width: 28, height: 28, borderWidth: 3, color: 'var(--ink)', marginBottom: 18 }} />
-            <h1 style={{ fontSize: 20, fontWeight: 700, margin: '0 0 6px' }}>{tr('Confirming your booking')}</h1>
+            <h1 style={{ ...shell.heading, fontSize: 20 }}>{tr('Confirming your booking')}</h1>
             <p style={{ color: 'rgba(var(--ink-rgb), 0.55)', margin: 0, fontSize: 15 }}>{tr('This only takes a moment.')}</p>
           </div>
         )}
 
         {view === 'receipt' && booking && (
-          <section aria-live="polite">
-            <h1 style={{ fontSize: 24, fontWeight: 700 }}>{claimed && booking.status === 'confirmed' ? tr('Booking confirmed') : receipt.title}</h1>
+          <section aria-live="polite" style={{ lineHeight: 1.6 }}>
+            <h1 style={shell.heading}>{claimed && booking.status === 'confirmed' ? tr('Booking confirmed') : receipt.title}</h1>
             <p style={{ color: 'var(--text-soft)', lineHeight: 1.6 }}>{claimed && booking.status === 'confirmed'
               ? (claimed === 'payid' ? tr('Thanks — you told the studio you paid the deposit by PayID. They’ll check it’s arrived.') : tr('Thanks — you told the studio you paid the deposit by bank transfer. They’ll check it’s arrived.'))
               : receipt.message}</p>
             <p>{booking.artist_name
               ? (booking.session_type === 'piercing' ? tr('Piercing with {artist}', { artist: booking.artist_name }) : tr('Tattoo appointment with {artist}', { artist: booking.artist_name }))
               : booking.session_type === 'piercing' ? tr('Piercing') : tr('Tattoo appointment')}</p>
-            {booking.chosen_time && <p>{formatTime(booking.chosen_time)}</p>}
+            {booking.chosen_time && <div style={{ ...shell.card, margin: '16px 0' }}><p style={{ ...shell.label, margin: '0 0 4px' }}>{tr('Your time')}</p><p style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{formatTime(booking.chosen_time, booking.timezone)}</p></div>}
             {booking.status === 'awaiting_payment' && !booking.deposit_paid_at && !booking.deposit_confirmed_at && booking.selection_token && (
               <p><a href={`/booking/_?token=${encodeURIComponent(booking.selection_token)}`} style={{ color: 'var(--ink)' }}>{tr('Continue to deposit payment')}</a></p>
             )}
-            <button onClick={reload} style={{ minHeight: 44, padding: '10px 20px', borderRadius: 12 }}>{tr('Check again')}</button>
+            <button onClick={reload} style={{ ...shell.secondary, marginTop: 8 }}>{tr('Check again')}</button>
             {['confirmed', 'completed'].includes(booking.status) && <p><a href="https://www.vanta.tattoo" style={{ color: 'var(--ink)' }}>{tr('Get Vanta to chat with your artist and track your appointment')}</a></p>}
           </section>
         )}
 
         {view === 'error' && (
           <div>
-            <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 12 }}>{tr('Something went wrong')}</h1>
+            <h1 style={shell.heading}>{tr('Something went wrong')}</h1>
             <p style={{ color: 'rgba(var(--ink-rgb), 0.5)', fontSize: 14, marginBottom: 32 }}>{tr(errorMsg)}</p>
             {(session || linkToken) && <button onClick={reload} style={{ minHeight: 44, padding: '10px 20px', marginRight: 16, borderRadius: 12 }}>{tr('Try again')}</button>}
             {session && !linkToken && <button onClick={async () => { await supabase.auth.signOut(); setSession(null); setView('auth'); }} style={{ minHeight: 44, padding: '10px 20px', marginRight: 16, borderRadius: 12 }}>{tr('Use a different account')}</button>}
@@ -396,6 +395,6 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
           </div>
         )}
       </div>
-    </main>
+    </AppShell>
   );
 }

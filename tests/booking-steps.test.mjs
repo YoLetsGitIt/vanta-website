@@ -56,8 +56,8 @@ const contact = (over = {}) => ({
 });
 
 test('contact step names every missing field, and the account password', () => {
-  assert.deepEqual(stepNeeds(3, contact()), ['First name', 'Last name', 'Email', 'Mobile number', 'Date of birth', 'A password (6+ characters), or untick Create a Vanta account']);
-  const done = { first: 'Jamie', last: 'Rivers', email: 'jamie@example.com', phone: '412345678', dob: '1990-05-05', password: 'secret1' };
+  assert.deepEqual(stepNeeds(3, contact()), ['First name', 'Last name', 'Email', 'Mobile number', 'Date of birth', 'A password (8+ characters), or untick Create a Vanta account']);
+  const done = { first: 'Jamie', last: 'Rivers', email: 'jamie@example.com', phone: '412345678', dob: '1990-05-05', password: 'secret12' };
   assert.deepEqual(stepNeeds(3, contact(done)), []);
   assert.deepEqual(stepNeeds(3, contact({ ...done, createAccount: false, password: '' })), []);
   assert.deepEqual(stepNeeds(3, contact({ ...done, email: 'jamie@gmail' })), ['A valid email address']);
