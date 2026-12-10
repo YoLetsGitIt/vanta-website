@@ -121,10 +121,11 @@
 
 /* Who it is for, on phones: plain rows on the page, not another card under the sheet. */
 @media (max-width: 760px) {
-  .roles { margin-top: 0 !important; filter: none; }
+  /* 32px under the first screen, 56px (this and the section's own 28px) before Bookings. */
+  .roles { margin-top: 32px !important; filter: none; }
   .roles li, .roles li:first-child, .roles li + li, .roles li:last-child { padding: 20px 0; border-radius: 0; background: none; box-shadow: none; }
-  .roles li:first-child { padding-top: 8px; } .roles li:last-child { padding-bottom: 0; }
+  .roles li:first-child { padding-top: 0; } .roles li:last-child { padding-bottom: 0; }
   .roles b { font-size: 21px; } .roles span { font-size: 16px; }
-  .page .roles { padding-bottom: 44px !important; }
+  .page .roles { padding-bottom: 28px !important; }
   .page .price { position: relative; margin-top: -26px; border-radius: 26px 26px 0 0; background: var(--g-wall); }
 }
