@@ -192,7 +192,7 @@ function ConsentForm() {
       <div style={s.card}>
         <div style={s.statusIcon}>✕</div>
         <h2 style={s.heading}>{tr('Link unavailable')}</h2>
-        <p style={s.muted}>{loadErr}</p>
+        <p style={s.muted}>{tr(loadErr)}</p>
         <p style={s.hint}>{tr('Ask your artist or studio for a new consent link.')}</p>
       </div>
     );
@@ -328,7 +328,7 @@ function ConsentForm() {
           );
         })}
 
-        {submitErr && <p style={s.error}>{submitErr}</p>}
+        {submitErr && <p style={s.error}>{tr(submitErr)}</p>}
 
         <button type="submit" disabled={submitting} style={{ ...s.btn, opacity: submitting ? 0.6 : 1 }}>
           {submitting ? tr('Submitting…') : tr('Submit consent')}

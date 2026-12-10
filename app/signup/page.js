@@ -88,7 +88,7 @@ export default function SignupPage() {
           <label>{tr('Email')}<input style={field} type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} required /></label>
           <label>{tr('Password')}<input style={field} type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} required minLength={6} /></label>
           {mode === 'signup' && <label style={{ display: 'flex', alignItems: 'flex-start', gap: 10, lineHeight: 1.6 }}><input type="checkbox" style={{ width: 18, minWidth: 18, maxWidth: 18, height: 18, flex: '0 0 18px', marginTop: 4, padding: 0 }} checked={accepted} onChange={e => setAccepted(e.target.checked)} /><span>{trParts('I agree to the {terms} and {privacy}.', { terms: <a href="/terms" style={{ color: 'var(--ink)' }}>{tr('Terms of Use')}</a>, privacy: <a href="/privacy" style={{ color: 'var(--ink)' }}>{tr('Privacy Policy')}</a> })}</span></label>}
-          {error && <p role="alert" style={{ color: 'var(--danger)', margin: 0 }}>{error}</p>}
+          {error && <p role="alert" style={{ color: 'var(--danger)', margin: 0 }}>{tr(error)}</p>}
           <button type="submit" disabled={busy} style={{ minHeight: 48, borderRadius: 12, fontSize: 15, fontWeight: 600, background: 'var(--ink)', color: 'var(--on-ink)' }}>{busy ? tr('Please wait…') : mode === 'signup' ? tr('Create account with email') : tr('Log in with email')}</button>
         </form>
         <SocialSignIn referralCode={mode === 'signup' ? referralCode : ''} consentAccepted={accepted} requireConsent={mode === 'signup'} disabled={busy} />

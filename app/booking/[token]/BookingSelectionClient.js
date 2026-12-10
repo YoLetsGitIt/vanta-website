@@ -9,7 +9,7 @@ import { depositCharge, money } from '../../../lib/booking-fee.mjs';
 import ManualDepositDetails, { hasManualDeposit } from '../../../components/ManualDepositDetails';
 import BrandLoader, { Wordmark } from '../../../components/BrandLoader';
 import { validEmail, EMAIL_ERROR } from '../../../lib/email.mjs';
-import { dateLocale, msg, tr } from '../../../lib/i18n.mjs';
+import { dateLocale, msg, tr, zoneLabel } from '../../../lib/i18n.mjs';
 import { trParts, useLang } from '../../../lib/useLang';
 
 const BACKEND_URL = 'https://inkspire-backend-xa2a.onrender.com';
@@ -428,7 +428,7 @@ export default function BookingSelectionClient() {
         ? tr('Thanks — you told the studio you paid the {amount} deposit by PayID. They’ll check it’s arrived.', { amount: money(ctx.booking.deposit_amount) })
         : tr('Thanks — you told the studio you paid the {amount} deposit by bank transfer. They’ll check it’s arrived.', { amount: money(ctx.booking.deposit_amount) }) }
       : receipt;
-    return <Shell studio={ctx?.studio}><h1 style={s.heading}>{shown.title}</h1><p style={s.muted}>{shown.message}</p>{owesManualDeposit && <><p style={{ ...s.muted, margin: '0 0 0' }}>{tr('Pay your {amount} deposit using the details below.', { amount: money(ctx.booking.deposit_amount) })}</p><ManualDepositDetails options={ctx.booking.deposit_options} amount={ctx.booking.deposit_amount} /><DepositSentButtons options={ctx.booking.deposit_options} />{payDepositError && <p role="alert" style={{ ...s.error, marginTop: 12 }}>{payDepositError}</p>}</>}<div style={s.summaryCard}><div style={s.summaryValue}>{ctx.booking.session_type === 'piercing' ? tr('Piercing') : tr('Tattoo appointment')}</div>{ctx.booking.chosen_time && <p>{fmtDateTime(ctx.booking.chosen_time, studioTimezone)}</p>}{ctx.artists?.find(artist => artist.id === ctx.booking.artist_id)?.name && <p>{ctx.artists.find(artist => artist.id === ctx.booking.artist_id).name}</p>}</div><button style={s.btnPrimary} onClick={() => setLoadAttempt(value => value + 1)}>{tr('Check again')}</button></Shell>;
+    return <Shell studio={ctx?.studio}><h1 style={s.heading}>{shown.title}</h1><p style={s.muted}>{shown.message}</p>{owesManualDeposit && <><p style={{ ...s.muted, margin: '0 0 0' }}>{tr('Pay your {amount} deposit using the details below.', { amount: money(ctx.booking.deposit_amount) })}</p><ManualDepositDetails options={ctx.booking.deposit_options} amount={ctx.booking.deposit_amount} /><DepositSentButtons options={ctx.booking.deposit_options} />{payDepositError && <p role="alert" style={{ ...s.error, marginTop: 12 }}>{tr(payDepositError)}</p>}</>}<div style={s.summaryCard}><div style={s.summaryValue}>{ctx.booking.session_type === 'piercing' ? tr('Piercing') : tr('Tattoo appointment')}</div>{ctx.booking.chosen_time && <p>{fmtDateTime(ctx.booking.chosen_time, studioTimezone)}</p>}{ctx.artists?.find(artist => artist.id === ctx.booking.artist_id)?.name && <p>{ctx.artists.find(artist => artist.id === ctx.booking.artist_id).name}</p>}</div><button style={s.btnPrimary} onClick={() => setLoadAttempt(value => value + 1)}>{tr('Check again')}</button></Shell>;
   }
 
   if (view === 'invalid') {
@@ -444,7 +444,7 @@ export default function BookingSelectionClient() {
     return (
       <Shell studio={ctx?.studio}>
         <h1 style={s.heading}>{tr('Link expired')}</h1>
-        <p style={s.muted}>{expiredMessage || tr('This booking link has expired. Contact {studio} for a new one.', { studio: ctx?.studio?.name ?? tr('the studio') })}</p>
+        <p style={s.muted}>{(expiredMessage && tr(expiredMessage)) || tr('This booking link has expired. Contact {studio} for a new one.', { studio: ctx?.studio?.name ?? tr('the studio') })}</p>
       </Shell>
     );
   }
@@ -500,7 +500,7 @@ export default function BookingSelectionClient() {
 
         <DepositBreakdown charge={charge} style={{ marginTop: 16 }} />
 
-        {payDepositError && <p style={{ ...s.error, marginTop: 20 }}>{payDepositError}</p>}
+        {payDepositError && <p style={{ ...s.error, marginTop: 20 }}>{tr(payDepositError)}</p>}
 
         {card && (
           <button
@@ -513,7 +513,7 @@ export default function BookingSelectionClient() {
         )}
         {manual && <ManualDepositDetails options={options} amount={ctx?.booking?.deposit_amount} />}
         {manual && <DepositSentButtons options={options} />}
-        {manual && payDepositError && <p role="alert" style={{ ...s.error, marginTop: 12 }}>{payDepositError}</p>}
+        {manual && payDepositError && <p role="alert" style={{ ...s.error, marginTop: 12 }}>{tr(payDepositError)}</p>}
       </Shell>
     );
   }
@@ -563,7 +563,7 @@ export default function BookingSelectionClient() {
               </span>
             </label>
           )}
-          {authError && <p style={s.error}>{authError}</p>}
+          {authError && <p style={s.error}>{tr(authError)}</p>}
           <button style={{ ...s.btn, ...(authLoading ? s.btnDisabled : {}) }} type="submit" disabled={authLoading}>
             {authLoading ? tr('Please wait…') : authMode === 'login' ? tr('Log in') : tr('Create account')}
           </button>
@@ -670,7 +670,7 @@ export default function BookingSelectionClient() {
       {step === 1 && (
         <div style={{ marginTop: 28 }}>
           <h2 style={s.stepHeading}>{tr('Choose a date')}</h2>
-          <p style={s.muted}>{tr('All times are shown in {zone}.', { zone: studioTimezone.replaceAll('_', ' ') })}</p>
+          <p style={s.muted}>{tr('All times are shown in {zone}.', { zone: zoneLabel(studioTimezone) })}</p>
           {slotsLoading && (
             <div role="status" style={s.loadingCard}>
               <div style={{ ...s.spinner, width: 22, height: 22, flexShrink: 0 }} aria-hidden="true" />
@@ -681,10 +681,10 @@ export default function BookingSelectionClient() {
             </div>
           )}
           {slotsError && <div role="alert">
-            <p style={s.muted}>{slotsError}</p>
+            <p style={s.muted}>{tr(slotsError)}</p>
             <button style={s.btnSecondary} onClick={() => setRetrySlots(value => value + 1)}>{tr('Try again')}</button>
           </div>}
-          {availabilityNotice && <p role="status" style={s.muted}>{availabilityNotice}</p>}
+          {availabilityNotice && <p role="status" style={s.muted}>{tr(availabilityNotice)}</p>}
           {filteredPeriods && slotsLoading && (
             <div aria-hidden="true" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 20, marginTop: 20 }}>
               <div style={{ display: 'flex', gap: 10 }}>
@@ -881,7 +881,7 @@ export default function BookingSelectionClient() {
                 <h2 style={s.stepHeading}>{tr('Pay your deposit')}</h2>
                 <p style={s.muted}>{tr('Your time is booked once the deposit is paid.')}</p>
                 <DepositBreakdown charge={charge} style={{ margin: '16px 0 20px' }} />
-                {submitError && <p role="alert" style={s.error}>{submitError}</p>}
+                {submitError && <p role="alert" style={s.error}>{tr(submitError)}</p>}
                 {options.card && (
                   <button style={{ ...s.btn, ...(submitting ? s.btnDisabled : {}) }} disabled={Boolean(submitting)} onClick={() => handleSubmit('card')}>
                     {submitting === 'card' ? tr('Opening secure payment…') : tr('Pay {amount}', { amount: money(charge.total) })}
@@ -923,7 +923,7 @@ export default function BookingSelectionClient() {
               : tr('The studio will confirm your appointment. You’ll receive an email once it’s locked in.')}
           </p>
 
-          {submitError && <p style={s.error}>{submitError}</p>}
+          {submitError && <p style={s.error}>{tr(submitError)}</p>}
 
           <div style={s.btnRow}>
             <button style={s.btnSecondary} onClick={() => { setStep(1); setSubmitError(''); }}>

@@ -97,7 +97,7 @@ export default function TimeCalendar({ zone, loadMonth, prefetch, source, start,
   const shiftWeek = n => setWeekStart(w => weekOf(plusDays(w, 7 * n))[0]);
 
   const status = error ? (
-    <p role="alert" style={st.error}>{error} <button type="button" style={st.link} onClick={() => setReload(n => n + 1)}>{tr('Try again')}</button></p>
+    <p role="alert" style={st.error}>{tr(error)} <button type="button" style={st.link} onClick={() => setReload(n => n + 1)}>{tr('Try again')}</button></p>
   ) : loading ? (
     <p style={{ ...st.sub, margin: '14px 0 0', display: 'flex', alignItems: 'center', gap: 8 }} aria-live="polite">
       <span className="bk-spinner" aria-hidden="true" style={{ width: 12, height: 12 }} /> {tr('Finding open times…')}
