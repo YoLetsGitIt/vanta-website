@@ -389,7 +389,7 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
         {view === 'error' && (
           <div>
             <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 12 }}>{tr('Something went wrong')}</h1>
-            <p style={{ color: 'rgba(var(--ink-rgb), 0.5)', fontSize: 14, marginBottom: 32 }}>{errorMsg}</p>
+            <p style={{ color: 'rgba(var(--ink-rgb), 0.5)', fontSize: 14, marginBottom: 32 }}>{tr(errorMsg)}</p>
             {(session || linkToken) && <button onClick={reload} style={{ minHeight: 44, padding: '10px 20px', marginRight: 16, borderRadius: 12 }}>{tr('Try again')}</button>}
             {session && !linkToken && <button onClick={async () => { await supabase.auth.signOut(); setSession(null); setView('auth'); }} style={{ minHeight: 44, padding: '10px 20px', marginRight: 16, borderRadius: 12 }}>{tr('Use a different account')}</button>}
             <a href="https://www.vanta.tattoo" style={{ color: 'var(--ink)', fontSize: 14 }}>{tr('Back to home')}</a>

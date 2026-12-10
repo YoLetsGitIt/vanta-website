@@ -943,7 +943,7 @@ function BookingContent() {
           )}
 
           {flash && firstScreen && <FlashCard post={flash} />}
-          {!flash && flashMessage && view !== 'success' && <p style={s.flashNotice}>{flashMessage}</p>}
+          {!flash && flashMessage && view !== 'success' && <p style={s.flashNotice}>{tr(flashMessage)}</p>}
 
           {/* Artists at a Vanta Studio studio are booked instantly through the studio's form. */}
           {/* ── Back from payment ── */}
@@ -1089,7 +1089,7 @@ function BookingContent() {
                     </span>
                   </label>
                 )}
-                {authError && <p style={s.error}>{authError}</p>}
+                {authError && <p style={s.error}>{tr(authError)}</p>}
                 <button style={{ ...s.submitBtn, ...(authLoading ? s.submitBtnDisabled : {}) }} type="submit" disabled={authLoading}>
                   {authLoading ? tr('Please wait…') : authMode === 'signup' ? tr('Create account') : tr('Log in')}
                 </button>
@@ -1255,8 +1255,8 @@ function BookingContent() {
       {inForm && (
         <div className="bk-actions">
           <div className="bk-actions-inner">
-            {stepError && <p role="alert" style={{ ...s.error, marginBottom: 10 }}>{stepError}</p>}
-            {submitError && <p role="alert" style={{ ...s.error, marginBottom: 10 }}>{submitError}</p>}
+            {stepError && <p role="alert" style={{ ...s.error, marginBottom: 10 }}>{tr(stepError)}</p>}
+            {submitError && <p role="alert" style={{ ...s.error, marginBottom: 10 }}>{tr(submitError)}</p>}
 
             {/* Next / Submit button */}
             <button

@@ -1,4 +1,5 @@
 import styles from './BrandLoader.module.css';
+import { tr } from '../lib/i18n.mjs';
 
 // The site's "vanta." wordmark (same as the nav bar).
 export function Wordmark({ size = 34, muted = false, style }) {
@@ -13,7 +14,7 @@ export function Wordmark({ size = 34, muted = false, style }) {
 }
 
 // Full-screen loading state for client-facing pages.
-export default function BrandLoader({ label = 'Loading' }) {
+export default function BrandLoader({ label = tr('Loading') }) {
   return (
     <div className={`booking-page ${styles.screen}`} role="status" aria-label={label}>
       <span className={styles.wordmark} style={{ fontSize: 34, letterSpacing: -2 }} aria-hidden="true">

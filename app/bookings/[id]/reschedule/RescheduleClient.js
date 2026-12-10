@@ -223,7 +223,7 @@ export default function RescheduleClient({ params }) {
           : tr('The studio will be in touch with times to choose from. Your booking stays as it is until then.'))}>
         {saving ? tr('Sending…') : tr('Ask for a new time')}
       </button>
-      {error && <p style={s.err}>{error}</p>}
+      {error && <p style={s.err}>{tr(error)}</p>}
     </>);
   }
 
@@ -246,7 +246,7 @@ export default function RescheduleClient({ params }) {
         onClick={() => submit('client-reschedule', { start_time: picked }, tr('You’re now booked for {when}. We’ve emailed you the new time.', { when: formatWhen(picked, tz) }))}>
         {saving ? tr('Moving…') : picked ? tr('Move to {when}', { when: formatWhen(picked, tz) }) : tr('Choose a time')}
       </button>
-      {error && <p style={s.err}>{error}</p>}
+      {error && <p style={s.err}>{tr(error)}</p>}
     </>);
   }
 
@@ -260,6 +260,6 @@ export default function RescheduleClient({ params }) {
       onClick={() => submit('client-reschedule', { start_time: picked }, tr('You’re now booked for {when}. We’ve emailed you the new time.', { when: formatWhen(picked, tz) }))}>
       {saving ? tr('Moving…') : picked ? tr('Move to {when}', { when: shortWhen(picked, tz) }) : tr('Choose a time')}
     </button>
-    {error && <p style={s.err}>{error}</p>}
+    {error && <p style={s.err}>{tr(error)}</p>}
   </>);
 }

@@ -87,7 +87,7 @@ export default function ContactEmailPrompt({ session, backend, onComplete }) {
         <p>{trParts('Enter the six-digit code sent to {email}.', { email: <strong className={styles.address}>{status.pending_email}</strong> })}</p>
         <label>{tr('Verification code')}<input type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" minLength={6} maxLength={6} value={code} onChange={event => setCode(event.target.value.replace(/\D/g, ''))} required disabled={busy} /></label>
       </> : <label>{tr('Contact email (optional)')}<input type="email" autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} required disabled={busy} /></label>}
-      {error && <p className={styles.error} role="alert">{error}</p>}
+      {error && <p className={styles.error} role="alert">{tr(error)}</p>}
       <button className={styles.primary} type="submit" disabled={busy}>{busy ? tr('Please wait…') : status.pending_email ? tr('Verify and save email') : tr('Send verification code')}</button>
     </form>
     {status.pending_email && <button type="button" className={styles.secondary} disabled={busy} onClick={() => { setStatus({ ...status, pending_email: null }); setCode(''); setError(''); }}>{tr('Change email or resend code')}</button>}

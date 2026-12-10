@@ -198,7 +198,7 @@ export default function CancelClient({ params }) {
             <button style={s.btnBack} onClick={() => setStep('info')}>
               {tr('Go back')}
             </button>
-            {error && <p style={s.err}>{error}</p>}
+            {error && <p style={s.err}>{tr(error)}</p>}
           </>
         )}
       </div>
