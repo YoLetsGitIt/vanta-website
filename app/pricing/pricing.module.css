@@ -9,7 +9,7 @@
 .copy .muted { font-size: 14px !important; color: var(--g-placard) !important; }
 
 .top { display: grid; gap: 32px; margin-top: 16px; }
-.faq { max-width: 560px; }
+.faq { margin-top: clamp(24px, 4vw, 56px); padding-top: clamp(32px, 4vw, 56px); border-top: 1px solid var(--line); }
 .plan { min-width: 0; }
 .small { font-size: 13.5px; line-height: 1.5; color: var(--g-placard); }
 .small a { color: var(--g-ink) !important; font-weight: 500; text-decoration: underline !important; text-underline-offset: 3px; }
@@ -26,9 +26,9 @@
 
 @media (min-width: 900px) {
   .top { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px clamp(40px, 6vw, 110px); align-items: center; margin-top: 24px; }
-  .top > .copy { grid-column: 1; grid-row: 1; align-self: end; }
-  .plan { grid-column: 2; grid-row: 1 / span 2; }
-  .faq { grid-column: 1; grid-row: 2; align-self: start; }
+  .top > .copy { grid-column: 1; grid-row: 1; }
+  .plan { grid-column: 2; grid-row: 1; }
+  .faq { grid-column: 1 / -1; grid-row: 2; }
   .fees { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(40px, 6vw, 110px); }
 }
 @media (hover: hover) and (pointer: fine) {

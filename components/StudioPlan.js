@@ -11,21 +11,27 @@ export const inBase = 6;
 export const extra = 15; // A$ a month + GST for each artist after that
 const most = 40;
 
-// What studios ask before they start. Open and close without script (details/summary).
+// What studios ask before they switch: moving across, their clients, their artists, the money, the bill. Each opens
+// without script (details/summary).
 export const questions = [
-  ['What happens after the 14-day trial?', 'You add a card when you start. If you don’t cancel before the 14 days are up, your plan starts and is billed monthly.'],
-  ['How are artists counted?', 'By the artists on your studio’s team in Vanta. Up to 6 are included in the A$60, and each one after that is A$15 a month + GST.'],
-  ['Do clients pay anything to book?', 'Deposits paid through Vanta have a Vanta booking fee of 3% + A$0.50. It’s the same however they pay, and it’s shown with the total before they pay. Your studio can cover it instead, in Settings → Payments.'],
-  ['Do my artists need Vanta Pro?', 'Not for bookings at your studio. Reminders and SMS for those are included in your plan.'],
-  ['Can I cancel?', 'Yes, in Settings, whenever you like. You keep full access until the end of the billing period you’ve paid for.'],
-  ['Are prices in Australian dollars?', 'Yes. All prices are in Australian dollars, with GST added on top.'],
+  ['Can I bring my clients and bookings across?', 'Yes. Export a CSV from Acuity, Square, Fresha, Jotform or whatever you use now, then upload your client list and your upcoming appointments in Studio on a computer. You check everything before it’s added. Deposits and payments already taken aren’t brought across.'],
+  ['Do my clients need to download an app?', 'No. They book through your studio’s booking link and fill in your consent form in their phone’s browser.'],
+  ['Some of my artists already use Vanta Artist. What happens?', 'They join your studio with your studio code and keep the same app. From then on, their bookings at your studio show in Studio, and bookings made at the desk show on their phone.'],
+  ['Where do deposits go?', 'Straight to your studio’s own Stripe account, which you connect in Settings → Payments. Each deposit is marked paid in Studio as it comes in.'],
+  ['Who pays the Vanta booking fee?', 'Your client, unless you choose to cover it. It’s 3% + A$0.50 on deposits paid through Vanta, the same however they pay, and it’s shown with the total before they pay. You can cover it instead in Settings → Payments.'],
+  ['How does billing work?', 'A card starts your 14-day trial, and billing begins when the trial ends unless you cancel. Then it’s A$60 a month for up to 6 artists and A$15 a month for each artist after that, in Australian dollars plus GST.'],
+  ['Can I cancel any time?', 'Yes, in Settings. You keep full access until the end of the period you’ve paid for.'],
+  ['Do my artists still need Vanta Pro?', 'Not for bookings at your studio. Reminders and SMS for those come with your plan.'],
 ];
 
 export function PlanFaq({ className = '' }) {
-  return <div className={`${s.faq} ${className}`}>
-    <h3 className={s.faqHead}>Questions</h3>
-    {questions.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
-  </div>;
+  return <section className={`${s.faq} ${className}`} aria-labelledby="plan-faq">
+    <div className={s.faqIntro}>
+      <h3 id="plan-faq">Questions studios ask</h3>
+      <p>Something else? Email <a href="mailto:support@vanta.tattoo">support@vanta.tattoo</a>.</p>
+    </div>
+    <div className={s.faqList}>{questions.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
+  </section>;
 }
 
 const money = value => `A$${Number.isInteger(value) ? value : value.toFixed(2)}`;

@@ -52,13 +52,13 @@
 .priceInner { max-width: 1600px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 96px); align-items: center; }
 .priceCopy { display: grid; gap: 18px; }
 .priceCard { max-width: 560px; width: 100%; justify-self: end; }
-.priceList { max-width: 560px; }
+.priceList { --faq-gap: clamp(32px, 5vw, 96px); margin-top: clamp(24px, 4vw, 56px) !important; padding-top: clamp(32px, 4vw, 56px); border-top: 1px solid var(--line); }
 /* Side by side, the list sits under the words and the card beside both; stacked, the price comes before the list. */
 @media (min-width: 1101px) {
   .priceInner { row-gap: 28px; }
-  .priceCopy { grid-column: 1; grid-row: 1; align-self: end; }
-  .priceCard { grid-column: 2; grid-row: 1 / span 2; }
-  .priceList { grid-column: 1; grid-row: 2; align-self: start; }
+  .priceCopy { grid-column: 1; grid-row: 1; }
+  .priceCard { grid-column: 2; grid-row: 1; }
+  .priceList { grid-column: 1 / -1; grid-row: 2; }
 }
 .textLink { font-size: 14px; font-weight: 500; color: var(--g-ink-2) !important; min-height: 44px; display: inline-flex; align-items: center; }
 
