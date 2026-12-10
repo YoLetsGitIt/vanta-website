@@ -29,13 +29,6 @@
 .navigation nav .navCta { padding: 0 20px; border-radius: 999px; background: var(--g-ink); color: var(--g-on-ink); font-weight: 600; }
 
 /* Buttons */
-.actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.primary, .secondary, .primaryLight, .secondaryDark { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 26px; border-radius: 999px; font-weight: 600; font-size: 16px; transition: transform .12s ease-out, background-color .2s; }
-.primary { background: var(--g-ink); color: var(--g-on-ink) !important; box-shadow: 0 14px 28px -16px rgba(17,18,20,.6); }
-.secondary { background: var(--g-wall-2); }
-.primaryLight { background: var(--g-on-ink); color: var(--g-ink) !important; }
-.secondaryDark { background: rgba(255,255,255,.12); color: var(--g-on-ink) !important; }
-.primary:active, .secondary:active, .primaryLight:active, .secondaryDark:active { transform: scale(.97); }
 
 
 /* Who it's for: three cards that overlap the bottom of the stage */
@@ -63,13 +56,6 @@
 .textLink { font-size: 14px; font-weight: 500; color: var(--g-ink-2) !important; min-height: 44px; display: inline-flex; align-items: center; }
 
 /* Closing call to action: one dark band with the room */
-.cta { padding: 0 var(--gutter) var(--section); }
-.ctaInner { max-width: 1600px; margin: 0 auto; position: relative; overflow: hidden; border-radius: 28px; background: var(--g-ink); color: var(--g-on-ink); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: clamp(360px, 30vw, 460px); }
-.ctaCopy { position: relative; z-index: 1; display: grid; gap: 20px; align-content: center; justify-items: start; padding: clamp(28px, 5vw, 80px); }
-.cta em { color: #a592ff; }
-.cta h2 { font-size: clamp(38px, 4.6vw, 72px); }
-.ctaCopy > p { font-size: clamp(16px, 1.25vw, 19px); line-height: 1.5; color: color-mix(in srgb, var(--g-on-ink) 75%, transparent); max-width: 36ch; }
-.ctaRoom { width: 100%; height: 100% !important; object-fit: cover; max-width: none !important; -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%); mask-image: linear-gradient(90deg, transparent, #000 40%); }
 
 /* Footer */
 .footer { display: block; width: auto; font-size: inherit; padding: 0 var(--gutter) 24px; max-width: calc(1600px + 2 * var(--gutter)); margin: 0 auto; color: var(--g-ink); }
@@ -95,8 +81,6 @@
   .priceCard { justify-self: start; }
   .priceInner { row-gap: 28px; }
   .roles { grid-template-columns: 1fr 1fr 1fr; }
-  .ctaInner { grid-template-columns: 1fr; }
-  .ctaRoom { position: absolute; inset: 0; opacity: .3; -webkit-mask-image: none; mask-image: none; }
 }
 
 /* Phone */
@@ -107,11 +91,7 @@
   .navigation nav { gap: 16px; }
   .navigation nav a { font-size: 14px; }
   .navigation nav .navCta, .navigation nav .navSignin { display: none; }
-  .actions { width: 100%; }
-  .actions a { flex: 1 1 auto; white-space: nowrap; padding: 0 20px; font-size: 15px; }
   .roles { grid-template-columns: 1fr; margin-top: -24px !important; }
-  .ctaInner { border-radius: 20px; }
-  .ctaCopy { padding: 28px 20px 32px; }
   .footerBottom nav { gap: 0 18px; }
 }
 

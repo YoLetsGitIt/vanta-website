@@ -7,6 +7,7 @@ import phone from './phone.module.css';
 import StudioHero from './StudioHero';
 import StudioPhone from './StudioPhone';
 import StudioPlan, { PlanFaq } from '@/components/StudioPlan';
+import StudioCta from './StudioCta';
 import { useShift } from './StudioShift';
 
 const studioApp = (process.env.NEXT_PUBLIC_STUDIO_URL || 'https://studio.vanta.tattoo').replace(/\/$/, '');
@@ -106,16 +107,7 @@ export default function StudioPage() {
       </div>
     </section>
 
-    <section className={styles.cta} aria-labelledby="cta-heading" data-reveal>
-      <div className={styles.ctaInner}>
-        <div className={styles.ctaCopy}>
-          <h2 id="cta-heading">Bring your studio <em>onto Vanta.</em></h2>
-          <p>Set up your studio, invite your artists with your studio code and share your booking link.</p>
-          <div className={styles.actions}><a href={links.signup} className={styles.primaryLight}>Start your 14-day trial</a><a href={links.signin} className={styles.secondaryDark}>Sign in</a></div>
-        </div>
-        <img className={styles.ctaRoom} src="/studio-page/room.webp" alt="" width="1536" height="1024" loading="lazy"/>
-      </div>
-    </section>
+    <StudioCta links={links}/>
 
     <footer className={styles.footer}>
       <FooterMark className={styles.footerMark} />
