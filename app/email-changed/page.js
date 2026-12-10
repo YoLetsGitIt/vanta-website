@@ -4,6 +4,8 @@ import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
+import { tr } from '../../lib/i18n.mjs';
+import { useLang } from '../../lib/useLang';
 
 function EmailChangedContent() {
   const searchParams = useSearchParams();
@@ -28,23 +30,23 @@ function EmailChangedContent() {
         </svg>
       </div>
 
-      <h1 style={styles.heading}>Email confirmed</h1>
+      <h1 style={styles.heading}>{tr('Email confirmed')}</h1>
       <p style={styles.body}>
-        Your email address has been updated. Open the Vanta app to continue.
+        {tr('Your email address has been updated. Open the Vanta app to continue.')}
       </p>
 
       <a
         href={`vanta://confirm-email${code ? `?code=${encodeURIComponent(code)}` : ''}`}
         style={styles.button}
       >
-        Open Vanta
+        {tr('Open Vanta')}
       </a>
 
       {attempted && (
         <p style={styles.hint}>
-          App not opening?{' '}
+          {tr('App not opening?')}{' '}
           <Link href="https://apps.apple.com/au/app/vanta-find-your-next-tattoo/id6760996738" style={styles.link}>
-            Download from the App Store
+            {tr('Download from the App Store')}
           </Link>
         </p>
       )}
@@ -53,6 +55,7 @@ function EmailChangedContent() {
 }
 
 export default function EmailChangedPage() {
+  useLang();
   return (
     <div className="page-scroll page-scroll--center" style={styles.page}>
       <Suspense fallback={<div style={styles.card} />}>

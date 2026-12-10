@@ -2,6 +2,7 @@
 
 // PayID / bank transfer details for a booking deposit, with copy buttons.
 import { useState } from 'react';
+import { tr } from '../lib/i18n.mjs';
 
 function CopyRow({ label, value }) {
   const [copied, setCopied] = useState(false);
@@ -16,7 +17,7 @@ function CopyRow({ label, value }) {
     <div style={m.row}>
       <span style={m.label}>{label}</span>
       <span style={m.value}>{value}</span>
-      <button type="button" onClick={copy} style={m.copy} aria-label={`Copy ${label}`}>{copied ? 'Copied' : 'Copy'}</button>
+      <button type="button" onClick={copy} style={m.copy} aria-label={tr('Copy {item}', { item: label })}>{copied ? tr('Copied') : tr('Copy')}</button>
     </div>
   );
 }
@@ -33,25 +34,25 @@ export default function ManualDepositDetails({ options, amount }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 20 }}>
       {d.payid && (
-        <div role="group" style={m.card} aria-label="Pay by PayID">
-          <div style={m.title}>PAY BY PAYID</div>
+        <div role="group" style={m.card} aria-label={tr('Pay by PayID')}>
+          <div style={m.title}>{tr('PAY BY PAYID')}</div>
           <CopyRow label="PayID" value={d.payid} />
-          {d.payid_name && <CopyRow label="Name" value={d.payid_name} />}
+          {d.payid_name && <CopyRow label={tr('Name')} value={d.payid_name} />}
         </div>
       )}
       {hasBank && (
-        <div role="group" style={m.card} aria-label="Pay by bank transfer">
-          <div style={m.title}>PAY BY BANK TRANSFER</div>
-          <CopyRow label="Account name" value={d.bank_account_name} />
-          <CopyRow label="BSB" value={d.bank_bsb} />
-          <CopyRow label="Account no." value={d.bank_account_number} />
+        <div role="group" style={m.card} aria-label={tr('Pay by bank transfer')}>
+          <div style={m.title}>{tr('PAY BY BANK TRANSFER')}</div>
+          <CopyRow label={tr('Account name')} value={d.bank_account_name} />
+          <CopyRow label={tr('BSB')} value={d.bank_bsb} />
+          <CopyRow label={tr('Account no.')} value={d.bank_account_number} />
         </div>
       )}
-      <div role="group" style={m.card} aria-label="Payment reference">
-        {Number(amount) > 0 && <CopyRow label="Amount" value={`$${Number(amount).toFixed(2)}`} />}
-        {options.reference && <CopyRow label="Reference" value={options.reference} />}
+      <div role="group" style={m.card} aria-label={tr('Payment reference')}>
+        {Number(amount) > 0 && <CopyRow label={tr('Amount')} value={`$${Number(amount).toFixed(2)}`} />}
+        {options.reference && <CopyRow label={tr('Reference')} value={options.reference} />}
       </div>
-      <p style={m.note}>Use the reference so the studio can match your payment.</p>
+      <p style={m.note}>{tr('Use the reference so the studio can match your payment.')}</p>
     </div>
   );
 }

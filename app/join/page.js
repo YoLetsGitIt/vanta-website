@@ -3,11 +3,14 @@
 import { useEffect } from 'react';
 import Image from 'next/image';
 import { Wordmark } from '../../components/BrandLoader';
+import { tr } from '../../lib/i18n.mjs';
+import { useLang } from '../../lib/useLang';
 
 const APP_STORE_URL = 'https://apps.apple.com/au/app/vanta-find-your-next-tattoo/id6760996738';
 const BACKEND_URL = 'https://inkspire-backend-xa2a.onrender.com';
 
 export default function JoinPage() {
+  useLang();
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const raw = params.get('ref') || '';
@@ -34,17 +37,17 @@ export default function JoinPage() {
           <Wordmark size={30} />
         </div>
 
-        <h1 style={styles.heading}>You've been invited</h1>
+        <h1 style={styles.heading}>{tr('You\'ve been invited')}</h1>
         <p style={styles.subtext}>
-          Discover and book tattoo artists near you.
+          {tr('Discover and book tattoo artists near you.')}
         </p>
 
         <a href={APP_STORE_URL} style={styles.button}>
-          Download on the App Store
+          {tr('Download on the App Store')}
         </a>
 
         <p style={styles.hint}>
-          If you already have Vanta, opening automatically…
+          {tr('If you already have Vanta, opening automatically…')}
         </p>
       </div>
     </div>
