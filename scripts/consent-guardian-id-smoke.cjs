@@ -19,7 +19,7 @@ const minorDob = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 
       const context = await browser.newContext({ viewport: { width: 390, height: 900 } });
       const calls = { signs: [], submits: [] };
       const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
-      await context.route(/^https:\/\//, route => {
+      await context.route(/inkspire-backend|storage\.example\.test/, route => {
         const req = route.request(), url = new URL(req.url());
         if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
         const fulfill = route.fulfill.bind(route);
