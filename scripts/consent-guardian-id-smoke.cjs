@@ -36,9 +36,11 @@ const minorDob = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 
       await page.goto(`${base}/consent?token=${token}`, { waitUntil: 'networkidle' });
       await page.getByLabel('First name', { exact: true }).fill('Young');
       await page.getByLabel('Last name', { exact: true }).fill('Client');
+      await page.getByLabel('Phone', { exact: true }).fill('0412 345 678');
       await fillDob(page, minorDob);
-      await page.getByText('A parent or legal guardian must give their details and a photo of their ID, and sign below.').waitFor();
-      await page.getByPlaceholder('Full name').fill('Pat Parent');
+      await page.getByText('A parent or legal guardian must give their name and a photo of their ID, and sign below.').waitFor();
+      await page.getByLabel('Parent first name').fill('Pat');
+      await page.getByLabel('Parent last name').fill('Parent');
       // The parent signs.
       const pad = page.locator('canvas').last();
       await pad.scrollIntoViewIfNeeded();
@@ -52,7 +54,7 @@ const minorDob = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 
       await page.getByRole('button', { name: 'Submit consent', exact: true }).click();
       await page.getByText('Please add a photo of the parent or guardian’s ID.').waitFor();
       assert.equal(calls.submits.length, 0, 'sent without the guardian’s ID');
-      await page.getByLabel('Parent or guardian photo ID').setInputFiles({ name: 'parent-id.png', mimeType: 'image/png', buffer: png });
+      await page.getByLabel('Parent photo ID').setInputFiles({ name: 'parent-id.png', mimeType: 'image/png', buffer: png });
       await page.getByRole('button', { name: 'Submit consent', exact: true }).click();
       await page.getByRole('heading', { name: /Consent recorded|Thank you/i }).waitFor();
       assert.equal(calls.signs[0], token.startsWith('bc_') ? `/public/booking-consent/${token}/id-upload-sign` : `/studios/${studioId}/id-upload-sign`);

@@ -41,6 +41,7 @@ const minorDob = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 
       await page.goto(`${base}/consent?token=ct_studio`, { waitUntil: 'networkidle' });
       await page.getByLabel('First name', { exact: true }).fill('Young');
       await page.getByLabel('Last name', { exact: true }).fill('Client');
+      await page.getByLabel('Phone', { exact: true }).fill('0412 345 678');
       if (!minor) {
         // An adult first types a minor's date of birth and answers, then corrects it.
         await fillDob(page, minorDob);
@@ -60,8 +61,9 @@ const minorDob = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 
       await fillDob(page, minorDob);
       await page.getByText('For the parent or guardian').waitFor();
       await page.getByText('Do you agree to this tattoo?').waitFor();
-      await page.getByPlaceholder('Full name').fill('Pat Parent');
-      await page.getByLabel('Parent or guardian photo ID').setInputFiles({ name: 'parent-id.png', mimeType: 'image/png', buffer: png });
+      await page.getByLabel('Parent first name').fill('Pat');
+      await page.getByLabel('Parent last name').fill('Parent');
+      await page.getByLabel('Parent photo ID').setInputFiles({ name: 'parent-id.png', mimeType: 'image/png', buffer: png });
       const pad = page.locator('canvas').last();
       await pad.scrollIntoViewIfNeeded();
       const box = await pad.boundingBox();
