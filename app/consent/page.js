@@ -10,7 +10,7 @@ import AddressFields, { EMPTY_ADDRESS, addressProblem } from '@/components/Addre
 import { addressAnswers, addressFieldOf, withAddressField } from '@/lib/consent-address';
 import AppPromo from '../../components/AppPromo';
 import { validEmail, EMAIL_ERROR } from '../../lib/email.mjs';
-import { guardianFieldsOf, answersToSend, missingGuardianAnswer } from '../../lib/guardianForm.mjs';
+import { guardianFieldsOf, answersToSend, missingGuardianAnswer, clientFields } from '../../lib/guardianForm.mjs';
 import { dateLocale, tr } from '../../lib/i18n.mjs';
 import { trParts, useLang } from '../../lib/useLang';
 
@@ -132,7 +132,7 @@ function ConsentForm() {
 
     for (const t of templates) {
       const ts = templateState[t.id] ?? {};
-      for (const field of (t.fields ?? [])) {
+      for (const field of clientFields(t, isMinor)) {
         if (field.type === 'address') {
           const problem = addressProblem(address, field.required);
           if (problem) { setSubmitErr(`${field.label || tr('Address')}: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}`); return; }
@@ -283,7 +283,7 @@ function ConsentForm() {
               </div>
 
               <div style={s.fieldStack}>
-                {(t.fields ?? []).map(field => field.type === 'address' ? (
+                {clientFields(t, isMinor).map(field => field.type === 'address' ? (
                   // Asked once, in the first form that asks; later forms are given it.
                   templates.find(x => addressFieldOf(x)) === t && field === addressFieldOf(t) ? (() => {
                     const required = templates.some(x => addressFieldOf(x)?.required);

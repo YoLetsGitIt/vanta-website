@@ -1,5 +1,4 @@
-// The studio's own parent or guardian questions (guardian_fields) on a consent link: shown in
-// the guardian box only for an under-18 client, required ones must be answered, answers go
+// Questions marked For minors only on a consent link: shown only for an under-18 client, required ones must be answered, answers go
 // with the form; an adult never sees them and sends none. Serve out/ first; services mocked.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.env.VANTA_PLAYWRIGHT_PATH || 'playwright');
@@ -7,11 +6,12 @@ const fillDob = async (page, iso) => { const [y, m, d] = iso.split('-'); const g
 const base = process.env.VANTA_BOOKING_TEST_URL || 'http://127.0.0.1:3072';
 const studioId = '11111111-1111-4111-8111-111111111111';
 const idPath = `ids/${studioId}/33333333-3333-4333-8333-333333333333.jpg`;
-const template = { id: 'tmpl-1', name: 'Consent', requires_signature: false, requires_minor_guardian: true, fields: [],
-  guardian_fields: [
-    { id: 'g-head', type: 'heading', label: 'For the parent or guardian' },
-    { id: 'g-agree', type: 'yesno', label: 'Do you agree to this tattoo?', required: true },
-    { id: 'g-notes', type: 'text', label: 'Anything we should know?' },
+const template = { id: 'tmpl-1', name: 'Consent', requires_signature: false, requires_minor_guardian: true,
+  fields: [
+    { id: 'c-first', type: 'yesno', label: 'Is this your first tattoo?' },
+    { id: 'g-head', type: 'heading', label: 'For the parent or guardian', minors_only: true },
+    { id: 'g-agree', type: 'yesno', label: 'Do you agree to this tattoo?', required: true, minors_only: true },
+    { id: 'g-notes', type: 'text', label: 'Anything we should know?', minors_only: true },
   ] };
 const adultDob = '1990-05-05';
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
@@ -45,7 +45,7 @@ const minorDob = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 
       if (!minor) {
         // An adult first types a minor's date of birth and answers, then corrects it.
         await fillDob(page, minorDob);
-        await page.getByRole('button', { name: 'Yes', exact: true }).first().click();
+        await page.getByRole('button', { name: 'Yes', exact: true }).nth(1).click();
         await fillDob(page, adultDob);
         assert.equal(await page.getByText('Do you agree to this tattoo?').count(), 0, 'an adult sees the guardian questions');
         for (const check of await page.getByRole('checkbox').all()) await check.check();
@@ -76,7 +76,7 @@ const minorDob = (() => { const d = new Date(); d.setFullYear(d.getFullYear() - 
       await page.getByRole('button', { name: 'Submit consent', exact: true }).click();
       await page.getByText('Please fill in: Do you agree to this tattoo?').waitFor();
       assert.equal(calls.submits.length, 0, 'sent without the required guardian answer');
-      await page.getByRole('button', { name: 'Yes', exact: true }).first().click();
+      await page.getByRole('button', { name: 'Yes', exact: true }).nth(1).click();
       await page.getByPlaceholder('Your answer…').last().fill('First tattoo');
       await page.getByRole('button', { name: 'Submit consent', exact: true }).click();
       await page.getByRole('heading', { name: /Consent recorded|Thank you/i }).waitFor();
