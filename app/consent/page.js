@@ -12,6 +12,7 @@ import AppPromo from '../../components/AppPromo';
 import { validEmail, EMAIL_ERROR } from '../../lib/email.mjs';
 import { dateLocale, tr } from '../../lib/i18n.mjs';
 import { trParts, useLang } from '../../lib/useLang';
+import SignaturePad from '@/components/SignaturePad';
 
 const BACKEND = 'https://inkspire-backend-xa2a.onrender.com';
 
@@ -284,7 +285,7 @@ function ConsentForm() {
                     {isMinor && t.requires_minor_guardian ? tr('Client signature') : tr('Signature')} <span style={{ color: 'var(--danger)' }}>*</span>
                   </p>
                   <p style={{ ...s.hint, margin: '0 0 0.5rem' }}>{tr('By signing, I agree that my electronic signature is legally binding and I consent to sign this form electronically.')}</p>
-                  <SignaturePad onCapture={blob => setSigBlob(t.id, blob)} />
+                  <ConsentSignaturePad onCapture={blob => setSigBlob(t.id, blob)} />
                 </div>
               )}
 
@@ -319,7 +320,7 @@ function ConsentForm() {
                     </div>
                     <div>
                       <p style={{ ...s.label, marginBottom: '0.4rem' }}>{tr('Guardian signature')} <span style={{ color: 'var(--danger)' }}>*</span></p>
-                      <SignaturePad onCapture={blob => setGuardianSigBlob(t.id, blob)} />
+                      <ConsentSignaturePad onCapture={blob => setGuardianSigBlob(t.id, blob)} />
                     </div>
                   </div>
                 </div>
@@ -423,82 +424,6 @@ function ConsentFormField({ field, value, onChange }) {
   }
 }
 
-function SignaturePad({ onCapture }) {
-  const canvasRef = useRef(null);
-  const captureVersion = useRef(0);
-  const [drawing, setDrawing] = useState(false);
-  const [hasDrawn, setHasDrawn] = useState(false);
-
-  function getPos(e) {
-    const canvas = canvasRef.current;
-    const rect = canvas.getBoundingClientRect();
-    const sx = canvas.width / rect.width;
-    const sy = canvas.height / rect.height;
-    const src = e.touches ? e.touches[0] : e;
-    return { x: (src.clientX - rect.left) * sx, y: (src.clientY - rect.top) * sy };
-  }
-
-  function startDraw(e) {
-    e.preventDefault();
-    const { x, y } = getPos(e);
-    const ctx = canvasRef.current.getContext('2d');
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    setDrawing(true);
-  }
-
-  function draw(e) {
-    if (!drawing) return;
-    e.preventDefault();
-    const { x, y } = getPos(e);
-    const ctx = canvasRef.current.getContext('2d');
-    ctx.lineTo(x, y);
-    ctx.strokeStyle = 'var(--ink)';
-    ctx.lineWidth = 2;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.stroke();
-    setHasDrawn(true);
-  }
-
-  function endDraw() {
-    if (!drawing) return;
-    setDrawing(false);
-    if (hasDrawn) {
-      const version = ++captureVersion.current;
-      canvasRef.current.toBlob(blob => {
-        if (version === captureVersion.current) onCapture(blob);
-      }, 'image/png');
-    }
-  }
-
-  function clear() {
-    captureVersion.current += 1;
-    const canvas = canvasRef.current;
-    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
-    setHasDrawn(false);
-    onCapture(null);
-  }
-
-  return (
-    <div style={s.sigWrap}>
-      <canvas
-        ref={canvasRef}
-        aria-label={tr('Draw your signature')}
-        width={440}
-        height={140}
-        style={{ ...s.sigCanvas, display: 'block' }}
-        onMouseDown={startDraw} onMouseMove={draw} onMouseUp={endDraw} onMouseLeave={endDraw}
-        onTouchStart={startDraw} onTouchMove={draw} onTouchEnd={endDraw}
-      />
-      <div style={s.sigFooter}>
-        <span style={{ fontSize: '0.72rem', color: 'rgba(var(--ink-rgb), 0.3)' }}>{tr('Draw your signature above')}</span>
-        <button type="button" onClick={clear} style={s.sigClear}>{tr('Clear')}</button>
-      </div>
-    </div>
-  );
-}
-
 export default function ConsentPage() {
   useLang();
   useEffect(() => {
@@ -521,6 +446,18 @@ export default function ConsentPage() {
         <ConsentForm />
       </Suspense>
     </div>
+  );
+}
+
+function ConsentSignaturePad({ onCapture }) {
+  return (
+    <SignaturePad
+      onCapture={onCapture}
+      ariaLabel={tr('Draw your signature')}
+      hint={tr('Draw your signature above')}
+      clearText={tr('Clear')}
+      styles={{ wrap: s.sigWrap, canvas: s.sigCanvas, footer: s.sigFooter, hint: { fontSize: '0.72rem', color: 'rgba(var(--ink-rgb), 0.45)' }, clear: s.sigClear }}
+    />
   );
 }
 
