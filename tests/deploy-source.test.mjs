@@ -12,7 +12,8 @@ test('deployment requires clean source at the published main revision', () => {
   const guard = new URL('../scripts/verify-deploy-source.mjs', import.meta.url);
   mkdirSync(repository);
   const git = (...args) => execFileSync('git', args, { cwd: repository, stdio: 'pipe' });
-  const check = () => spawnSync(process.execPath, [guard.pathname], { cwd: repository, encoding: 'utf8' });
+  // The guard also waits for GitHub's tests; that part is for real deploys only.
+  const check = () => spawnSync(process.execPath, [guard.pathname], { cwd: repository, encoding: 'utf8', env: { ...process.env, SKIP_CI_CHECK: '1' } });
   try {
     git('init', '--bare', remote);
     git('init', '-b', 'main');
