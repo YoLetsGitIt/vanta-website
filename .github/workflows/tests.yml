@@ -1,7 +1,8 @@
 name: Website tests
 
 # Every push to main and every pull request: unit tests (booking fee, translations,
-# booking state…) and the production build. No secrets: the site builds without any.
+# booking state…), the production build, then the browser tests against that build
+# (every server call is faked). No secrets: the site builds without any.
 on:
   push:
     branches: [main]
@@ -14,7 +15,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,3 +27,17 @@ jobs:
         run: node --test tests/*.test.mjs
       - name: Build
         run: npm run build
+      - name: Install the test browser
+        run: npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - name: Browser tests
+        env:
+          SMOKE_PARALLEL: 2
+          SMOKE_LOGS: smoke-logs
+        run: bash scripts/ci-smokes.sh
+      - name: Keep the browser test logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-logs
+          path: smoke-logs
+          retention-days: 7

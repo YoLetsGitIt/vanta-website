@@ -79,7 +79,7 @@ const day = (date, mode) => ({
         await page.getByRole('button', { name: 'Show suggested times', exact: true }).click();
         assert.equal(await page.getByRole('button', { name: '9:00 am', exact: true }).count(), 0);
       }
-      await page.screenshot({ path: `/private/tmp/vanta-booking-times-${mode}.png`, fullPage: true });
+      await page.screenshot({ path: `${require('node:os').tmpdir()}/vanta-booking-times-${mode}.png`, fullPage: true });
       if (!filtered) {
         // A failed refresh must clear old options and offer a retry.
         failAvailability = true;
@@ -97,7 +97,7 @@ const day = (date, mode) => ({
       // Despite an LA browser, confirmation and submission retain Melbourne time.
       assert.ok(await page.getByText(/10 September 2026.*10:00 am/).count());
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
-      await page.screenshot({ path: `/private/tmp/vanta-booking-${mode}.png`, fullPage: true });
+      await page.screenshot({ path: `${require('node:os').tmpdir()}/vanta-booking-${mode}.png`, fullPage: true });
       const confirm = page.getByRole('button', { name: 'Request appointment', exact: true });
       if (await confirm.count()) {
         expireOffer = filtered;

@@ -108,7 +108,7 @@ const auth = { access_token: 'test-access-token', refresh_token: 'test-refresh-t
           await page.getByRole('checkbox').check();
         }
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'Auth page overflow');
-        if (scenario === 'signup-google') { await page.locator('main').evaluate(node => { node.scrollTop = 0; }); await page.screenshot({ path: '/private/tmp/vanta-website-signup-mobile.png', fullPage: true }); }
+        if (scenario === 'signup-google') { await page.locator('main').evaluate(node => { node.scrollTop = 0; }); await page.screenshot({ path: require('node:path').join(require('node:os').tmpdir(), 'vanta-website-signup-mobile.png'), fullPage: true }); }
         await button.click();
         if (scenario === 'provider-unavailable') {
           await page.getByText('Google sign-in is temporarily unavailable. Please use email or try again later.').waitFor();

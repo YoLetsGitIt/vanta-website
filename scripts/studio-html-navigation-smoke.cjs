@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const { chromium, request: createRequest } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright');
 
 const base = process.env.PUBLIC_TEST_URL || 'http://127.0.0.1:3060';
-const output = process.env.PUBLIC_TEST_OUTPUT || '/private/tmp/vanta-studio-html-navigation';
+const output = process.env.PUBLIC_TEST_OUTPUT || require('node:path').join(require('node:os').tmpdir(), 'vanta-studio-html-navigation');
 const origin = new URL(base).origin;
 
 (async () => {
