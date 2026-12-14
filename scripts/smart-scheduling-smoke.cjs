@@ -56,7 +56,7 @@ const day = (date, mode) => ({
       });
       await page.goto(`${base}/booking/_.html?token=test-token`, { waitUntil: 'networkidle' });
       await page.getByRole('heading', { name: 'Choose a date', exact: true }).waitFor();
-      await page.getByText('All times are shown in Australia/Melbourne.').waitFor();
+      await page.getByText(/^All times are shown in Melbourne/).waitFor();
       const selectDate = () => page.getByRole('button', { name: filtered ? /Thursday,? 10 September/ : '10', exact: true }).click();
       if (filtered) {
         assert.equal(await page.getByRole('button', { name: 'Next month', exact: true }).count(), 0);

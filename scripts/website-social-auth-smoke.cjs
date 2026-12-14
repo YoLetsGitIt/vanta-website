@@ -78,15 +78,14 @@ const auth = { access_token: 'test-access-token', refresh_token: 'test-refresh-t
         await page.getByText('Sign-in was not completed. Please return and try again.').waitFor();
         assert.equal(creations, 0);
       } else {
-        const path = scenario.startsWith('booking-username-') ? `/bookings${scenario.endsWith('-slash') ? '/' : ''}?artist=vanta.app` : ['booking-google', 'existing-booking-google'].includes(scenario) ? `/bookings?artist=${artistId}` : scenario === 'studio-google' ? '/booking/_?token=studio-token' : scenario === 'confirm-apple' ? '/bookings/_/confirm?id=booking-test' : '/signup';
+        const path = scenario.startsWith('booking-username-') ? `/bookings${scenario.endsWith('-slash') ? '/' : ''}?artist=vanta.app` : ['booking-google', 'existing-booking-google'].includes(scenario) ? `/bookings?artist=${artistId}` : scenario === 'studio-google' ? '/booking/_?token=studio-token' : scenario === 'confirm-apple' ? '/bookings/_/confirm?id=booking-test' : ['signup-google', 'existing-signup', 'signup-email'].includes(scenario) ? '/signup?ref=ABC234' : '/signup'; // the code comes from an artist's invite link, never typed
         const response = await page.goto(base + path, { waitUntil: 'networkidle' });
         assert.equal(response.status(), 200, 'Booking and auth routes must resolve on the static host');
-        if (['signup-google','existing-signup'].includes(scenario)) await page.getByLabel('Artist referral code (optional)',{exact:true}).fill('ABC234');
+        assert.equal(await page.getByLabel(/referral code/i).count(), 0, 'No referral code field to type into');
         if (scenario === 'signup-email') {
           await page.getByLabel('Name',{exact:true}).fill('Test client');
           await page.getByLabel('Email',{exact:true}).fill('client@example.test');
           await page.getByLabel('Password',{exact:true}).fill('local-test-password');
-          await page.getByLabel('Artist referral code (optional)',{exact:true}).fill('ABC234');
           await page.getByRole('checkbox').check();
           await page.getByRole('button',{name:'Create account with email',exact:true}).click();
           await page.getByRole('heading',{name:'You’re signed in'}).waitFor();
@@ -96,6 +95,11 @@ const auth = { access_token: 'test-access-token', refresh_token: 'test-refresh-t
         }
         const provider = scenario.includes('apple') ? 'Apple' : 'Google';
         const button = page.getByRole('button', { name: `Continue with ${provider}`, exact: true });
+        // The artist booking form comes first; signing in is the "Have a Vanta account? Sign in" link.
+        if (path.startsWith('/bookings?') || path.startsWith('/bookings/?')) {
+          await page.getByText('Have a Vanta account?').waitFor();
+          await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+        }
         await button.waitFor();
         if (scenario === 'studio-google') await page.getByRole('button', { name: 'Create account', exact: true }).first().click();
         // Booking links show the terms beside Apple/Google (guest is the main action), so no checkbox first.
@@ -127,12 +131,14 @@ const auth = { access_token: 'test-access-token', refresh_token: 'test-refresh-t
           if (['signup-google','existing-signup'].includes(scenario)) { await page.getByRole('heading', { name: 'You’re signed in' }).waitFor(); assert.equal(await page.getByLabel('Artist referral code (optional)',{exact:true}).count(),0); }
           if (scenario.startsWith('booking-') || scenario === 'existing-booking-google') {
             await page.getByRole('heading', { name: 'What appointment would you like?' }).waitFor();
-            await page.getByText('Test artist', { exact: true }).waitFor();
+            await page.getByText('Test artist', { exact: true }).first().waitFor();
           }
           if (scenario === 'studio-google') await page.getByRole('heading', { name: 'Choose a date', exact: true }).waitFor();
           if (scenario === 'confirm-apple') await page.getByRole('heading', { name: 'Choose your time' }).waitFor();
           assert.equal(new URL(page.url()).pathname.replace(/\/$/, ''), new URL(base + path).pathname.replace(/\/$/, ''));
-          assert.equal(new URL(page.url()).search, new URL(base + path).search);
+          // Back where they started (signin=1 only marks that they chose to sign in).
+          const back = new URL(page.url()); back.searchParams.delete('signin');
+          assert.equal(back.search, new URL(base + path).search);
           assert.equal(exchanges, 1);
           assert.equal(creations, ['existing-signup', 'existing-booking-google'].includes(scenario) ? 0 : 1);
           assert.equal(signupCompletions, ['existing-signup', 'existing-booking-google'].includes(scenario) ? 0 : 1);
