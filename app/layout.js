@@ -1,18 +1,15 @@
 import './globals.css';
 import './typewriter.css';
-import { Space_Grotesk } from 'next/font/google';
 import localFont from 'next/font/local';
 import ContactEmailSignupGate from '../components/ContactEmailSignupGate';
 import SiteIntro from '../components/SiteIntro';
 import LinkTheme from '../components/LinkTheme';
 import { LINK_THEME_SCRIPT } from '../lib/link-theme.mjs';
 
-const spaceGrotesk = Space_Grotesk({
-  subsets: ['latin'],
-  variable: '--font-heading',
-  weight: ['500', '700'],
-});
-const spaceGroteskBody = Space_Grotesk({ subsets: ['latin'], variable: '--font-body', weight: ['400', '500', '600'] });
+// Space Grotesk, self-hosted (latin subset, variable 300–700, OFL) like the fonts below:
+// next/font/google can fail to read what Google serves (it broke the build on GitHub).
+const spaceGrotesk = localFont({ src: './fonts/SpaceGrotesk-Variable-latin.woff2', variable: '--font-heading', weight: '300 700', display: 'swap' });
+const spaceGroteskBody = localFont({ src: './fonts/SpaceGrotesk-Variable-latin.woff2', variable: '--font-body', weight: '300 700', display: 'swap' });
 // The gallery system (see .gallery in globals.css): one face for display and text, a mono for wall placards.
 // Self-hosted (latin subset, OFL): next/font/google can't parse the extensionless URLs Google now serves for these.
 const interTight = localFont({ src: './fonts/InterTight-Variable-latin.woff2', variable: '--font-gallery', weight: '400 800', display: 'swap' });
