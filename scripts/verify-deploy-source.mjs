@@ -12,6 +12,9 @@ try {
   if (!remote || head !== remote) throw new Error('Deploy from the latest committed origin/main. This checkout differs from the production source.');
 
   console.log(`Deployment source verified: ${head.slice(0, 12)}`);
+  // Publish only what GitHub's tests passed (.github/workflows/tests.yml).
+  try { execFileSync('node', ['scripts/wait-for-ci.mjs', 'tests.yml', head], { stdio: 'inherit' }); }
+  catch { throw new Error('the tests on GitHub didn’t pass for this commit.'); }
 } catch (error) {
   console.error(`Deployment stopped: ${error.message}`);
   process.exitCode = 1;

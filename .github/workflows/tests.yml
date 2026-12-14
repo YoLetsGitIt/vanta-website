@@ -1,0 +1,28 @@
+name: Website tests
+
+# Every push to main and every pull request: unit tests (booking fee, translations,
+# booking state…) and the production build. No secrets: the site builds without any.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: website-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Unit tests
+        run: node --test tests/*.test.mjs
+      - name: Build
+        run: npm run build
