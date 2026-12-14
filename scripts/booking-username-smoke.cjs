@@ -24,7 +24,7 @@ const auth = { access_token: 'test-token', refresh_token: 'test-refresh', expire
           if (path.startsWith('/artists/by-username/')) {
             return route.fulfill({ status: reference === 'missing' ? 404 : 200, json: { artist_id: artistId } });
           }
-          if (path === `/artists/${artistId}`) return route.fulfill({ json: { id: artistId, name: 'Alex Ink' } });
+          if (path === `/artists/${artistId}`) return route.fulfill({ json: { id: artistId, name: 'Alex Ink', serviceType: 'both' } });
           if (path.endsWith('/referral-code')) return route.fulfill({ json: { referral_code: 'ALEX' } });
           if (path.endsWith('/work-schedule')) return route.fulfill({ json: { schedule: [] } });
           if (path === '/auth/users/me') return route.fulfill({ json: { name: 'Test Client', email: 'client@example.test', phone: '+61400000000' } });
@@ -55,7 +55,7 @@ const auth = { access_token: 'test-token', refresh_token: 'test-refresh', expire
           await page.getByRole('button', { name: 'Continue', exact: true }).click();
           await page.getByPlaceholder('Jane Smith').fill('Test Client');
           await page.getByRole('button', { name: 'Continue', exact: true }).click();
-          await page.getByRole('button', { name: 'Send Request', exact: true }).click();
+          await page.getByRole('button', { name: 'Send request', exact: true }).click();
           await page.getByText('Request sent', { exact: false }).first().waitFor();
           assert(submitted);
           assert(paths.includes(`/artists/${artistId}/referral-code`));

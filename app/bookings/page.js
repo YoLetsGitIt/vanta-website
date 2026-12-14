@@ -523,7 +523,8 @@ function BookingContent() {
       isPiercing, designDetails, bodyLocations, tattooSize, skinTone, colourStyle, photoCount: photoFiles.length, notes,
       instantMode, instantChoice, instantStart, studios, selectedStudio, windows: availabilityWindows, schedule: studioSchedule,
       restrictSchedule, pushToLater, earliestDate,
-      first: contactFirst, last: contactLast, email: contactEmail, phoneCountry, phone: phoneNumber, guest, dob: contactDob,
+      // A signed-in client isn't a guest even without ?signin=1 (the form hides the guest-only fields).
+      first: contactFirst, last: contactLast, email: contactEmail, phoneCountry, phone: phoneNumber, guest: guest && !session, dob: contactDob,
       session, createAccount, password: accountPassword, allergies, address: homeAddress,
     });
   }

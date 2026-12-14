@@ -26,78 +26,109 @@ const auth = { access_token: 'fixture-token', refresh_token: 'fixture-refresh', 
     if (url.origin === new URL(base).origin) return route.continue();
     if (url.hostname === 'aznxvdnpvbcofaqxgmtu.supabase.co') return route.fulfill({ json: { user: auth.user } });
     if (url.origin !== api) return route.abort();
-    if (url.pathname === `/artists/${artistId}`) return route.fulfill({ json: { id: artistId, name: 'Alex Ink', studios } });
+    if (url.pathname === `/artists/${artistId}`) return route.fulfill({ json: { id: artistId, name: 'Alex Ink', serviceType: 'both', studios } }); // tattoos and piercings
     if (url.pathname.endsWith('/referral-code')) return route.fulfill({ json: {} });
+    // No instant booking here: the request form, as for an older backend.
+    if (url.pathname === `/artists/${artistId}/instant-booking`) return route.fulfill({ status: 404, json: {} });
+    if (/^\/studios\/[^/]+\/form-config$/.test(url.pathname)) return route.fulfill({ status: 404, json: {} }); // studio's standard settings
+    if (url.pathname === `/artists/${artistId}/booking-form`) return route.fulfill({ status: 404, json: {} }); // the standard form
     if (url.pathname.endsWith('/work-schedule')) return route.fulfill({ status: scenario === 'profile-hours' ? 503 : 200, json: { schedule } });
+    if (url.pathname === '/auth/users/me/contact-email') return route.fulfill({ json: { contact_email: null } });
     if (url.pathname === '/auth/users/me') return route.fulfill({ json: { id: auth.user.id, name: 'Test Client', phone: '+61400000000' } });
     if (url.pathname === '/bookings' && request.method() === 'POST') { submitted = request.postDataJSON(); return route.fulfill({ status: 201, json: { id: 'fixture-booking' } }); }
     throw new Error(`Unexpected API ${request.method()} ${url.pathname}`);
    });
    await page.goto(`${base}/bookings?artist=${artistId}`);
-   await page.getByRole('button', { name: /^Piercing/ }).click();
    const next = () => page.getByRole('button', { name: 'Continue', exact: true });
-   await next().click();
-   await page.locator('textarea').first().fill('Left nostril piercing');
-   await page.getByRole('button', { name: 'Select placement…' }).click();
-   await page.getByRole('button', { name: 'Nostril', exact: true }).click();
-   await page.getByRole('button', { name: 'Done', exact: true }).click();
-   await next().click();
+   // Continue stays tappable; when something's missing a tap lists it and stays put.
+   const blocked = async () => { await next().click(); return (await page.getByRole('status').filter({ hasText: /Still needed/ }).count()) > 0; };
+   const studioRadio = studio => page.getByRole('radio', { name: new RegExp(studio.name) });
    const monday = page.getByRole('button', { name: 'Monday availability', exact: true });
    const thursday = page.getByRole('button', { name: 'Thursday availability', exact: true });
+   // The studio is the first question when the artist works at more than one.
+   const pickStudio = async studio => {
+    await page.getByRole('heading', { name: 'Where would you like to book?' }).waitFor();
+    await studioRadio(studio).check();
+    assert((await studioRadio(studio).boundingBox()).width <= 22, 'Studio radios must stay compact despite global input styles');
+    await next().click();
+   };
+   const throughDetails = async () => {
+    await page.getByRole('button', { name: /^Piercing/ }).click();
+    await next().click();
+    await page.locator('textarea').first().fill('Left nostril piercing');
+    if (await page.getByRole('button', { name: 'Select placement…' }).count()) { // kept when coming back
+     await page.getByRole('button', { name: 'Select placement…' }).click();
+     await page.getByRole('button', { name: 'Nostril', exact: true }).click();
+     await page.getByRole('button', { name: 'Done', exact: true }).click();
+    }
+    await next().click();
+    await page.getByRole('heading', { name: 'When are you available?' }).waitFor();
+   };
+   const back = async times => { for (let i = 0; i < times; i++) await page.getByRole('button', { name: 'Back', exact: true }).click(); };
+   const choosingSouth = ['multi-south', 'empty-schedule'].includes(scenario);
    if (scenario === 'single-legacy') {
-    assert(await page.getByRole('radio', { name: /North Ink/ }).isChecked());
+    // One studio: nothing to choose.
+    await page.getByRole('heading', { name: 'What appointment would you like?' }).waitFor();
+    assert.equal(await page.getByRole('heading', { name: 'Where would you like to book?' }).count(), 0);
    } else {
-    assert.equal(await monday.count(), 0, 'No unrestricted grid before a studio is chosen');
-    assert(await next().isDisabled());
-    await page.getByRole('radio', { name: /North Ink/ }).check();
+    assert(await blocked(), 'A studio must be chosen first');
+    await pickStudio(choosingSouth && scenario !== 'multi-south' ? south : north);
    }
-   assert.equal(await monday.getAttribute('aria-disabled'), 'false');
-   assert.equal(await thursday.getAttribute('aria-disabled'), 'true');
-   if (scenario.startsWith('multi-')) {
+   await throughDetails();
+   if (scenario !== 'empty-schedule') {
+    assert.equal(await monday.getAttribute('aria-disabled'), 'false');
+    assert.equal(await thursday.getAttribute('aria-disabled'), 'true');
+   }
+   if (scenario === 'multi-south') {
+    // Times picked at North are cleared when the client switches to South.
     await monday.press('Enter');
-    assert(await next().isEnabled());
-    await page.getByRole('radio', { name: /South Ink/ }).check();
-    assert(await next().isDisabled(), 'Switching studios must clear existing time selections');
-    assert.equal(await monday.getAttribute('aria-disabled'), 'true');
+    assert.equal(await monday.getAttribute('aria-pressed'), 'true');
+    await back(3);
+    await pickStudio(south);
+    await throughDetails();
+    assert.equal(await monday.getAttribute('aria-disabled'), 'true', 'Switching studios must clear existing time selections');
+    assert.equal(await monday.getAttribute('aria-pressed'), 'false');
     assert.equal(await thursday.getAttribute('aria-disabled'), 'false');
     assert.equal(await page.getByRole('button', { name: 'Friday availability', exact: true }).getAttribute('aria-disabled'), 'true');
-    if (scenario === 'multi-north') {
-     await thursday.press('Enter');
-     await page.getByRole('radio', { name: /North Ink/ }).check();
-     assert(await next().isDisabled());
-    }
-   }
-   const choosingSouth = ['multi-south', 'empty-schedule'].includes(scenario);
-   if (scenario === 'empty-schedule') {
-    await page.getByRole('radio', { name: /South Ink/ }).check();
+    await thursday.scrollIntoViewIfNeeded();
+    const b = await thursday.boundingBox();
+    const x = b.x + b.width / 2;
+    // Rows line up with the hour labels beside the grid.
+    const hourY = async label => { const r = await page.getByText(label, { exact: true }).first().boundingBox(); return r.y + r.height / 2; };
+    const [noon, one, two] = [await hourY('12pm'), await hourY('1pm'), await hourY('2pm')];
+    const row = (two - one);
+    // This studio opens at 12:15: a drag that starts at noon doesn't create a window.
+    await page.mouse.move(x, noon + row * 0.05); await page.mouse.down();
+    await page.mouse.move(x, noon + row * 0.6); await page.mouse.up();
+    assert.equal(await thursday.getAttribute('aria-pressed'), 'false', 'Starting outside studio hours must not create a window');
+    await page.mouse.move(x, one + row * 0.1); await page.mouse.down();
+    await page.mouse.move(x, two - row * 0.1); await page.mouse.up();
+    assert.equal(await thursday.getAttribute('aria-pressed'), 'true');
+   } else if (scenario === 'empty-schedule') {
     await page.getByRole('status').filter({ hasText: 'Weekly hours haven’t been set' }).waitFor();
     assert.equal(await monday.count(), 0, 'Empty studio hours must never open the whole week');
-    assert(await next().isDisabled());
-    await page.getByRole('button', { name: 'Toggle push to later' }).click();
+    assert(await blocked());
+    await page.getByRole('switch', { name: 'Earliest available date' }).or(page.getByRole('button', { name: 'Earliest available date' })).first().click();
     await page.locator('input[type=date]').fill('2099-01-01');
-   } else if (scenario === 'multi-south') {
-    const box = await thursday.boundingBox();
-    const x = box.x + box.width / 2;
-    // The first visible row starts at noon; this studio opens at 12:15.
-    await page.mouse.move(x, box.y + 3); await page.mouse.down();
-    await page.mouse.move(x, box.y + 60); await page.mouse.up();
-    assert(await next().isDisabled(), 'Starting outside studio hours must not create a window');
-    await page.mouse.move(x, box.y + 47); await page.mouse.down();
-    await page.mouse.move(x, box.y + 85); await page.mouse.up();
-    assert(await next().isEnabled());
    } else await monday.press('Enter');
-   assert((await page.getByRole('radio', { name: /North Ink/ }).boundingBox()).width <= 22, 'Studio radios must stay compact despite global input styles');
+   // Measure once the step has finished sliding in.
+   await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
    assert(await page.locator('.booking-page').evaluate(node => node.scrollWidth <= node.clientWidth), 'No horizontal page overflow');
    if (process.env.VANTA_BOOKING_ARTIFACTS && scenario === 'multi-south') {
     await page.locator('.booking-page').evaluate(node => { node.scrollTop = 0; });
     await page.screenshot({ path: `${process.env.VANTA_BOOKING_ARTIFACTS}/availability-${width}.png`, fullPage: true });
    }
    await next().click();
-   await page.getByPlaceholder('Jane Smith').fill('Test Client');
+   const first = page.getByLabel('First name', { exact: true });
+   if (!(await first.inputValue())) await first.fill('Test');
+   const last = page.getByLabel('Last name', { exact: true });
+   if (!(await last.inputValue())) await last.fill('Client');
+   // Signed in: no date of birth asked, and none required (2026-12-15 fix).
+   assert.equal(await page.getByRole('group', { name: 'Date of birth', exact: true }).count(), 0);
    await next().click();
    const chosen = choosingSouth ? south : north;
-   await page.getByText(chosen.name, { exact: true }).waitFor();
-   await page.getByRole('button', { name: 'Send Request', exact: true }).click();
+   await page.getByText(chosen.name, { exact: true }).first().waitFor();
+   await page.getByRole('button', { name: 'Send request', exact: true }).click();
    await page.getByText('Request sent', { exact: false }).first().waitFor();
    assert.equal(submitted.studio_id, chosen.id);
    assert.equal(submitted.artist_id, artistId);
