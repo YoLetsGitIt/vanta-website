@@ -50,10 +50,20 @@ const auth = { access_token: 'test-token', refresh_token: 'test-refresh', expire
           await page.getByRole('button', { name: 'Nostril', exact: true }).click();
           await page.getByRole('button', { name: 'Done', exact: true }).click();
           await page.getByRole('button', { name: 'Continue', exact: true }).click();
-          await page.getByRole('button', { name: 'Toggle push to later' }).click();
+          await page.getByRole('switch', { name: 'Earliest available date' }).click();
           await page.locator('input[type=date]').fill('2099-01-01');
           await page.getByRole('button', { name: 'Continue', exact: true }).click();
-          await page.getByPlaceholder('Jane Smith').fill('Test Client');
+          // Contact step: first and last name; a guest also gives email, mobile and date of birth.
+          await page.getByLabel('First name', { exact: true }).fill('Test');
+          await page.getByLabel('Last name', { exact: true }).fill('Client');
+          const email = page.getByLabel('Email', { exact: true });
+          if (!(await email.inputValue())) await email.fill('client@example.test');
+          const mobile = page.getByLabel('Mobile number', { exact: true });
+          if (!(await mobile.inputValue())) await mobile.fill('0400 555 666');
+          const dob = page.getByRole('group', { name: 'Date of birth', exact: true });
+          if (await dob.count()) { await dob.getByLabel('Day of birth').selectOption('8'); await dob.getByLabel('Month of birth').selectOption('7'); await dob.getByLabel('Year of birth').selectOption('1995'); }
+          const account = page.getByRole('checkbox', { name: /Create a Vanta account/ });
+          if (await account.count()) await account.uncheck();
           await page.getByRole('button', { name: 'Continue', exact: true }).click();
           await page.getByRole('button', { name: 'Send request', exact: true }).click();
           await page.getByText('Request sent', { exact: false }).first().waitFor();

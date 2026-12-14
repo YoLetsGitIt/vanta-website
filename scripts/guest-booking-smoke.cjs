@@ -40,39 +40,43 @@ async function context(browser, width) {
       await page.getByRole('heading', { name: 'What appointment would you like?' }).waitFor();
       assert.equal(await page.getByRole('button', { name: 'Continue as guest' }).count(), 0, 'No guest gate');
       if (shots) { await page.waitForTimeout(3000); await page.screenshot({ path: `${shots}/artist-start-${width}.png`, fullPage: true }); }
+      // Signing in is optional: offered on the first step, and Back to booking returns to the form.
+      await page.getByText('Have a Vanta account?').waitFor();
       await page.getByRole('button', { name: /^Piercing/ }).click();
+      await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+      await page.getByRole('heading', { name: 'Sign in' }).waitFor();
+      await page.getByRole('button', { name: 'Log in with email', exact: true }).click();
+      await page.getByRole('button', { name: 'Log in', exact: true }).last().waitFor();
+      await page.getByRole('button', { name: 'Back to booking' }).last().click(); // the link under the form (the bar has one too)
+      await page.getByText('Have a Vanta account?').waitFor();
+      assert.equal(await page.getByRole('button', { name: /^Piercing/ }).getAttribute('aria-pressed'), 'true', 'Choice kept after looking at sign-in');
       await page.getByRole('button', { name: 'Continue', exact: true }).click();
       await page.locator('textarea').first().fill('Left nostril piercing');
       await page.getByRole('button', { name: 'Select placement…' }).click();
       await page.getByRole('button', { name: 'Nostril', exact: true }).click();
       await page.getByRole('button', { name: 'Done', exact: true }).click();
       await page.getByRole('button', { name: 'Continue', exact: true }).click();
-      await page.getByRole('button', { name: 'Toggle push to later' }).click();
+      await page.getByRole('switch', { name: 'Earliest available date' }).click();
       await page.locator('input[type=date]').fill('2099-01-01');
       await page.getByRole('button', { name: 'Continue', exact: true }).click();
-      await page.getByText('Have a Vanta account?').waitFor();
-      // Signing in is optional: it opens from here, and Back to booking returns with the details kept.
-      await page.getByPlaceholder('Jane Smith').fill('Guest Client');
-      await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-      await page.getByRole('heading', { name: 'Sign in' }).waitFor();
-      await page.getByRole('button', { name: 'Log in with email', exact: true }).click();
-      await page.getByRole('button', { name: 'Log in', exact: true }).last().waitFor();
-      await page.getByRole('button', { name: 'Back to booking' }).click();
-      await page.getByText('Have a Vanta account?').waitFor();
-      assert.equal(await page.getByPlaceholder('Jane Smith').inputValue(), 'Guest Client', 'Details kept after looking at sign-in');
       // "Create a Vanta account" starts ticked with a password field; this client books as a guest.
       const accountBox = page.getByRole('checkbox', { name: /Create a Vanta account/ });
       assert(await accountBox.isChecked(), 'Create account starts ticked');
       assert.equal(await page.getByLabel('Account password').count(), 1, 'Password asked when ticked');
       await accountBox.uncheck();
       assert.equal(await page.getByLabel('Account password').count(), 0, 'No password for a guest booking');
-      await page.getByPlaceholder('Jane Smith').fill('Guest Client');
-      await page.getByPlaceholder('jane@example.com').fill('guest@example.test');
+      await page.getByLabel('First name', { exact: true }).fill('Guest');
+      await page.getByLabel('Last name', { exact: true }).fill('Client');
+      await page.getByLabel('Email', { exact: true }).fill('guest@example.test');
       const next = page.getByRole('button', { name: 'Continue', exact: true });
-      assert(await next.isDisabled(), 'Phone and date of birth are required for guests');
-      await page.getByPlaceholder('+1 555 0100').fill('+61400555666');
-      assert(await next.isDisabled(), 'Date of birth is required for guests');
+      // Continue stays tappable; a tap lists what's still needed.
+      const stillNeeded = page.getByRole('status').filter({ hasText: /Still needed/ });
+      await next.click();
+      await stillNeeded.filter({ hasText: /Mobile number/ }).filter({ hasText: /Date of birth/ }).waitFor();
+      await page.getByLabel('Mobile number', { exact: true }).fill('0400 555 666');
+      await stillNeeded.filter({ hasText: /Date of birth/ }).waitFor();
       await fillDob(page, '1995-07-08');
+      assert.equal(await stillNeeded.count(), 0, 'Nothing else needed');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       // SMS reminders are asked here, ticked by default; the answer becomes the client's setting.
       assert(await page.getByRole('checkbox', { name: /Send me SMS reminders/ }).isChecked(), 'SMS reminders start ticked');
@@ -82,7 +86,7 @@ async function context(browser, width) {
       await page.getByRole('button', { name: 'Send request', exact: true }).click();
       await page.getByText('Request sent', { exact: false }).first().waitFor();
       assert.equal(booked.auth, undefined);
-      assert.deepEqual([booked.body.requester_name, booked.body.requester_email, booked.body.requester_phone, booked.body.dob], ['Guest Client', 'guest@example.test', '+61400555666', '1995-07-08']);
+      assert.deepEqual([booked.body.requester_name, booked.body.requester_email, booked.body.requester_phone.replace(/\s/g, ''), booked.body.dob], ['Guest Client', 'guest@example.test', '+61400555666', '1995-07-08']); // the server normalises the phone
       assert.equal(booked.body.sms_reminder_opt_in, true);
       assert(!calls.some(call => call.path === '/auth/users/me' || call.path === '/users' || call.path.startsWith('/auth/v1/signup')), 'No account is created');
       assert.deepEqual(errors, []);

@@ -1614,6 +1614,7 @@ function StepSessionType({ sessionType, setSessionType, services }) {
             <button
               key={t.value}
               style={{ ...s.sessionCard, ...(selected ? s.sessionCardActive : {}) }}
+              aria-pressed={selected}
               onClick={() => setSessionType(t.value)}
             >
               <div style={{ flex: 1, textAlign: 'left' }}>

@@ -108,7 +108,7 @@ const auth = { access_token: 'fixture-token', refresh_token: 'fixture-refresh', 
     await page.getByRole('status').filter({ hasText: 'Weekly hours haven’t been set' }).waitFor();
     assert.equal(await monday.count(), 0, 'Empty studio hours must never open the whole week');
     assert(await blocked());
-    await page.getByRole('switch', { name: 'Earliest available date' }).or(page.getByRole('button', { name: 'Earliest available date' })).first().click();
+    await page.getByRole('switch', { name: 'Earliest available date' }).click();
     await page.locator('input[type=date]').fill('2099-01-01');
    } else await monday.press('Enter');
    // Measure once the step has finished sliding in.
