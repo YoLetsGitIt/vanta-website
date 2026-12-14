@@ -58,7 +58,7 @@ const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
       await more.click();
       const dialog = page.getByRole('dialog', { name: 'Every setting' });
       await dialog.waitFor();
-      for (const name of ['Buffer before and after', 'Reschedule notice', 'Who pays the Vanta booking fee', 'A consent form for each studio']) assert.match(await dialog.textContent(), new RegExp(name));
+      for (const name of ['Buffer before and after', 'Reschedule notice', 'Who pays the platform fee', 'A consent form for each studio']) assert.match(await dialog.textContent(), new RegExp(name));
       const dialogBox = await dialog.boundingBox();
       assert.ok(dialogBox.width <= width && dialogBox.x >= 0, 'the dialog fits the screen');
       await page.keyboard.press('Escape');

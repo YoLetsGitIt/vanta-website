@@ -220,7 +220,7 @@ const chapters = [
   ], details: ['Add reference photos', 'Choose the placement', 'Share the details'] },
   { short: 'Book it', title: 'That someday tattoo? Put a date on it.', description: 'Review your artist’s quote and proposed times. Choose a session that works for you and pay the required deposit to confirm your booking.', screens: [
     { image: '/home/appointment.webp', screen: 'Appointment proposal', alt: 'Vanta appointment proposal showing a quote, deposit and available time' },
-    { image: '/home/book-deposit.webp', screen: 'Deposit', alt: 'Vanta deposit screen showing the session, the deposit and booking fee, and a button to pay and confirm' },
+    { image: '/home/book-deposit.webp', screen: 'Deposit', alt: 'Vanta deposit screen showing the session, the deposit and platform fee, and a button to pay and confirm' },
   ], details: ['Review your quote', 'Choose a time', 'Confirm your booking'] },
 ];
 // The three steps are the section's big type. The current one is violet, like the hero's style word,

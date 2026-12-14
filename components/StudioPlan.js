@@ -18,7 +18,7 @@ export const questions = [
   ['Do my clients need to download an app?', 'No. They book through your studio’s booking link and fill in your consent form in their phone’s browser.'],
   ['Some of my artists already use Vanta Artist. What happens?', 'They join your studio with your studio code and keep the same app. From then on, their bookings at your studio show in Studio, and bookings made at the desk show on their phone.'],
   ['Where do deposits go?', 'Straight to your studio’s own Stripe account, which you connect in Settings → Payments. Each deposit is marked paid in Studio as it comes in.'],
-  ['Who pays the Vanta booking fee?', 'Your client, unless you choose to cover it. It’s 3% + A$0.50 on deposits paid through Vanta, the same however they pay, and it’s shown with the total before they pay. You can cover it instead in Settings → Payments.'],
+  ['Who pays the platform fee?', 'Your client, unless you choose to cover it. It’s 3% + A$0.50 on deposits paid by card or PayTo through Vanta, and it’s shown with the total before they pay. PayID and bank transfer straight to your studio have no platform fee. You can cover it instead in Settings → Payments.'],
   ['How does billing work?', 'A card starts your 14-day trial, and billing begins when the trial ends unless you cancel. Then it’s A$60 a month for up to 6 artists and A$15 a month for each artist after that, in Australian dollars plus GST.'],
   ['Can I cancel any time?', 'Yes, in Settings. You keep full access until the end of the period you’ve paid for.'],
   ['Do my artists still need Vanta Pro?', 'Not for bookings at your studio. Reminders and SMS for those come with your plan.'],

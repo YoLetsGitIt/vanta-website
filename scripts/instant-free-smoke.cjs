@@ -60,7 +60,7 @@ const info = { available: true, studio: null, studio_id: null, places: [], timez
       await next.click();
       await page.getByRole('heading', { name: 'Review and book' }).waitFor();
       await page.getByText('Free · nothing to pay').waitFor();
-      assert.equal(await page.getByText('Vanta booking fee', { exact: false }).count(), 0, 'No booking fee for a free appointment');
+      assert.equal(await page.getByText('Platform fee', { exact: false }).count(), 0, 'No booking fee for a free appointment');
       if (shots) await page.screenshot({ path: `${shots}/free-review-${width}.png`, fullPage: true });
       await page.getByRole('button', { name: 'Book', exact: true }).click();
       await page.getByRole('heading', { name: 'You’re booked in' }).waitFor();

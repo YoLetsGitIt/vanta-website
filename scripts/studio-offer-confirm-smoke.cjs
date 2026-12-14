@@ -1,6 +1,6 @@
 // A studio offered times. The client picks one, and if a deposit is due the next screen
 // asks them to pay it by card (Stripe, the only way since 2026-11-25); nothing is booked
-// until they do. Covers the Vanta booking fee and total, the card redirect, a time taken
+// until they do. Covers the platform fee and total, the card redirect, a time taken
 // meanwhile, the studio covering the fee, and scrolling on a short screen.
 // Serve out/ first. All backend and auth calls are mocked.
 // VANTA_PLAYWRIGHT_PATH=/path/to/playwright VANTA_BOOKING_TEST_URL=http://127.0.0.1:3072 node scripts/studio-offer-confirm-smoke.cjs
@@ -44,8 +44,8 @@ const times = ['2099-01-05T00:00:00Z', '2099-01-07T02:00:00Z'];
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/bookings/_/confirm?id=bk2&t=tok2`, { waitUntil: 'networkidle' });
       await page.getByRole('heading', { name: 'Choose your time' }).waitFor();
-      // The deposit, the Vanta booking fee and the total, before anything is paid.
-      await page.getByText('Vanta booking fee', { exact: true }).waitFor();
+      // The deposit, the platform fee and the total, before anything is paid.
+      await page.getByText('Platform fee', { exact: true }).waitFor();
       await page.getByText('$2.90', { exact: true }).waitFor();
       await page.getByText('$82.90 AUD').waitFor();
       // html/body don't scroll on this site, so the page must scroll itself.

@@ -52,10 +52,14 @@ async function open(browser, width, ctx) {
       // Stripe + manual: card button plus alternatives.
       {
         const { c, page, errors, calls } = await open(browser, width, context({ deposit_options: { card: true, manual, reference: 'VANTA-1D4B9F5B' } }));
-        await page.getByRole('button', { name: 'Pay deposit by card' }).waitFor();
-        await page.getByText('Or pay by PayID or bank transfer:').waitFor();
+        // Card / PayTo with the platform fee, and the studio's PayID / bank details with none.
+        const pay = page.getByRole('button', { name: /^Pay \$/ });
+        await pay.waitFor();
+        await page.getByText(/^Or pay the \$[\d.]+ deposit straight to the studio by PayID or bank transfer, with no platform fee\.$/).waitFor();
         await page.getByText('bookings@ink.example', { exact: true }).waitFor();
-        await page.getByRole('button', { name: 'Pay deposit by card' }).click();
+        await page.getByText('Platform fee', { exact: true }).waitFor();
+        if (shots) await page.screenshot({ path: `${shots}/card-and-payid-${width}.png`, fullPage: true });
+        await pay.click();
         await page.waitForURL(/stripe-checkout-stub/);
         assert.ok(calls.includes('POST /booking/tok/checkout'));
         assert.equal(errors.length, 0, errors.join('\n'));
@@ -66,7 +70,7 @@ async function open(browser, width, ctx) {
     // Older backend (no deposit_options): unchanged Stripe button.
     {
       const { c, page } = await open(browser, 390, context({}));
-      await page.getByRole('button', { name: 'Pay deposit', exact: true }).waitFor();
+      await page.getByRole('button', { name: /^Pay \$/ }).waitFor();
       console.log('PASS unchanged when deposit_options is missing');
       await c.close();
     }

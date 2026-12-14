@@ -1,5 +1,5 @@
 // Wording for the cancellation policy on the client's cancel and reschedule pages.
-// Rules: "Vanta booking fee" only, never "card fee", "surcharge" or "processing".
+// Rules: "platform fee" only, never "card fee", "surcharge" or "processing".
 
 import { dateLocale, tr } from '../../../lib/i18n.mjs';
 
@@ -31,7 +31,7 @@ export function cancelConsequence(p) {
   if (p.deposit === 'refund') {
     if (p.paid_through_vanta) {
       if (p.fee_absorbed) return { tone: 'good', text: tr('You’ll get your {amount} deposit back. Refunds usually reach your account within 5–10 business days.', { amount: money(p.refund_amount) }) };
-      return { tone: 'good', text: tr('You’ll get your {amount} deposit back. The Vanta booking fee isn’t refunded. Refunds usually reach your account within 5–10 business days.', { amount: money(p.refund_amount) }) };
+      return { tone: 'good', text: tr('You’ll get your {amount} deposit back. The platform fee isn’t refunded. Refunds usually reach your account within 5–10 business days.', { amount: money(p.refund_amount) }) };
     }
     return { tone: 'good', text: tr('You paid your {amount} deposit straight to the studio, so they’ll send it back to you.', { amount: money(p.refund_amount) }) };
   }

@@ -245,7 +245,7 @@ export const allSettings = [
   { group: 'Deposits and payment', items: [
     ['Require a deposit', 'On or off, and the amount. Clients pay before the booking is confirmed.', true, 'wallet'],
     ['How clients pay', 'Card, Apple Pay and Google Pay, paid out to your Stripe account.', false, 'card'],
-    ['Who pays the Vanta booking fee', 'Added on top of the deposit for the client, or taken out of the deposit by you.', false, 'percent'],
+    ['Who pays the platform fee', 'Added on top of the deposit for the client, or taken out of the deposit by you.', false, 'percent'],
   ] },
   { group: 'Cancellations and reschedules', items: [
     ['Deposit refund', 'Never, or back if they cancel at least 24 hours, 48 hours, 72 hours or 7 days before.', true, 'refund'],

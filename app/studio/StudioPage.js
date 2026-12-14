@@ -101,7 +101,7 @@ export default function StudioPage() {
           <p className={styles.featureText}>Everything on this page, for every artist at your studio. Try it free for 14 days.</p>
         </div>
         <StudioPlan signup={links.signup} className={styles.priceCard}>
-          <a href={links.pricing} className={styles.textLink}>Full pricing and the Vanta booking fee →</a>
+          <a href={links.pricing} className={styles.textLink}>Full pricing and the platform fee →</a>
         </StudioPlan>
         <PlanFaq className={styles.priceList}/>
       </div>

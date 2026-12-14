@@ -310,8 +310,8 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
 
         {view === 'paying' && booking && chosen && payment && (() => {
           const options = payment.deposit_options || {};
-          // Paid through Vanta or straight to the studio, never both on one page.
-          const manual = !options.card && hasManualDeposit(options) ? options.manual : null;
+          // Card / PayTo through Stripe and the studio's own PayID / bank details, whichever it takes.
+          const manual = hasManualDeposit(options) ? options.manual : null;
           const amount = Number(payment.deposit_amount);
           const charge = depositCharge(amount, options);
           const hasBank = manual && manual.bank_account_name && manual.bank_bsb && manual.bank_account_number;
@@ -335,6 +335,7 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
               )}
               {manual && (
                 <>
+                  {options.card && <p style={{ margin: '20px 0 0', fontSize: 14, lineHeight: 1.5, color: 'rgba(var(--ink-rgb), 0.7)' }}>{tr('Or pay the {deposit} deposit straight to the studio by PayID or bank transfer, with no platform fee.', { deposit: money(amount) })}</p>}
                   <ManualDepositDetails options={options} amount={amount} />
                   <div style={{ display: 'grid', gap: 10, marginTop: 20 }}>
                     {manual.payid && (

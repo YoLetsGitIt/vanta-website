@@ -2431,7 +2431,7 @@ function StepReview({ sessionType, appointment, picked, designDetails, bodyLocat
         { label: tr('Type'), value: `${instant.type.name} · ${formatLength(instant.type.duration_minutes)}` },
         { label: tr('Time'), value: formatWhen(instant.start, instant.zone) },
         { label: tr('Deposit'), value: money(instant.type.deposit) },
-        { label: tr('Vanta booking fee'), value: instant.feeAbsorbed ? tr('Covered') : money(depositCharge(instant.type.deposit).fee) },
+        { label: tr('Platform fee'), value: instant.feeAbsorbed ? tr('Covered') : money(depositCharge(instant.type.deposit).fee) },
         { label: tr('Total to pay now'), value: `${money(depositCharge(instant.type.deposit, { fee_absorbed: instant.feeAbsorbed }).total)} AUD` },
       ] : [
         // A free appointment: nothing to pay.

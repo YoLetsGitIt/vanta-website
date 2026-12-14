@@ -472,8 +472,8 @@ export default function BookingSelectionClient() {
   if (view === 'pay-deposit') {
     const options = ctx?.booking?.deposit_options;
     const card = options ? options.card !== false : true;
-    // Paid through Vanta or straight to the studio, never both on one page.
-    const manual = !card && hasManualDeposit(options);
+    // Card / PayTo through Stripe and the studio's own PayID / bank details, whichever it takes.
+    const manual = hasManualDeposit(options);
     const charge = depositCharge(ctx?.booking?.deposit_amount, options);
     return (
       <Shell studio={ctx?.studio} title={tr('Pay deposit')} screenKey="pay-deposit">
@@ -507,6 +507,7 @@ export default function BookingSelectionClient() {
             {payingDeposit ? <span className="bk-busy"><span className="bk-spinner" aria-hidden="true" />{tr('Opening secure payment…')}</span> : tr('Pay {amount}', { amount: money(charge.total) })}
           </button>
         )}
+        {manual && card && <p style={{ ...s.muted, margin: '20px 0 0' }}>{tr('Or pay the {deposit} deposit straight to the studio by PayID or bank transfer, with no platform fee.', { deposit: money(Number(ctx?.booking?.deposit_amount ?? 0)) })}</p>}
         {manual && <ManualDepositDetails options={options} amount={ctx?.booking?.deposit_amount} />}
         {manual && <DepositSentButtons options={options} />}
         {manual && payDepositError && <p role="alert" style={{ ...s.error, marginTop: 12 }}>{tr(payDepositError)}</p>}
@@ -863,8 +864,8 @@ export default function BookingSelectionClient() {
 
           {payFirst ? (() => {
             const options = ctx.booking.deposit_options;
-            // Paid through Vanta or straight to the studio, never both on one page.
-            const manual = !options.card && hasManualDeposit(options) ? options.manual : null;
+            // Card / PayTo through Stripe and the studio's own PayID / bank details, whichever it takes.
+            const manual = hasManualDeposit(options) ? options.manual : null;
             const hasBank = manual && manual.bank_account_name && manual.bank_bsb && manual.bank_account_number;
             const amount = Number(ctx.booking.deposit_amount ?? 0);
             const charge = depositCharge(amount, options);
@@ -880,6 +881,7 @@ export default function BookingSelectionClient() {
                   </button>
                 )}
                 {manual && <>
+                  {options.card && <p style={{ ...s.muted, margin: '20px 0 0' }}>{tr('Or pay the {deposit} deposit straight to the studio by PayID or bank transfer, with no platform fee.', { deposit: money(amount) })}</p>}
                   <ManualDepositDetails options={options} amount={amount} />
                   <div style={{ display: 'grid', gap: 10, marginTop: 20 }}>
                     {manual.payid && (
@@ -909,8 +911,8 @@ export default function BookingSelectionClient() {
                 })
                 : (() => {
                   const charge = depositCharge(ctx.booking.deposit_amount, ctx.booking.deposit_options);
-                  if (charge.absorbed) return tr('A {deposit} deposit is required. The Vanta booking fee is covered for you. You’ll be taken to a secure payment page to confirm your appointment.', { deposit: money(charge.deposit) });
-                  return tr('A {deposit} deposit is required, plus a {fee} Vanta booking fee: {total} in total. You’ll be taken to a secure payment page to confirm your appointment.', { deposit: money(charge.deposit), fee: money(charge.fee), total: money(charge.total) });
+                  if (charge.absorbed) return tr('A {deposit} deposit is required. The platform fee is covered for you. You’ll be taken to a secure payment page to confirm your appointment.', { deposit: money(charge.deposit) });
+                  return tr('A {deposit} deposit is required, plus a {fee} platform fee: {total} in total. You’ll be taken to a secure payment page to confirm your appointment.', { deposit: money(charge.deposit), fee: money(charge.fee), total: money(charge.total) });
                 })())
               : tr('The studio will confirm your appointment. You’ll receive an email once it’s locked in.')}
           </p>
