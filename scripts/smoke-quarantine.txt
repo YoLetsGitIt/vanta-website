@@ -1,10 +1,6 @@
 # Browser tests set aside until they're updated for today's screens. CI skips these;
 # everything else must pass. Remove a line once its test is fixed. (2026-12-15)
-instant-free-smoke.cjs              # open times not shown
-proposal-confirm-smoke.cjs          # "2 hrs 30 min" wording
-selection-pay-first-smoke.cjs       # card button wording
 site-intro-smoke.cjs                # typewriter intro
 smart-scheduling-smoke.cjs          # timezone note wording
 studio-html-navigation-smoke.cjs    # /studio headline changed
-studio-offer-confirm-smoke.cjs      # scroll container
 website-social-auth-smoke.cjs       # referral code field

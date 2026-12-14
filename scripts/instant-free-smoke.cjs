@@ -48,6 +48,8 @@ const info = { available: true, studio: null, studio_id: null, places: [], timez
       await next.click(); // design questions are all off here
       await page.getByText('It’s free, so there’s nothing to pay', { exact: false }).waitFor();
       if (shots) await page.screenshot({ path: `${shots}/free-time-${width}.png`, fullPage: true });
+      // Pick a day with open times (a dot), then the time.
+      await page.getByRole('grid').getByRole('button', { name: /, \d+ times?$/ }).first().click();
       await page.getByText('10:00 am', { exact: true }).first().click();
       await next.click();
       await page.getByLabel('First name', { exact: true }).fill('Free');

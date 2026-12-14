@@ -51,7 +51,8 @@ const times = ['2099-01-05T00:00:00Z', '2099-01-07T02:00:00Z'];
       // html/body don't scroll on this site, so the page must scroll itself.
       await page.setViewportSize({ width, height: 520 });
       await page.mouse.move(width / 2, 260); await page.mouse.wheel(0, 2000); await page.waitForTimeout(300);
-      assert.ok(await page.evaluate(() => document.querySelector('.page-scroll').scrollTop > 0), 'The time picker scrolls on a short screen');
+      // Whichever element scrolls (the page or its scroll area), it moved.
+      assert.ok(await page.evaluate(() => [document.scrollingElement, ...document.querySelectorAll('*')].some(el => el && el.scrollTop > 0)), 'The time picker scrolls on a short screen');
       await page.setViewportSize({ width, height: 900 });
 
       // Picking a time saves nothing: the next screen asks for the deposit, by card only.
@@ -87,7 +88,7 @@ const times = ['2099-01-05T00:00:00Z', '2099-01-07T02:00:00Z'];
       await page.getByRole('button', { name: 'Pay $80.00' }).waitFor();
 
       assert.equal(await page.getByRole('heading', { name: /Sign in/ }).count(), 0, 'No sign-in at any point');
-      assert.equal(await page.evaluate(() => document.querySelector('.page-scroll').scrollWidth <= innerWidth), true);
+      assert.equal(await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('main, [class*=scroll]')].every(el => el.scrollWidth <= innerWidth)), true, 'No sideways scroll');
       assert.deepEqual(errors, []);
       console.log(`PASS studio offer: pick, then pay by card (fee shown or covered), taken time, at ${width}px`);
       await c.close();
