@@ -1,4 +1,4 @@
-// Every text a form marks for translation has Korean and Chinese, with the same {slots}.
+// Every text a form marks for translation has Korean, Chinese and Japanese, with the same {slots}.
 // Add new wording to lib/translations.mjs when you add tr('…') / msg('…') in a form.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,13 +35,13 @@ export function usedKeys() {
 
 const slots = s => (s.match(/\{\w+\}/g) || []).sort().join(',');
 
-test('every marked text has Korean and Chinese', () => {
-  const missing = usedKeys().filter(k => !catalog[k]?.ko || !catalog[k]?.['zh-Hans']);
+test('every marked text has Korean, Chinese and Japanese', () => {
+  const missing = usedKeys().filter(k => !catalog[k]?.ko || !catalog[k]?.['zh-Hans'] || !catalog[k]?.ja);
   assert.deepEqual(missing, []);
 });
 
 test('translations keep the same {slots}', () => {
-  const wrong = Object.entries(catalog).flatMap(([en, t]) => ['ko', 'zh-Hans']
+  const wrong = Object.entries(catalog).flatMap(([en, t]) => ['ko', 'zh-Hans', 'ja']
     .filter(l => t[l] && slots(t[l]) !== slots(en)).map(l => `${l}: ${en}`));
   assert.deepEqual(wrong, []);
 });
@@ -51,6 +51,7 @@ test('picks the first supported language from the browser list', () => {
   assert.equal(pickLang(['zh-Hant-TW']), 'zh');
   assert.equal(pickLang(['fr-FR', 'zh-CN', 'ko']), 'zh');
   assert.equal(pickLang(['en-GB', 'ko']), 'en');
+  assert.equal(pickLang(['ja-JP', 'en']), 'ja');
   assert.equal(pickLang(['fr-FR']), 'en');
   assert.equal(pickLang([]), 'en');
 });
