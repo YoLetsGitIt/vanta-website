@@ -276,6 +276,13 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
                 </button>
               ))}
             </div>
+            {/* A studio's offer: if none of these suit, the client says when they're free instead. */}
+            {/^https?:\/\//.test(booking.other_times_url || '') && (
+              <p style={{ margin: '-16px 0 28px', fontSize: 14, color: 'rgba(var(--ink-rgb), 0.65)' }}>
+                {tr('None of these times work?')}{' '}
+                <a href={booking.other_times_url} style={{ color: 'var(--ink)', fontWeight: 600 }}>{tr('Tell us when suits you')}</a>
+              </p>
+            )}
 
             {(Number(booking.estimated_quote) > 0 || Number(booking.proposed_duration_minutes) > 0) && (
               <div style={{ display: 'grid', gap: 10, marginBottom: 24 }}>

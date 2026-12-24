@@ -24,7 +24,7 @@ const times = ['2099-01-05T00:00:00Z', '2099-01-07T02:00:00Z'];
         if (url.pathname === '/bookings/bk2/proposal') {
           return route.fulfill({ json: booked
             ? { id: 'bk2', status: 'confirmed', chosen_time: booked, session_type: 'small', deposit_required: true, deposit_amount: 80 }
-            : { id: 'bk2', status: 'pending', proposed_time_primary: times[0], proposed_time_alt1: times[1], session_type: 'small', deposit_required: true, deposit_amount: 80, deposit_payable: true } });
+            : { id: 'bk2', status: 'pending', proposed_time_primary: times[0], proposed_time_alt1: times[1], session_type: 'small', deposit_required: true, deposit_amount: 80, deposit_payable: true, other_times_url: 'https://studio.vanta.tattoo/availability?b=bk2&t=tok2' } });
         }
         if (url.pathname === '/bookings/bk2/proposal/payment') {
           // The server's amounts: 3% + 50c, or covered by the studio.
@@ -44,6 +44,8 @@ const times = ['2099-01-05T00:00:00Z', '2099-01-07T02:00:00Z'];
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/bookings/_/confirm?id=bk2&t=tok2`, { waitUntil: 'networkidle' });
       await page.getByRole('heading', { name: 'Choose your time' }).waitFor();
+      // None of the times suit: a way to say when they're free instead.
+      assert.equal(await page.getByRole('link', { name: 'Tell us when suits you' }).getAttribute('href'), 'https://studio.vanta.tattoo/availability?b=bk2&t=tok2');
       // The deposit, the platform fee and the total, before anything is paid.
       await page.getByText('Platform fee', { exact: true }).waitFor();
       await page.getByText('$2.90', { exact: true }).waitFor();
