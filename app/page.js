@@ -7,6 +7,9 @@ export const viewport = {
   viewportFit: 'cover',
 };
 
+// The address search engines should list (the site is served from www; see metadataBase).
+export const metadata = { alternates: { canonical: '/' } };
+
 export default function Page() {
   return <HomePage />;
 }

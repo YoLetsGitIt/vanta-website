@@ -5,6 +5,7 @@ export const viewport = { themeColor: '#f3f3f1' };
 export const metadata = {
   title: 'Terms of Use | Vanta',
   description: 'Read the Vanta Terms of Use.',
+  alternates: { canonical: '/terms' },
 };
 
 const sections = [

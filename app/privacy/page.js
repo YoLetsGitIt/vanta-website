@@ -5,6 +5,7 @@ export const viewport = { themeColor: '#f3f3f1' };
 export const metadata = {
   title: 'Privacy Policy | Vanta',
   description: 'Read the Vanta Privacy Policy.',
+  alternates: { canonical: '/privacy' },
 };
 
 const sections = [
