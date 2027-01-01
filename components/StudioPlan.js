@@ -2,13 +2,12 @@
 
 // Vanta Studio's one plan, shared by the studio page's pricing section and /pricing: the price, worked out for the
 // number of artists the visitor sets, and the questions studios ask about it. Without script it shows the base price
-// for up to 6 artists.
+// for up to 6 artists. Prices are where the visitor is: A$60 + A$15 plus GST in Australia, US$60 + US$15 in the US.
 import { useState } from 'react';
+import { feeText, gstNote, planAmount } from '@/lib/planPrices.mjs';
+import { usePlans } from '@/lib/usePlans';
 import s from './StudioPlan.module.css';
 
-export const base = 60; // A$ a month + GST, for up to `inBase` artists
-export const inBase = 6;
-export const extra = 15; // A$ a month + GST for each artist after that
 const most = 40;
 
 // What studios ask before they switch: moving across, their clients, their artists, the money, the bill. Each opens
@@ -24,37 +23,49 @@ export const questions = [
   ['Do my artists still need Vanta Pro?', 'Not for bookings at your studio. Reminders and SMS for those come with your plan.'],
 ];
 
+// The questions with the fee and the plan where the visitor is. Australia keeps the answers above; elsewhere deposits
+// are by card only (PayTo, PayID and bank transfer are Australian) and the plan is in the local currency, no GST.
+export function questionsFor({ studio, booking_fee: fee }) {
+  if (studio.currency === 'AUD' && studio.plus_gst) return questions;
+  return questions.map(([q, a]) => {
+    if (q === 'Who pays the platform fee?') return [q, `Your client, unless you choose to cover it. It’s ${feeText(fee)} on deposits paid by card through Vanta, and it’s shown with the total before they pay. You can cover it instead in Settings → Payments.`];
+    if (q === 'How does billing work?') return [q, `A card starts your 14-day trial, and billing begins when the trial ends unless you cancel. Then it’s ${planAmount(studio.base, studio.currency)} a month for up to ${studio.base_seats} artists and ${planAmount(studio.extra, studio.currency)} a month for each artist after that, charged in ${studio.currency}${gstNote(studio)}.`];
+    return [q, a];
+  });
+}
+
 export function PlanFaq({ className = '' }) {
+  const plans = usePlans();
   return <section className={`${s.faq} ${className}`} aria-labelledby="plan-faq">
     <div className={s.faqIntro}>
       <h3 id="plan-faq">Questions studios ask</h3>
       <p>Something else? Email <a href="mailto:support@vanta.tattoo">support@vanta.tattoo</a>.</p>
     </div>
-    <div className={s.faqList}>{questions.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
+    <div className={s.faqList}>{questionsFor(plans).map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
   </section>;
 }
 
-const money = value => `A$${Number.isInteger(value) ? value : value.toFixed(2)}`;
-
 export default function StudioPlan({ signup, className = '', children }) {
   const [artists, setArtists] = useState(4);
-  const extras = Math.max(0, artists - inBase);
-  const total = base + extras * extra;
+  const { studio } = usePlans();
+  const money = value => planAmount(value, studio.currency);
+  const extras = Math.max(0, artists - studio.base_seats);
+  const total = studio.base + extras * studio.extra;
   const each = Math.round((total / artists) * 100) / 100;
   return <div className={`${s.plan} ${className}`}>
-    <p className={s.amount}><b key={total}>{money(total)}</b><span>a month <br />+ GST</span></p>
-    <p className={s.note}>Up to 6 artists. A$15 a month + GST for each extra artist.</p>
+    <p className={s.amount}><b key={total}>{money(total)}</b><span>a month{studio.plus_gst ? <> <br />+ GST</> : null}</span></p>
+    <p className={s.note}>Up to {studio.base_seats} artists. {money(studio.extra)} a month{gstNote(studio)} for each extra artist.</p>
     <div className={s.calc}>
       <div className={s.count}>
         <span id="plan-artists">How many artists?</span>
         <div className={s.stepper} role="group" aria-labelledby="plan-artists">
           <button type="button" aria-label="One fewer artist" disabled={artists <= 1} onClick={() => setArtists(n => Math.max(1, n - 1))}>−</button>
-          <output aria-live="polite" aria-label={`${artists} ${artists === 1 ? 'artist' : 'artists'}, ${money(total)} a month plus GST`}>{artists}</output>
+          <output aria-live="polite" aria-label={`${artists} ${artists === 1 ? 'artist' : 'artists'}, ${money(total)} a month${studio.plus_gst ? ' plus GST' : ''}`}>{artists}</output>
           <button type="button" aria-label="One more artist" disabled={artists >= most} onClick={() => setArtists(n => Math.min(most, n + 1))}>+</button>
         </div>
       </div>
       <p className={s.sum}>
-        <span>{extras ? `A$60 + ${extras} extra ${extras === 1 ? 'artist' : 'artists'} × A$15` : `${artists} of 6 artists included`}</span>
+        <span>{extras ? `${money(studio.base)} + ${extras} extra ${extras === 1 ? 'artist' : 'artists'} × ${money(studio.extra)}` : `${artists} of ${studio.base_seats} artists included`}</span>
         <span>{money(each)} an artist</span>
       </p>
     </div>
