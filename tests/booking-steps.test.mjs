@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { stepNeeds, zoneName, clockTime, windowLabel } from '../lib/booking-steps.mjs';
+import { stepNeeds, zoneName, clockTime, localClock, windowLabel } from '../lib/booking-steps.mjs';
+import { setLang } from '../lib/i18n.mjs';
 
 const form = (asked = [], required = []) => ({
   asks: key => asked.includes(key) || required.includes(key),
@@ -76,5 +77,16 @@ test('times and time zones read naturally', () => {
   assert.equal(clockTime('09:00'), '9am');
   assert.equal(clockTime('12:00'), '12pm');
   assert.equal(clockTime('00:00'), '12am');
+  assert.equal(windowLabel('10:30', '15:30'), '10:30am – 3:30pm');
+});
+
+test('availability times use the visitor clock outside English', () => {
+  assert.equal(localClock('15:30'), '3:30pm');
+  setLang('ja');
+  try {
+    assert.equal(localClock('15:30'), '15:30');
+    assert.equal(windowLabel('10:00', '15:00'), '10時 – 15時');
+    assert.equal(localClock('24:00'), '24時');
+  } finally { setLang('en'); }
   assert.equal(windowLabel('10:30', '15:30'), '10:30am – 3:30pm');
 });

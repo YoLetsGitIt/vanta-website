@@ -13,7 +13,7 @@ import AppPromo from '../../components/AppPromo';
 import { canKeepPhotos, keepPhotos, keptPhotos, forgetPhotos } from '../../lib/pending-photos.mjs';
 import { COUNTRIES, DEFAULT_COUNTRY, fullPhone, joinName, splitName, splitPhone, validEmail, validPhone } from '../../lib/booking-contact.mjs';
 import { offeredTypes, sessionTypeFor, sessionChoicesFor } from '../../lib/booking-types.mjs';
-import { clockTime, stepNeeds, windowLabel, zoneName } from '../../lib/booking-steps.mjs';
+import { localClock, stepNeeds, windowLabel, zoneName } from '../../lib/booking-steps.mjs';
 
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -2144,7 +2144,7 @@ function AvailabilityGrid({ windows, setWindows, schedule }) {
   for (let i = 0; i <= totalSlots; i += 2) {
     const totalMins = startHour * 60 + i * AV_SLOT_MINS;
     const h = Math.floor(totalMins / 60);
-    hourTicks.push({ slot: i, label: h < 12 ? `${h}am` : h === 12 ? '12pm' : `${h - 12}pm` });
+    hourTicks.push({ slot: i, label: localClock(`${h}:00`) });
   }
 
   return (
@@ -2280,8 +2280,8 @@ function AvDayColumn({ label, onToggleDay, dayIndex, dayOfWeek, windows, drag, o
             fontSize: 10, fontWeight: 600, lineHeight: 1.2, fontVariantNumeric: 'tabular-nums',
           }}>
             {/* Start and end, so clients can see what they drew. */}
-            <span>{clockTime(w.startTime).replace(/[ap]m$/, '')}</span>
-            {height >= AV_SLOT_H * 2 && <span>{clockTime(w.endTime).replace(/[ap]m$/, '')}</span>}
+            <span>{localClock(w.startTime).replace(/[ap]m$/, '')}</span>
+            {height >= AV_SLOT_H * 2 && <span>{localClock(w.endTime).replace(/[ap]m$/, '')}</span>}
           </div>
         );
       })}
