@@ -9,7 +9,7 @@ import { BACKEND_URL, formatWhen, noticeText } from '../policyText';
 import TimeCalendar from '../../../../components/TimeCalendar';
 import { cachedMonth, monthOf } from '../../../../lib/open-times.mjs';
 import { formatWhen as shortWhen } from '../../../../lib/booking-instant.mjs';
-import { tr } from '../../../../lib/i18n.mjs';
+import { gap, tr } from '../../../../lib/i18n.mjs';
 import { useLang } from '../../../../lib/useLang';
 
 const s = {
@@ -167,7 +167,7 @@ export default function RescheduleClient({ params }) {
   const onceNote = (
     <p role="note" style={s.once}>
       <span aria-hidden="true">ⓘ</span>
-      <span><strong>{tr('You can move this booking once.')}</strong> {tr('After that, changes go through the studio, so choose a time you’re sure about.')}</span>
+      <span><strong>{tr('You can move this booking once.')}</strong>{gap()}{tr('After that, changes go through the studio, so choose a time you’re sure about.')}</span>
     </p>
   );
   const current = opts?.chosen_time && (
