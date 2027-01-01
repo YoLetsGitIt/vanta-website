@@ -208,13 +208,13 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
       <div style={{ fontFamily: 'var(--font-body)', color: 'var(--ink)' }}>
 
         {view === 'loading' && (
-          <p style={{ color: 'rgba(var(--ink-rgb), 0.5)' }}>{tr('Loading…')}</p>
+          <p style={{ color: 'rgba(var(--ink-rgb), 0.62)' }}>{tr('Loading…')}</p>
         )}
 
         {view === 'auth' && (
           <div>
             <h1 style={shell.heading}>{receiptOnly ? tr('View your booking') : tr('Confirm your booking')}</h1>
-            <p style={{ color: 'rgba(var(--ink-rgb), 0.6)', fontSize: 15, lineHeight: 1.6, marginBottom: 24 }}>
+            <p style={{ color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 15, lineHeight: 1.6, marginBottom: 24 }}>
               {tr('Open the link in the latest email from your artist, or we can email you a new one. No account needed.')}
             </p>
             {linkSent ? (
@@ -288,14 +288,14 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
               <div style={{ display: 'grid', gap: 10, marginBottom: 24 }}>
                 {Number(booking.estimated_quote) > 0 && (
                   <div>
-                    <p style={{ margin: '0 0 4px', color: 'rgba(var(--ink-rgb), 0.5)', fontSize: 13 }}>{tr('Estimated quote')}</p>
+                    <p style={{ margin: '0 0 4px', color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 13 }}>{tr('Estimated quote')}</p>
                     <p style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{money(Number(booking.estimated_quote))} <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--warning, #b7791f)' }}>{tr('estimate only')}</span></p>
-                    <p style={{ margin: '4px 0 0', color: 'rgba(var(--ink-rgb), 0.5)', fontSize: 12, lineHeight: 1.5 }}>{tr('This is an estimate, not a final price. The final price may change depending on the size, detail and time your tattoo takes.')}</p>
+                    <p style={{ margin: '4px 0 0', color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 12, lineHeight: 1.5 }}>{tr('This is an estimate, not a final price. The final price may change depending on the size, detail and time your tattoo takes.')}</p>
                   </div>
                 )}
                 {Number(booking.proposed_duration_minutes) > 0 && (
                   <div>
-                    <p style={{ margin: '0 0 4px', color: 'rgba(var(--ink-rgb), 0.5)', fontSize: 13 }}>{tr('Session length')}</p>
+                    <p style={{ margin: '0 0 4px', color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 13 }}>{tr('Session length')}</p>
                     <p style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>{formatLength(Number(booking.proposed_duration_minutes))}</p>
                   </div>
                 )}
@@ -304,9 +304,9 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
 
             {depositRequired && depositAmount && (
               <div style={{ marginBottom: 32 }}>
-                <p style={{ margin: '0 0 8px', color: 'rgba(var(--ink-rgb), 0.5)', fontSize: 13 }}>{tr('Deposit required')}</p>
+                <p style={{ margin: '0 0 8px', color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 13 }}>{tr('Deposit required')}</p>
                 <DepositBreakdown charge={depositCharge(depositAmount, payment?.deposit_options)} />
-                <p style={{ margin: '8px 0 0', color: 'rgba(var(--ink-rgb), 0.4)', fontSize: 12 }}>
+                <p style={{ margin: '8px 0 0', color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 12 }}>
                   {needsDeposit ? tr('Pay it on the next screen to lock in your time. The deposit comes off your total on the day.') : tr('After you confirm, you’ll go to the payment page. The deposit comes off your total on the day.')}
                 </p>
               </div>
@@ -326,11 +326,11 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
           return (
             <div>
               <h1 style={shell.heading}>{tr('Pay your deposit')}</h1>
-              <p style={{ color: 'rgba(var(--ink-rgb), 0.6)', fontSize: 15, lineHeight: 1.6, marginBottom: 24 }}>
+              <p style={{ color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 15, lineHeight: 1.6, marginBottom: 24 }}>
                 {tr('Your time is booked once the deposit is paid. The deposit comes off your total on the day.')}
               </p>
               <div style={{ background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: 14, padding: '16px 20px', marginBottom: 24 }}>
-                <p style={{ margin: 0, color: 'rgba(var(--ink-rgb), 0.5)', fontSize: 13 }}>{tr('Your time')}</p>
+                <p style={{ margin: 0, color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 13 }}>{tr('Your time')}</p>
                 <p style={{ margin: '4px 0 0', fontSize: 16, fontWeight: 600 }}>{formatTime(chosen, booking.timezone)}</p>
               </div>
               <DepositBreakdown charge={charge} style={{ marginBottom: 24 }} />
@@ -355,11 +355,11 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
                         {paying === 'bank_transfer' ? <span className="bk-busy"><span className="bk-spinner" aria-hidden="true" />{tr('Booking your time…')}</span> : tr('I’ve paid by bank transfer')}
                       </button>
                     )}
-                    <p style={{ color: 'rgba(var(--ink-rgb), 0.5)', fontSize: 13, lineHeight: 1.5, margin: 0 }}>{tr('Tap this once you’ve sent the money. Your time is booked and the studio checks the payment arrived.')}</p>
+                    <p style={{ color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 13, lineHeight: 1.5, margin: 0 }}>{tr('Tap this once you’ve sent the money. Your time is booked and the studio checks the payment arrived.')}</p>
                   </div>
                 </>
               )}
-              {!options.card && !manual && <p style={{ color: 'rgba(var(--ink-rgb), 0.6)', fontSize: 14 }}>{tr('The studio hasn’t set up a way to pay online yet. Please contact them to pay your deposit.')}</p>}
+              {!options.card && !manual && <p style={{ color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 14 }}>{tr('The studio hasn’t set up a way to pay online yet. Please contact them to pay your deposit.')}</p>}
               <button onClick={() => { setView('selecting'); setPayError(''); }} disabled={Boolean(paying)} style={{ background: 'none', border: 0, color: 'rgba(var(--ink-rgb), 0.7)', fontSize: 14, padding: '16px 0', cursor: 'pointer', textDecoration: 'underline' }}>
                 {tr('Choose a different time')}
               </button>
@@ -371,7 +371,7 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
           <div role="status" style={{ textAlign: 'center', padding: '48px 0' }}>
             <span className="bk-spinner" aria-hidden="true" style={{ display: 'inline-block', width: 28, height: 28, borderWidth: 3, color: 'var(--ink)', marginBottom: 18 }} />
             <h1 style={{ ...shell.heading, fontSize: 20 }}>{tr('Confirming your booking')}</h1>
-            <p style={{ color: 'rgba(var(--ink-rgb), 0.55)', margin: 0, fontSize: 15 }}>{tr('This only takes a moment.')}</p>
+            <p style={{ color: 'rgba(var(--ink-rgb), 0.62)', margin: 0, fontSize: 15 }}>{tr('This only takes a moment.')}</p>
           </div>
         )}
 
@@ -396,7 +396,7 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
         {view === 'error' && (
           <div>
             <h1 style={shell.heading}>{tr('Something went wrong')}</h1>
-            <p style={{ color: 'rgba(var(--ink-rgb), 0.5)', fontSize: 14, marginBottom: 32 }}>{tr(errorMsg)}</p>
+            <p style={{ color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 14, marginBottom: 32 }}>{tr(errorMsg)}</p>
             {(session || linkToken) && <button onClick={reload} style={{ minHeight: 44, padding: '10px 20px', marginRight: 16, borderRadius: 12 }}>{tr('Try again')}</button>}
             {session && !linkToken && <button onClick={async () => { await supabase.auth.signOut(); setSession(null); setView('auth'); }} style={{ minHeight: 44, padding: '10px 20px', marginRight: 16, borderRadius: 12 }}>{tr('Use a different account')}</button>}
             <a href="https://www.vanta.tattoo" style={{ color: 'var(--ink)', fontSize: 14 }}>{tr('Back to home')}</a>

@@ -55,12 +55,12 @@ export default function AppShell({ title, onBack, backLabel, count, screenKey, b
 // Type and buttons matching the booking form.
 export const shell = {
   heading: { fontFamily: 'var(--font-heading)', fontSize: 26, fontWeight: 700, color: 'var(--main)', margin: '0 0 10px', lineHeight: 1.25 },
-  sub: { fontFamily: 'var(--font-body)', fontSize: 15, color: 'rgba(var(--ink-rgb), 0.55)', margin: '0 0 24px', lineHeight: 1.6 },
-  label: { fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: 600, letterSpacing: 0.6, textTransform: 'uppercase', color: 'rgba(var(--ink-rgb), 0.45)', margin: '0 0 8px' },
+  sub: { fontFamily: 'var(--font-body)', fontSize: 15, color: 'rgba(var(--ink-rgb), 0.62)', margin: '0 0 24px', lineHeight: 1.6 },
+  label: { fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: 600, letterSpacing: 0.6, textTransform: 'uppercase', color: 'rgba(var(--ink-rgb), 0.62)', margin: '0 0 8px' },
   card: { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: 14, padding: '16px 18px' },
   primary: { width: '100%', minHeight: 52, padding: '15px 0', background: 'var(--main)', color: 'var(--background)', border: 'none', borderRadius: 50, fontSize: 16, fontWeight: 600, fontFamily: 'var(--font-body)', cursor: 'pointer' },
   secondary: { width: '100%', minHeight: 48, padding: '13px 0', background: 'rgba(var(--ink-rgb), 0.08)', color: 'var(--ink)', border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 50, fontSize: 15, fontWeight: 600, fontFamily: 'var(--font-body)', cursor: 'pointer' },
   link: { background: 'none', border: 0, padding: '12px 0', color: 'rgba(var(--ink-rgb), 0.7)', fontSize: 14, fontFamily: 'var(--font-body)', cursor: 'pointer', textDecoration: 'underline' },
   error: { color: 'var(--danger)', fontSize: 14, lineHeight: 1.5, margin: '0 0 12px' },
-  note: { fontFamily: 'var(--font-body)', fontSize: 13, lineHeight: 1.45, color: 'rgba(var(--ink-rgb), 0.55)', margin: '8px 0 0', textAlign: 'center' },
+  note: { fontFamily: 'var(--font-body)', fontSize: 13, lineHeight: 1.45, color: 'rgba(var(--ink-rgb), 0.62)', margin: '8px 0 0', textAlign: 'center' },
 };

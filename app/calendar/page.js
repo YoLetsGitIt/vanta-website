@@ -46,7 +46,7 @@ function CalendarInner() {
       <div style={{ ...shell.card, margin: '0 0 24px' }}>
         <p style={{ margin: '0 0 4px', fontWeight: 650, fontSize: 16, color: 'var(--ink)' }}>{a.title}</p>
         <p style={{ margin: 0, fontSize: 15, color: 'rgba(var(--ink-rgb), 0.7)' }}>{when}</p>
-        {a.location && <p style={{ margin: '4px 0 0', fontSize: 14, color: 'rgba(var(--ink-rgb), 0.55)' }}>{a.location}</p>}
+        {a.location && <p style={{ margin: '4px 0 0', fontSize: 14, color: 'rgba(var(--ink-rgb), 0.62)' }}>{a.location}</p>}
       </div>
       <div style={{ display: 'grid', gap: 10 }}>
         <button type="button" style={{ ...shell.primary }} onClick={download}>{tr('Apple Calendar or other calendar app')}</button>

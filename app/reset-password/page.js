@@ -111,7 +111,7 @@ const styles = {
   },
   body: {
     fontSize: '15px',
-    color: 'rgba(var(--ink-rgb), 0.5)',
+    color: 'rgba(var(--ink-rgb), 0.62)',
     margin: '0',
     lineHeight: '1.6',
   },
@@ -130,11 +130,11 @@ const styles = {
   },
   hint: {
     fontSize: '13px',
-    color: 'rgba(var(--ink-rgb), 0.35)',
+    color: 'rgba(var(--ink-rgb), 0.62)',
     margin: '0',
   },
   link: {
-    color: 'rgba(var(--ink-rgb), 0.6)',
+    color: 'rgba(var(--ink-rgb), 0.62)',
     textDecoration: 'underline',
   },
 };

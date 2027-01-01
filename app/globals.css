@@ -3176,7 +3176,7 @@ footer {
   font-family: var(--font-body); font-size: 13px; font-weight: 600; letter-spacing: 0.1px;
   color: rgba(var(--ink-rgb), 0.72);
 }
-.bk-optional { font-weight: 400; color: rgba(var(--ink-rgb), 0.45); }
+.bk-optional { font-weight: 400; color: rgba(var(--ink-rgb), 0.62); }
 .bk-input,
 .bk-phone {
   width: 100%; min-width: 0; box-sizing: border-box; min-height: 48px; margin: 0;
@@ -3319,7 +3319,7 @@ select.bk-input { height: 48px; padding-top: 0; padding-bottom: 0; }
 .bk-bar-count {
   justify-self: end; padding-right: 8px;
   font-family: var(--font-body); font-size: 13px; font-weight: 500;
-  color: rgba(var(--ink-rgb), 0.45); font-variant-numeric: tabular-nums; white-space: nowrap;
+  color: rgba(var(--ink-rgb), 0.62); font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .bk-progress { max-width: 520px; margin: 0 auto; height: 2px; background: rgba(var(--ink-rgb), 0.08); }
 .bk-progress > div { height: 100%; background: var(--main); transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }

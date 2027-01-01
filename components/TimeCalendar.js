@@ -210,14 +210,14 @@ export function Chevron({ left = false }) {
 }
 
 const st = {
-  sub: { fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.45)', margin: '6px 0 20px', lineHeight: 1.55 },
-  label: { fontFamily: 'var(--font-body)', fontSize: 11, fontWeight: 600, letterSpacing: 0.8, color: 'rgba(var(--ink-rgb), 0.4)', marginBottom: 8 },
+  sub: { fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.62)', margin: '6px 0 20px', lineHeight: 1.55 },
+  label: { fontFamily: 'var(--font-body)', fontSize: 11, fontWeight: 600, letterSpacing: 0.8, color: 'rgba(var(--ink-rgb), 0.62)', marginBottom: 8 },
   pager: { width: 32, height: 32, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 8, border: '1px solid rgba(var(--ink-rgb), 0.12)', background: 'none', color: 'var(--main)', fontSize: 18, cursor: 'pointer', lineHeight: 1 },
   pagerOff: { opacity: 0.3, cursor: 'not-allowed' },
   calHead: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 12 },
   calTitle: { fontFamily: 'var(--font-body)', fontSize: 16, fontWeight: 650, color: 'var(--main)' },
   backLink: { display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 32, padding: '0 10px 0 6px', marginLeft: -6, borderRadius: 8, border: 'none', background: 'none', boxShadow: 'none', color: 'var(--main)', fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 650, cursor: 'pointer' },
-  weekdays: { display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', textAlign: 'center', fontFamily: 'var(--font-body)', fontSize: 11, fontWeight: 600, letterSpacing: 0.6, color: 'rgba(var(--ink-rgb), 0.4)', marginBottom: 6 },
+  weekdays: { display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', textAlign: 'center', fontFamily: 'var(--font-body)', fontSize: 11, fontWeight: 600, letterSpacing: 0.6, color: 'rgba(var(--ink-rgb), 0.62)', marginBottom: 6 },
   monthGrid: { display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 4 },
   calDay: { position: 'relative', aspectRatio: '1 / 1', minHeight: 40, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, padding: 0, borderRadius: 12, border: '1px solid transparent', fontFamily: 'var(--font-body)', fontSize: 15, fontVariantNumeric: 'tabular-nums', transition: 'background-color 150ms ease, color 150ms ease' },
   calDayOpen: { background: 'rgba(var(--ink-rgb), 0.07)', border: '1px solid rgba(var(--ink-rgb), 0.1)', color: 'var(--main)', cursor: 'pointer' },

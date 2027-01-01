@@ -950,7 +950,7 @@ function EstimateTag() {
 function ReviewRow({ label, value }) {
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '12px 14px' }}>
-      <span style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.4)', width: 70, flexShrink: 0, fontWeight: 500 }}>{label}</span>
+      <span style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.62)', width: 70, flexShrink: 0, fontWeight: 500 }}>{label}</span>
       <span style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.85)', flex: 1 }}>{value}</span>
     </div>
   );
@@ -972,23 +972,23 @@ const s = {
   wordmarkFooter: { marginTop: 48, textAlign: 'center' },
   studioHeader: { marginBottom: 28 },
   studioName: { fontFamily: 'var(--font-heading)', fontSize: 22, fontWeight: 700, color: 'var(--main)', margin: '0 0 4px' },
-  studioAddress: { fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.35)', margin: 0 },
+  studioAddress: { fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.62)', margin: 0 },
   heading: { fontFamily: 'var(--font-heading)', fontSize: 24, fontWeight: 700, color: 'var(--main)', margin: '0 0 12px' },
-  muted: { fontFamily: 'var(--font-body)', fontSize: 15, color: 'rgba(var(--ink-rgb), 0.45)', margin: '0 0 20px', lineHeight: 1.65 },
+  muted: { fontFamily: 'var(--font-body)', fontSize: 15, color: 'rgba(var(--ink-rgb), 0.62)', margin: '0 0 20px', lineHeight: 1.65 },
   stepHeading: { fontFamily: 'var(--font-heading)', fontSize: 18, fontWeight: 700, color: 'var(--main)', margin: '0 0 4px' },
   backLink: {
-    background: 'none', border: 'none', color: 'rgba(var(--ink-rgb), 0.4)',
+    background: 'none', border: 'none', color: 'rgba(var(--ink-rgb), 0.62)',
     fontSize: 14, fontFamily: 'var(--font-body)', cursor: 'pointer',
     padding: '0 0 16px', display: 'block',
   },
   bookingSummary: { marginBottom: 24 },
   sessionBadge: {
     display: 'inline-block', fontFamily: 'var(--font-body)', fontSize: 11, fontWeight: 600,
-    letterSpacing: 1.2, color: 'rgba(var(--ink-rgb), 0.5)',
+    letterSpacing: 1.2, color: 'rgba(var(--ink-rgb), 0.62)',
     background: 'rgba(var(--ink-rgb), 0.07)', borderRadius: 20, padding: '3px 10px', marginBottom: 8,
   },
   designSnippet: {
-    fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(var(--ink-rgb), 0.55)',
+    fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(var(--ink-rgb), 0.62)',
     margin: 0, lineHeight: 1.5,
     overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
   },
@@ -999,23 +999,23 @@ const s = {
     width: 22, height: 22, borderRadius: '50%', flexShrink: 0,
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     fontSize: 11, fontFamily: 'var(--font-body)', fontWeight: 600,
-    background: 'rgba(var(--ink-rgb), 0.07)', color: 'rgba(var(--ink-rgb), 0.3)',
+    background: 'rgba(var(--ink-rgb), 0.07)', color: 'rgba(var(--ink-rgb), 0.62)',
   },
   stepNumActive: { background: 'var(--main)', color: 'var(--paper)' },
   stepNumDone: { background: 'rgba(var(--ink-rgb), 0.15)', color: 'rgba(var(--ink-rgb), 0.5)' },
-  stepLabel: { fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(var(--ink-rgb), 0.3)' },
+  stepLabel: { fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(var(--ink-rgb), 0.62)' },
   tabs: {
     display: 'flex', background: 'rgba(var(--ink-rgb), 0.05)',
     borderRadius: 10, padding: 3, marginBottom: 24,
   },
   tab: {
     flex: 1, padding: '9px 0', background: 'transparent', border: 'none',
-    borderRadius: 8, color: 'rgba(var(--ink-rgb), 0.4)',
+    borderRadius: 8, color: 'rgba(var(--ink-rgb), 0.62)',
     fontSize: 14, fontFamily: 'var(--font-body)', cursor: 'pointer',
   },
   tabActive: { background: 'rgba(var(--ink-rgb), 0.1)', color: 'var(--main)' },
   field: { display: 'flex', flexDirection: 'column', gap: 6 },
-  label: { fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.5)' },
+  label: { fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.62)' },
   input: {
     width: '100%', background: 'rgba(var(--ink-rgb), 0.05)',
     border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 10,
@@ -1028,7 +1028,7 @@ const s = {
   },
   consentLabel: {
     display: 'flex', alignItems: 'flex-start', gap: 10,
-    fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.45)',
+    fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.62)',
   },
   checkbox: { width: 16, minWidth: 16, height: 16, accentColor: 'var(--ink)', marginTop: 2, flexShrink: 0 },
   consentLink: { color: 'rgba(var(--ink-rgb), 0.65)', textDecoration: 'underline' },
@@ -1046,7 +1046,7 @@ const s = {
   },
   btnSecondary: {
     flex: '0 0 auto', padding: '15px 24px',
-    background: 'transparent', color: 'rgba(var(--ink-rgb), 0.45)',
+    background: 'transparent', color: 'rgba(var(--ink-rgb), 0.62)',
     border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 50,
     fontSize: 16, fontWeight: 500, fontFamily: 'var(--font-body)', cursor: 'pointer',
   },
@@ -1063,7 +1063,7 @@ const s = {
     background: 'rgba(var(--ink-rgb), 0.08)',
     display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
   },
-  avatarInitial: { fontSize: 16, fontWeight: 600, color: 'rgba(var(--ink-rgb), 0.45)', fontFamily: 'var(--font-heading)' },
+  avatarInitial: { fontSize: 16, fontWeight: 600, color: 'rgba(var(--ink-rgb), 0.62)', fontFamily: 'var(--font-heading)' },
   artistName: { flex: 1, textAlign: 'left', fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 600, color: 'var(--main)' },
   checkCircle: {
     width: 22, height: 22, borderRadius: '50%', flexShrink: 0,
@@ -1073,14 +1073,14 @@ const s = {
   checkCircleActive: { background: 'rgba(var(--paper-rgb), 0.7)', border: 'none' },
   calHeader: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, marginTop: 20 },
   calNav: {
-    background: 'none', border: 'none', color: 'rgba(var(--ink-rgb), 0.5)',
+    background: 'none', border: 'none', color: 'rgba(var(--ink-rgb), 0.62)',
     fontSize: 20, cursor: 'pointer', padding: '4px 10px',
   },
   calTitle: { fontFamily: 'var(--font-heading)', fontSize: 16, fontWeight: 700, color: 'var(--main)' },
   calGrid: { display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 },
   calDowHeader: {
     textAlign: 'center', fontFamily: 'var(--font-body)', fontSize: 11,
-    color: 'rgba(var(--ink-rgb), 0.3)', paddingBottom: 4, fontWeight: 500,
+    color: 'rgba(var(--ink-rgb), 0.62)', paddingBottom: 4, fontWeight: 500,
   },
   calDay: {
     aspectRatio: '1', display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -1094,7 +1094,7 @@ const s = {
     borderRadius: 12, border: '1px solid rgba(var(--ink-rgb), 0.14)', background: 'rgba(var(--ink-rgb), 0.06)',
   },
   loadingTitle: { fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 600, color: 'var(--main)', margin: 0, lineHeight: 1.4 },
-  loadingSub: { fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.55)', margin: '2px 0 0', lineHeight: 1.4 },
+  loadingSub: { fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.62)', margin: '2px 0 0', lineHeight: 1.4 },
   loadingTile: { borderRadius: 10, background: 'rgba(var(--ink-rgb), 0.07)' },
   calDayPast: { opacity: 0.25, cursor: 'not-allowed', pointerEvents: 'none' },
   calDayUnavailable: { opacity: 0.2, cursor: 'not-allowed', pointerEvents: 'none', background: 'rgba(var(--ink-rgb), 0.02)' },
@@ -1123,7 +1123,7 @@ const s = {
   },
   summaryLabel: {
     fontFamily: 'var(--font-body)', fontSize: 10, fontWeight: 600,
-    letterSpacing: 1.4, color: 'rgba(var(--ink-rgb), 0.3)', marginBottom: 4,
+    letterSpacing: 1.4, color: 'rgba(var(--ink-rgb), 0.62)', marginBottom: 4,
   },
   summaryValue: { fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 500, color: 'var(--main)' },
 };
