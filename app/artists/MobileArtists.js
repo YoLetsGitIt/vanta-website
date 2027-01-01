@@ -58,7 +58,7 @@ function SwipePanels({ label, options, value, onChange, children, className }) {
   return <div className={className}>
     <Segmented label={label} options={options} value={value} onChange={onChange}/>
     <div ref={track} className={m.swipeTrack}>
-      {[].concat(children).map((child, i) => <div key={i} data-panel={i} className={m.swipePanel} inert={i === index ? undefined : ''}>{child}</div>)}
+      {[].concat(children).map((child, i) => <div key={i} data-panel={i} className={m.swipePanel} inert={i === index ? undefined : true}>{child}</div>)}
     </div>
   </div>;
 }
@@ -244,7 +244,7 @@ function Rules() {
         </button>)}
       </nav>
       <div ref={track} className={m.flowTrack} onScroll={onTrackScroll}>
-        {questions.map((question, index) => index <= reachable && <div key={question.key} className={m.flowSlide} inert={slide === index ? undefined : ''}>
+        {questions.map((question, index) => index <= reachable && <div key={question.key} className={m.flowSlide} inert={slide === index ? undefined : true}>
           <p className={m.paneStep}>{index + 1} of {questions.length}</p>
           <h3 ref={el => { headings.current[index] = el; }} tabIndex={-1} className={m.paneQuestion}>{question.title}</h3>
           <div className={m.bigAnswers} role="group" aria-label={question.title} data-quiz-card={index === answered && !done ? '' : undefined}>
@@ -256,7 +256,7 @@ function Rules() {
           </div>
           {!done && index === answered && <p className={a.gateNote}>{lock}Answer {answered ? 'this' : 'both'} to see the rest of the page.</p>}
         </div>)}
-        {done && <div className={`${m.flowSlide} ${m.resultSlide}`} inert={slide === resultSlide ? undefined : ''}>
+        {done && <div className={`${m.flowSlide} ${m.resultSlide}`} inert={slide === resultSlide ? undefined : true}>
           <div className={m.resultHead}>
             <h3 ref={el => { headings.current[resultSlide] = el; }} tabIndex={-1}>Your booking page</h3>
             <LiveLabel/>
@@ -537,7 +537,7 @@ export default function MobileArtists() {
 
     {/* Under the thumb: before the questions are answered, the app and a Get button; after, a tab bar for the
         page's sections with the Get button at its end. */}
-    <aside className={m.appBar} data-show={showBar} data-tabs={locked ? undefined : ''} aria-label="Get the Vanta app" inert={showBar ? undefined : ''}>
+    <aside className={m.appBar} data-show={showBar} data-tabs={locked ? undefined : ''} aria-label="Get the Vanta app" inert={showBar ? undefined : true}>
       {locked ? <>
         <img src="/home/app-icon.webp" alt="" width="44" height="44"/>
         <p><strong>Vanta for artists</strong><span>{isAndroid ? 'Android beta · by invite' : 'Free on iPhone'}</span></p>

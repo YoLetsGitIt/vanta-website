@@ -26,6 +26,9 @@ const base = process.env.PUBLIC_TEST_URL || 'http://localhost:4174';
       }
       const downloadBounds = await page.getByRole('link', { name: 'Download Vanta on the App Store', exact: true }).first().boundingBox();
       assert(downloadBounds.y >= 0 && downloadBounds.y + downloadBounds.height < 900, 'Downloads are visible in the opening viewport');
+      // Hidden parts (the chapters not showing, the app bar before it slides in) are inert, so
+      // Tab and screen readers skip them. React 19 reads inert="" as false, so they weren't.
+      assert.ok(await page.locator('[inert]').count() >= 2, 'hidden chapters and the app bar are inert');
       // The gallery wall: six placarded pieces, filtered by style without hiding the rest.
       const wall = page.getByRole('list', { name: 'Tattoos on the wall' });
       assert.equal(await wall.getByRole('listitem').count(), 6);
