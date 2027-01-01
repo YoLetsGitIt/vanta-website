@@ -8,7 +8,7 @@ import DepositBreakdown from '../../../../components/DepositBreakdown';
 import { depositCharge, money } from '../../../../lib/booking-fee.mjs';
 import ManualDepositDetails, { hasManualDeposit } from '../../../../components/ManualDepositDetails';
 import { bookingHeaders, proposalState, proposalTimes, bookingReceipt } from '../../../../lib/booking-state.mjs';
-import { dateLocale, tr } from '../../../../lib/i18n.mjs';
+import { dateLocale, gap, tr } from '../../../../lib/i18n.mjs';
 import { useLang } from '../../../../lib/useLang';
 import AppShell, { shell } from '../../../../components/AppShell';
 import { formatLength } from '../../../../lib/booking-instant.mjs';
@@ -279,7 +279,7 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
             {/* A studio's offer: if none of these suit, the client says when they're free instead. */}
             {/^https?:\/\//.test(booking.other_times_url || '') && (
               <p style={{ margin: '-16px 0 28px', fontSize: 14, color: 'rgba(var(--ink-rgb), 0.65)' }}>
-                {tr('None of these times work?')}{' '}
+                {tr('None of these times work?')}{gap()}
                 <a href={booking.other_times_url} style={{ color: 'var(--ink)', fontWeight: 600 }}>{tr('Tell us when suits you')}</a>
               </p>
             )}

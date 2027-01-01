@@ -20,7 +20,7 @@ import { useSearchParams } from 'next/navigation';
 import { websiteAuth, createAccountAndSignIn } from '../../lib/website-auth';
 import SocialSignIn from '../../components/SocialSignIn';
 import BrandLoader, { Wordmark } from '../../components/BrandLoader';
-import { msg, regionName, tr, trc } from '../../lib/i18n.mjs';
+import { gap, msg, regionName, tr, trc } from '../../lib/i18n.mjs';
 import { trParts, useLang } from '../../lib/useLang';
 
 const REMEMBERED_CONTACT_KEY = 'vanta-booking-contact';
@@ -971,7 +971,7 @@ function BookingContent() {
                   <div aria-hidden="true" style={s.successIcon}>✓</div>
                   <h1 style={s.heading}>{tr('You’re booked in')}</h1>
                   <p style={s.muted}>
-                    {payment.chosen_time && instantInfo?.timezone ? `${tr('{when} with {artist}.', { when: formatWhen(payment.chosen_time, instantInfo.timezone), artist: artist?.name || tr('your artist') })} ` : ''}
+                    {payment.chosen_time && instantInfo?.timezone ? `${tr('{when} with {artist}.', { when: formatWhen(payment.chosen_time, instantInfo.timezone), artist: artist?.name || tr('your artist') })}${gap()}` : ''}
                     {payment.free ? tr('A confirmation is on its way to your email.') : tr('Your deposit is paid and a confirmation is on its way to your email.')}
                   </p>
                   {payment.photosFailed && (
@@ -993,7 +993,7 @@ function BookingContent() {
                   <div aria-hidden="true" style={s.successIcon}>✓</div>
                   <h1 style={s.heading}>{tr('Your bank payment is on its way')}</h1>
                   <p style={s.muted}>
-                    {payment.chosen_time && instantInfo?.timezone ? `${tr('{when} is held for you.', { when: formatWhen(payment.chosen_time, instantInfo.timezone) })} ` : `${tr('Your time is held for you.')} `}
+                    {payment.chosen_time && instantInfo?.timezone ? `${tr('{when} is held for you.', { when: formatWhen(payment.chosen_time, instantInfo.timezone) })}${gap()}` : `${tr('Your time is held for you.')}${gap()}`}
                     {tr('Bank payments can take a little while to arrive. You’ll get an email as soon as it has and you’re booked in.')}
                   </p>
                   <AppPromo />

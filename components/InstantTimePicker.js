@@ -5,7 +5,7 @@ import { formatLength, formatMoney, todayIn } from '../lib/booking-instant.mjs';
 import { depositCharge, money } from '../lib/booking-fee.mjs';
 import { loadMonth, prefetchMonth, timesPlace } from '../lib/open-times.mjs';
 import TimeCalendar from './TimeCalendar';
-import { tr } from '../lib/i18n.mjs';
+import { gap, tr } from '../lib/i18n.mjs';
 
 // Instant booking: pick an appointment type, then a day and one of the artist's open
 // times. info is GET /artists/{id}/instant-booking.
@@ -22,9 +22,9 @@ export default function InstantTimePicker({ backend, artistId, info, typeId, onT
       {hideTypes ? (() => {
         const chosen = info.types.find(t => t.id === typeId);
         const free = chosen && !(Number(chosen.deposit) > 0);
-        return <p style={st.sub}>{chosen ? `${tr('Times for your {appointment} ({length}).', { appointment: chosen.name, length: formatLength(chosen.duration_minutes) })} ` : ''}{free ? tr('It’s free, so there’s nothing to pay: you’re booked as soon as you confirm.') : info.fee_absorbed ? tr('Your time is held while you pay the deposit.') : tr('Your time is held while you pay the deposit and the platform fee.')}</p>;
+        return <p style={st.sub}>{chosen ? `${tr('Times for your {appointment} ({length}).', { appointment: chosen.name, length: formatLength(chosen.duration_minutes) })}${gap()}` : ''}{free ? tr('It’s free, so there’s nothing to pay: you’re booked as soon as you confirm.') : info.fee_absorbed ? tr('Your time is held while you pay the deposit.') : tr('Your time is held while you pay the deposit and the platform fee.')}</p>;
       })() : <>
-      <p style={st.sub}>{tr('Choose your appointment, then a time.')} {info.types.every(t => !(Number(t.deposit) > 0))
+      <p style={st.sub}>{tr('Choose your appointment, then a time.')}{gap()}{info.types.every(t => !(Number(t.deposit) > 0))
         ? tr('There’s nothing to pay: you’re booked as soon as you confirm.')
         : info.fee_absorbed ? tr('A deposit locks in your time; free appointments are booked straight away. Prices below are what you pay now.') : tr('A deposit and the platform fee lock in your time; free appointments are booked straight away. Prices below are what you pay now.')}</p>
 
