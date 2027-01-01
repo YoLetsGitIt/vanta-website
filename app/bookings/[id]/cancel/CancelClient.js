@@ -25,7 +25,8 @@ const s = {
     color: 'rgba(var(--ink-rgb), 0.75)', lineHeight: 1.5,
   },
   btnCancel: {
-    display: 'block', width: '100%', background: 'var(--danger)', color: 'var(--ink)',
+    // on-ink: white on the light theme's red (5.4:1), dark on the dark theme's lighter red (6:1).
+    display: 'block', width: '100%', background: 'var(--danger)', color: 'var(--on-ink)',
     fontWeight: 600, fontSize: 15, padding: '14px', borderRadius: 50,
     border: 'none', cursor: 'pointer', marginBottom: 12,
   },
