@@ -933,9 +933,9 @@ function BookingContent() {
           {artist && firstScreen && (
             <div style={s.artistHeader} ref={largeTitleRef}>
               {artist.profileImage ? (
-                <img src={artist.profileImage} alt={artist.name} style={s.avatar} />
+                <img src={artist.profileImage} alt="" style={s.avatar} />
               ) : (
-                <div style={s.avatarPlaceholder}>
+                <div aria-hidden="true" style={s.avatarPlaceholder}>
                   <span style={s.avatarInitial}>{(artist.name || 'A')[0].toUpperCase()}</span>
                 </div>
               )}
@@ -958,7 +958,7 @@ function BookingContent() {
               )}
               {payment.state === 'photos' && (
                 <>
-                  <div style={s.successIcon}>✓</div>
+                  <div aria-hidden="true" style={s.successIcon}>✓</div>
                   <h1 style={s.heading}>{tr('Payment received')}</h1>
                   <p style={s.muted}>{tr('Adding your reference photos to the booking…')}</p>
                   <div style={s.progressTrack} role="progressbar" aria-label={tr('Uploading photos')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((payment.photoProgress || 0) * 100)}>
@@ -968,7 +968,7 @@ function BookingContent() {
               )}
               {payment.state === 'booked' && (
                 <>
-                  <div style={s.successIcon}>✓</div>
+                  <div aria-hidden="true" style={s.successIcon}>✓</div>
                   <h1 style={s.heading}>{tr('You’re booked in')}</h1>
                   <p style={s.muted}>
                     {payment.chosen_time && instantInfo?.timezone ? `${tr('{when} with {artist}.', { when: formatWhen(payment.chosen_time, instantInfo.timezone), artist: artist?.name || tr('your artist') })} ` : ''}
@@ -982,7 +982,7 @@ function BookingContent() {
               )}
               {payment.state === 'waiting' && (
                 <>
-                  <div style={s.successIcon}>✓</div>
+                  <div aria-hidden="true" style={s.successIcon}>✓</div>
                   <h1 style={s.heading}>{tr('Payment received')}</h1>
                   <p style={s.muted}>{tr('We’re confirming your booking now. You’ll get an email as soon as it’s done.')}</p>
                   <AppPromo />
@@ -990,7 +990,7 @@ function BookingContent() {
               )}
               {payment.state === 'processing' && (
                 <>
-                  <div style={s.successIcon}>✓</div>
+                  <div aria-hidden="true" style={s.successIcon}>✓</div>
                   <h1 style={s.heading}>{tr('Your bank payment is on its way')}</h1>
                   <p style={s.muted}>
                     {payment.chosen_time && instantInfo?.timezone ? `${tr('{when} is held for you.', { when: formatWhen(payment.chosen_time, instantInfo.timezone) })} ` : `${tr('Your time is held for you.')} `}
@@ -1067,17 +1067,17 @@ function BookingContent() {
               <form onSubmit={handleAuth} style={s.form}>
                 {authMode === 'signup' && (
                   <div style={s.field}>
-                    <label style={s.label}>{tr('Name')}</label>
-                    <input style={s.input} type="text" placeholder={tr('Your name')} value={authName} onChange={e => setAuthName(e.target.value)} />
+                    <label htmlFor="bk-auth-name" style={s.label}>{tr('Name')}</label>
+                    <input id="bk-auth-name" style={s.input} type="text" autoComplete="name" placeholder={tr('Your name')} value={authName} onChange={e => setAuthName(e.target.value)} />
                   </div>
                 )}
                 <div style={s.field}>
-                  <label style={s.label}>{tr('Email')}</label>
-                  <input style={s.input} type="email" placeholder="you@example.com" value={authEmail} onChange={e => setAuthEmail(e.target.value)} required />
+                  <label htmlFor="bk-auth-email" style={s.label}>{tr('Email')}</label>
+                  <input id="bk-auth-email" style={s.input} type="email" autoComplete="email" autoCapitalize="none" placeholder="you@example.com" value={authEmail} onChange={e => setAuthEmail(e.target.value)} required />
                 </div>
                 <div style={s.field}>
-                  <label style={s.label}>{tr('Password')}</label>
-                  <input style={s.input} type="password" placeholder="••••••••" value={authPassword} onChange={e => setAuthPassword(e.target.value)} required minLength={authMode === 'signup' ? 8 : undefined} />
+                  <label htmlFor="bk-auth-password" style={s.label}>{tr('Password')}</label>
+                  <input id="bk-auth-password" style={s.input} type="password" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} placeholder="••••••••" value={authPassword} onChange={e => setAuthPassword(e.target.value)} required minLength={authMode === 'signup' ? 8 : undefined} />
                 </div>
                 {authMode === 'signup' && (
                   <label style={s.consentLabel}>
@@ -1229,7 +1229,7 @@ function BookingContent() {
           {/* ── Success ── */}
           {view === 'success' && (
             <>
-              <div style={s.successIcon}>✓</div>
+              <div aria-hidden="true" style={s.successIcon}>✓</div>
               <h1 style={s.heading}>{tr('Request sent!')}</h1>
               <p style={s.muted}>
                 {flash
@@ -1627,7 +1627,7 @@ function StepSessionType({ sessionType, setSessionType, services }) {
                 <div style={{ ...s.sessionCardDesc, ...(selected ? { color: 'rgba(var(--paper-rgb), 0.55)' } : {}) }}>{tr(t.desc)}</div>
               </div>
               <div style={{ ...s.sessionCheckCircle, ...(selected ? s.sessionCheckCircleActive : {}) }}>
-                {selected && <span style={{ fontSize: 12, color: 'var(--ink)' }}>✓</span>}
+                {selected && <span aria-hidden="true" style={{ fontSize: 12, color: 'var(--ink)' }}>✓</span>}
               </div>
             </button>
           );
@@ -1677,8 +1677,8 @@ function StepDesign({
           onChange={onAddPhoto}
         />
         {photoPreviews.length === 0 ? (
-          <button style={s.photoDropzone} onClick={() => photoInputRef.current?.click()}>
-            <span style={s.photoDropzoneIcon}>+</span>
+          <button type="button" style={s.photoDropzone} onClick={() => photoInputRef.current?.click()}>
+            <span aria-hidden="true" style={s.photoDropzoneIcon}>+</span>
             <span style={s.photoDropzoneText}>{tr('Add reference photos')}</span>
             <span style={s.photoDropzoneSub}>{tr('Up to 5 images')} · {photosRequired ? tr('Required') : tr('Optional')}</span>
           </button>
@@ -1687,11 +1687,13 @@ function StepDesign({
             {photoPreviews.map((src, i) => (
               <div key={i} style={{ position: 'relative' }}>
                 <img src={src} alt="" style={s.photoThumb} />
-                <button style={s.photoRemove} onClick={() => onRemovePhoto(i)}>✕</button>
+                <button type="button" aria-label={tr('Remove reference photo {n}', { n: i + 1 })} style={s.photoRemove} onClick={() => onRemovePhoto(i)}>
+                  <span aria-hidden="true" style={s.photoRemoveDot}>✕</span>
+                </button>
               </div>
             ))}
             {photoFiles.length < 5 && (
-              <button style={s.photoAddMore} onClick={() => photoInputRef.current?.click()}>+</button>
+              <button type="button" aria-label={tr('Add reference photos')} style={s.photoAddMore} onClick={() => photoInputRef.current?.click()}><span aria-hidden="true">+</span></button>
             )}
           </div>
         )}
@@ -1700,10 +1702,11 @@ function StepDesign({
       {/* Design description */}
       {designAsked && <div style={s.field}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <label style={{ ...s.sectionLabel, marginBottom: 0 }}>{isPiercing ? tr('PIERCING DETAILS') : tr('DESIGN DESCRIPTION')}</label>
+          <label htmlFor="bk-design" style={{ ...s.sectionLabel, marginBottom: 0 }}>{isPiercing ? tr('PIERCING DETAILS') : tr('DESIGN DESCRIPTION')}</label>
           {designOptional && <span style={s.optionalBadge}>{tr('Optional')}</span>}
         </div>
         <textarea
+          id="bk-design"
           style={{ ...s.input, ...s.textarea }}
           placeholder={isPiercing ? tr('e.g. Left nostril, one piercing, jewellery preference…') : tr('e.g. Japanese dragon on the upper arm with waves…')}
           value={designDetails}
@@ -1842,10 +1845,11 @@ function StepDesign({
       {/* Notes */}
       {notesQuestion.asked && <div style={s.field}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <label style={{ ...s.sectionLabel, marginBottom: 0 }}>{tr('ADDITIONAL NOTES')}</label>
+          <label htmlFor="bk-notes" style={{ ...s.sectionLabel, marginBottom: 0 }}>{tr('ADDITIONAL NOTES')}</label>
           {!notesQuestion.required && <span style={s.optionalBadge}>{tr('Optional')}</span>}
         </div>
         <textarea
+          id="bk-notes"
           style={{ ...s.input, ...s.textarea }}
           placeholder={tr('Allergies, size constraints, style preferences…')}
           value={notes}
@@ -1948,8 +1952,9 @@ function StepAvailability({ availabilityWindows, setAvailabilityWindows, pushToL
 
       {pushToLater && (
         <div style={s.field}>
-          <label style={s.label}>{tr('First available day')}</label>
+          <label htmlFor="bk-first-day" style={s.label}>{tr('First available day')}</label>
           <input
+            id="bk-first-day"
             style={s.input}
             type="date"
             value={earliestDate}
@@ -2678,11 +2683,17 @@ const s = {
   photoDropzoneText: { fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 500, color: 'rgba(var(--ink-rgb), 0.62)' },
   photoDropzoneSub: { fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(var(--ink-rgb), 0.62)' },
   photoThumb: { width: 88, height: 88, borderRadius: 10, objectFit: 'cover', display: 'block' },
+  // A 28px tap area around the same 22px dot, centred where the dot always sat.
   photoRemove: {
-    position: 'absolute', top: -6, right: -6,
+    position: 'absolute', top: -9, right: -9,
+    width: 28, height: 28, padding: 0,
+    background: 'transparent', border: 'none', cursor: 'pointer',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+  },
+  photoRemoveDot: {
     width: 22, height: 22, borderRadius: '50%',
-    background: 'rgba(var(--paper-rgb), 0.75)', border: 'none',
-    color: 'var(--ink)', fontSize: 10, cursor: 'pointer',
+    background: 'rgba(var(--paper-rgb), 0.75)',
+    color: 'var(--ink)', fontSize: 10,
     display: 'flex', alignItems: 'center', justifyContent: 'center',
   },
   photoAddMore: {

@@ -448,7 +448,7 @@ export default function BookingSelectionClient() {
   if (view === 'already-done') {
     return (
       <Shell studio={ctx?.studio}>
-        <div style={s.successIcon}>✓</div>
+        <div aria-hidden="true" style={s.successIcon}>✓</div>
         <h1 style={s.heading}>{tr('Already submitted')}</h1>
         <p style={s.muted}>
           {ctx?.booking?.status === 'requires_confirmation'
@@ -537,17 +537,17 @@ export default function BookingSelectionClient() {
         <form onSubmit={handleAuth} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {authMode === 'signup' && (
             <div style={s.field}>
-              <label style={s.label}>{tr('Name')}</label>
-              <input style={s.input} type="text" value={authName} onChange={e => setAuthName(e.target.value)} placeholder={tr('Your name')} />
+              <label htmlFor="sel-auth-name" style={s.label}>{tr('Name')}</label>
+              <input id="sel-auth-name" style={s.input} type="text" autoComplete="name" value={authName} onChange={e => setAuthName(e.target.value)} placeholder={tr('Your name')} />
             </div>
           )}
           <div style={s.field}>
-            <label style={s.label}>{tr('Email')}</label>
-            <input style={s.input} type="email" value={authEmail} onChange={e => setAuthEmail(e.target.value)} placeholder="you@example.com" required />
+            <label htmlFor="sel-auth-email" style={s.label}>{tr('Email')}</label>
+            <input id="sel-auth-email" style={s.input} type="email" autoComplete="email" autoCapitalize="none" value={authEmail} onChange={e => setAuthEmail(e.target.value)} placeholder="you@example.com" required />
           </div>
           <div style={s.field}>
-            <label style={s.label}>{tr('Password')}</label>
-            <input style={s.input} type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="••••••••" required minLength={authMode === 'signup' ? 8 : undefined} />
+            <label htmlFor="sel-auth-password" style={s.label}>{tr('Password')}</label>
+            <input id="sel-auth-password" style={s.input} type="password" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="••••••••" required minLength={authMode === 'signup' ? 8 : undefined} />
           </div>
           {authMode === 'signup' && (
             <label style={s.consentLabel}>
@@ -573,7 +573,7 @@ export default function BookingSelectionClient() {
   if (view === 'success') {
     return (
       <Shell studio={ctx?.studio}>
-        <div style={s.successIcon}>✓</div>
+        <div aria-hidden="true" style={s.successIcon}>✓</div>
         <h1 style={s.heading}>{tr('Appointment requested!')}</h1>
         <p style={s.muted}>{tr('{studio} will confirm your appointment within 48 hours.', { studio: ctx?.studio?.name ?? tr('The studio') })}</p>
         {selectedSlot && (
@@ -646,20 +646,22 @@ export default function BookingSelectionClient() {
               const sel = selectedArtist?.id === artist.id;
               return (
                 <button
+                  type="button"
                   key={artist.id}
+                  aria-pressed={sel}
                   style={{ ...s.artistCard, ...(sel ? s.artistCardActive : {}) }}
                   onClick={() => setSelectedArtist(artist)}
                 >
                   {artist.profile_image ? (
-                    <img src={artist.profile_image} alt={artist.name} style={s.artistAvatar} />
+                    <img src={artist.profile_image} alt="" style={s.artistAvatar} />
                   ) : (
-                    <div style={s.artistAvatarPlaceholder}>
+                    <div aria-hidden="true" style={s.artistAvatarPlaceholder}>
                       <span style={s.avatarInitial}>{(artist.name || 'A')[0].toUpperCase()}</span>
                     </div>
                   )}
                   <span style={{ ...s.artistName, ...(sel ? { color: 'var(--paper)' } : {}) }}>{artist.name}</span>
                   <div style={{ ...s.checkCircle, ...(sel ? s.checkCircleActive : {}) }}>
-                    {sel && <span style={{ fontSize: 11, color: 'var(--ink)' }}>✓</span>}
+                    {sel && <span aria-hidden="true" style={{ fontSize: 11, color: 'var(--ink)' }}>✓</span>}
                   </div>
                 </button>
               );

@@ -155,7 +155,7 @@ export default function RescheduleClient({ params }) {
   }
   if (view === 'done') {
     return page(<div style={{ textAlign: 'center', paddingTop: 24 }}>
-      <div style={{ fontSize: 48, marginBottom: 16 }}>✓</div>
+      <div aria-hidden="true" style={{ fontSize: 48, marginBottom: 16 }}>✓</div>
       <h1 style={s.heading}>{opts?.mode === 'request' ? tr('Request sent') : tr('Booking moved')}</h1>
       <p style={s.sub}>{doneText}</p>
     </div>);

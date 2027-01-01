@@ -150,7 +150,7 @@ export default function CancelClient({ params }) {
     return (
       <main className="page-scroll" style={s.wrap}>
         <div style={{ ...s.inner, ...s.success }}>
-          <div style={{ fontSize: 48, marginBottom: 16 }}>✓</div>
+          <div aria-hidden="true" style={{ fontSize: 48, marginBottom: 16 }}>✓</div>
           <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 12 }}>{tr('Booking cancelled')}</h1>
           <p style={{ color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 15, lineHeight: 1.5 }}>
             {[tr('Your booking has been cancelled.'), cancelledText(result), tr('We’ve emailed you a copy.')].filter(Boolean).join(' ')}
