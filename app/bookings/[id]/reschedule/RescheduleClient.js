@@ -9,16 +9,18 @@ import { BACKEND_URL, formatWhen, noticeText } from '../policyText';
 import TimeCalendar from '../../../../components/TimeCalendar';
 import { cachedMonth, monthOf } from '../../../../lib/open-times.mjs';
 import { formatWhen as shortWhen } from '../../../../lib/booking-instant.mjs';
-import { tr } from '../../../../lib/i18n.mjs';
+import { gap, tr } from '../../../../lib/i18n.mjs';
 import { useLang } from '../../../../lib/useLang';
 
 const s = {
-  wrap: { background: 'var(--page)', color: 'var(--ink)', fontFamily: 'var(--font-body)' },
+  // width/margin: the site's global `main` rule (marketing pages) made this scroller 92vw, so the
+  // strips down each side didn't scroll.
+  wrap: { width: 'auto', margin: 0, background: 'var(--page)', color: 'var(--ink)', fontFamily: 'var(--font-body)' },
   inner: { maxWidth: 480, margin: '0 auto', padding: '48px 16px' },
   heading: { fontFamily: 'var(--font-heading)', fontSize: 26, fontWeight: 700, color: 'var(--main)', margin: '0 0 10px', lineHeight: 1.25, maxWidth: 'none' },
-  sub: { color: 'rgba(var(--ink-rgb), 0.6)', fontSize: 15, lineHeight: 1.5, marginBottom: 24 },
+  sub: { color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 15, lineHeight: 1.5, marginBottom: 24 },
   current: { background: 'rgba(var(--ink-rgb), 0.06)', border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: 12, padding: '14px 16px', marginBottom: 24 },
-  label: { fontSize: 12, letterSpacing: 1, textTransform: 'uppercase', color: 'rgba(var(--ink-rgb), 0.45)', marginBottom: 4 },
+  label: { fontSize: 12, letterSpacing: 1, textTransform: 'uppercase', color: 'rgba(var(--ink-rgb), 0.62)', marginBottom: 4 },
   slot: { padding: '12px 14px', borderRadius: 10, background: 'rgba(var(--ink-rgb), 0.06)', border: '1px solid rgba(var(--ink-rgb), 0.08)', color: 'rgba(var(--ink-rgb), 0.85)', fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 500, cursor: 'pointer', minWidth: 84 },
   slotOn: { background: 'var(--ink)', borderColor: 'var(--ink)', color: 'var(--paper)', fontWeight: 600 },
   // The booking form's main button.
@@ -28,7 +30,7 @@ const s = {
   textarea: { width: '100%', boxSizing: 'border-box', minHeight: 110, borderRadius: 12, border: '1px solid rgba(var(--ink-rgb), 0.15)', background: 'rgba(var(--ink-rgb), 0.04)', color: 'var(--ink)', padding: 12, fontSize: 16, fontFamily: 'inherit' },
   err: { color: 'var(--danger)', fontSize: 14, marginTop: 12 },
   link: { color: 'var(--gold)', textDecoration: 'none' },
-  muted: { color: 'rgba(var(--ink-rgb), 0.5)', fontSize: 14 },
+  muted: { color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 14 },
   // Said before the client chooses, not after: a booking moves online only once.
   once: { display: 'flex', gap: 10, alignItems: 'flex-start', background: 'color-mix(in srgb, var(--warning) 10%, transparent)', borderRadius: 12, padding: '12px 14px', margin: '0 0 20px', fontSize: 14, lineHeight: 1.5, color: 'var(--ink)' },
 };
@@ -155,7 +157,7 @@ export default function RescheduleClient({ params }) {
   }
   if (view === 'done') {
     return page(<div style={{ textAlign: 'center', paddingTop: 24 }}>
-      <div style={{ fontSize: 48, marginBottom: 16 }}>✓</div>
+      <div aria-hidden="true" style={{ fontSize: 48, marginBottom: 16 }}>✓</div>
       <h1 style={s.heading}>{opts?.mode === 'request' ? tr('Request sent') : tr('Booking moved')}</h1>
       <p style={s.sub}>{doneText}</p>
     </div>);
@@ -165,7 +167,7 @@ export default function RescheduleClient({ params }) {
   const onceNote = (
     <p role="note" style={s.once}>
       <span aria-hidden="true">ⓘ</span>
-      <span><strong>{tr('You can move this booking once.')}</strong> {tr('After that, changes go through the studio, so choose a time you’re sure about.')}</span>
+      <span><strong>{tr('You can move this booking once.')}</strong>{gap()}{tr('After that, changes go through the studio, so choose a time you’re sure about.')}</span>
     </p>
   );
   const current = opts?.chosen_time && (
@@ -232,7 +234,7 @@ export default function RescheduleClient({ params }) {
           : tr('The studio will be in touch with times to choose from. Your booking stays as it is until then.'))}>
         {saving ? tr('Sending…') : tr('Ask for a new time')}
       </button>
-      {error && <p style={s.err}>{tr(error)}</p>}
+      {error && <p role="alert" style={s.err}>{tr(error)}</p>}
     </>);
   }
 
@@ -256,7 +258,7 @@ export default function RescheduleClient({ params }) {
         onClick={() => submit('client-reschedule', { start_time: picked }, tr('You’re now booked for {when}. We’ve emailed you the new time.', { when: formatWhen(picked, tz) }))}>
         {saving ? tr('Moving…') : picked ? tr('Move to {when}', { when: formatWhen(picked, tz) }) : tr('Choose a time')}
       </button>
-      {error && <p style={s.err}>{tr(error)}</p>}
+      {error && <p role="alert" style={s.err}>{tr(error)}</p>}
     </>);
   }
 
@@ -271,6 +273,6 @@ export default function RescheduleClient({ params }) {
       onClick={() => submit('client-reschedule', { start_time: picked }, tr('You’re now booked for {when}. We’ve emailed you the new time.', { when: formatWhen(picked, tz) }))}>
       {saving ? tr('Moving…') : picked ? tr('Move to {when}', { when: shortWhen(picked, tz) }) : tr('Choose a time')}
     </button>
-    {error && <p style={s.err}>{tr(error)}</p>}
+    {error && <p role="alert" style={s.err}>{tr(error)}</p>}
   </>);
 }

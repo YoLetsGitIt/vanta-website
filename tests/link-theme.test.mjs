@@ -6,7 +6,7 @@ test('pages opened from links are light', () => {
   for (const path of [
     '/bookings', '/bookings.html', '/bookings/abc/confirm', '/booking/tok123', '/consent',
     '/b/parity', '/c/parity', '/w/parity', '/a/x', '/j/abc123', '/join', '/signup',
-    '/reset-password', '/email-changed', '/auth/callback', '/artist/account',
+    '/reset-password', '/email-changed', '/auth/callback', '/artist/account', '/calendar',
   ]) assert.equal(isLinkPage('www.vanta.tattoo', path), true, path);
 });
 

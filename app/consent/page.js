@@ -14,6 +14,15 @@ import { guardianFieldsOf, answersToSend, missingGuardianAnswer, clientFields } 
 import { dateLocale, tr } from '../../lib/i18n.mjs';
 import { trParts, useLang } from '../../lib/useLang';
 import SignaturePad from '@/components/SignaturePad';
+import { problem, unreachable } from '../../lib/net-error.mjs';
+
+// Server messages arrive lower-case with no full stop ("consent link is invalid or has expired").
+// Chinese/Japanese/Korean text is left as it is.
+function asSentence(text) {
+  if (!text) return text;
+  const t = text.charAt(0).toUpperCase() + text.slice(1);
+  return /[A-Za-z0-9)]$/.test(t) ? `${t}.` : t;
+}
 
 const BACKEND = 'https://inkspire-backend-xa2a.onrender.com';
 
@@ -73,6 +82,7 @@ function ConsentForm() {
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [phone, setPhone] = useState('');
   const [loadErr, setLoadErr]     = useState('');
+  const [loadOffline, setLoadOffline] = useState(false);
   const [templateState, setTemplateState] = useState({});
   // A studio consent form can ask for the address: asked at the first form's address field, given to every form that asks.
   const [address, setAddress] = useState(EMPTY_ADDRESS);
@@ -93,7 +103,7 @@ function ConsentForm() {
     if (!token) { setLoadErr(tr('No consent token provided.')); return; }
     getPublicConsentInfo(token)
       .then(data => { setInfo({ ...data, templates: (data.templates ?? []).map(withAddressField) }); { const n = splitName(data.signer_name); setFirstName(n.first); setLastName(n.last); } setDateOfBirth(data.dob || data.saved_dob || ''); })
-      .catch(e => setLoadErr(e.message));
+      .catch(e => { setLoadOffline(unreachable(e)); setLoadErr(problem(e, tr('Invalid or expired consent link'))); });
   }, [token]);
 
   function setAnswer(templateId, fieldId, value) {
@@ -197,7 +207,7 @@ function ConsentForm() {
       await submitPublicConsent(token, submissions, signerName.trim(), dateOfBirth, phone.trim());
       setDone(true);
     } catch (e) {
-      setSubmitErr(e.message);
+      setSubmitErr(problem(e, tr('Failed to submit consent')));
     } finally {
       setSubmitting(false);
     }
@@ -206,10 +216,12 @@ function ConsentForm() {
   if (loadErr) {
     return (
       <div style={s.card}>
-        <div style={s.statusIcon}>✕</div>
-        <h2 style={s.heading}>{tr('Link unavailable')}</h2>
-        <p style={s.muted}>{tr(loadErr)}</p>
-        <p style={s.hint}>{tr('Ask your artist or studio for a new consent link.')}</p>
+        <div aria-hidden="true" style={s.statusIcon}>✕</div>
+        <h1 style={s.heading}>{loadOffline ? tr('Something went wrong') : tr('Link unavailable')}</h1>
+        <p style={s.muted}>{asSentence(tr(loadErr))}</p>
+        {loadOffline
+          ? <button type="button" style={s.btn} onClick={() => window.location.reload()}>{tr('Try again')}</button>
+          : <p style={s.hint}>{tr('Ask your artist or studio for a new consent link.')}</p>}
       </div>
     );
   }
@@ -221,8 +233,8 @@ function ConsentForm() {
   if (done) {
     return (
       <div style={s.card}>
-        <div style={{ ...s.statusIcon, color: 'var(--success)' }}>✓</div>
-        <h2 style={s.heading}>{tr('Consent recorded')}</h2>
+        <div aria-hidden="true" style={{ ...s.statusIcon, color: 'var(--success)' }}>✓</div>
+        <h1 style={s.heading}>{tr('Consent recorded')}</h1>
         <p style={s.muted}>
           {trParts('Your consent has been recorded for {studio}.', { studio: <strong style={{ color: 'var(--ink)' }}>{info.studio_name}</strong> })}
         </p>
@@ -237,9 +249,9 @@ function ConsentForm() {
 
   return (
     <div style={s.card}>
-      {info.logo_url && <img src={info.logo_url} alt={`${info.studio_name} logo`} style={{ maxHeight: 56, maxWidth: 200, objectFit: 'contain', display: 'block', marginBottom: '0.6rem' }} />}
+      {info.logo_url && <img src={info.logo_url} alt={tr('{studio} logo', { studio: info.studio_name })} style={{ maxHeight: 56, maxWidth: 200, objectFit: 'contain', display: 'block', marginBottom: '0.6rem' }} />}
       <p style={s.studioTag}>{info.studio_name}</p>
-      <h2 style={s.heading}>{tr('Consent form')}</h2>
+      <h1 style={s.heading}>{tr('Consent form')}</h1>
       <p style={s.muted}>{tr('Please read and complete the form below.')}</p>
 
       <form onSubmit={handleSubmit} style={s.form}>
@@ -306,7 +318,7 @@ function ConsentForm() {
               {t.requires_signature && (
                 <div style={{ marginTop: '1.25rem' }}>
                   <p style={{ ...s.label, marginBottom: '0.4rem' }}>
-                    {isMinor && t.requires_minor_guardian ? tr('Client signature') : tr('Signature')} <span style={{ color: 'var(--danger)' }}>*</span>
+                    {isMinor && t.requires_minor_guardian ? tr('Client signature') : tr('Signature')}{'\u00a0'}<span style={{ color: 'var(--danger)' }}>*</span>
                   </p>
                   <p style={{ ...s.hint, margin: '0 0 0.5rem' }}>{tr('By signing, I agree that my electronic signature is legally binding and I consent to sign this form electronically.')}</p>
                   <ConsentSignaturePad onCapture={blob => setSigBlob(t.id, blob)} />
@@ -316,7 +328,7 @@ function ConsentForm() {
               {isMinor && t.requires_minor_guardian && (
                 <div style={s.guardianBox}>
                   <p style={s.guardianTitle}>{tr('Parent / Guardian Consent Required')}</p>
-                  <p style={{ fontSize: '0.8rem', color: 'rgba(var(--ink-rgb), 0.55)', margin: '0 0 0.75rem', lineHeight: 1.55 }}>
+                  <p style={{ fontSize: '0.8rem', color: 'rgba(var(--ink-rgb), 0.62)', margin: '0 0 0.75rem', lineHeight: 1.55 }}>
                     {tr('The client is under 18. A parent or legal guardian must give their name and a photo of their ID, and sign below.')}
                   </p>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
@@ -324,16 +336,16 @@ function ConsentForm() {
                       <ConsentFormField key={field.id} field={field} value={ts.answers?.[field.id] ?? ''} onChange={v => setAnswer(t.id, field.id, v)} />
                     ))}
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-                      <label style={{ ...s.label, display: 'block' }}>{tr('Parent first name')} <span style={{ color: 'var(--danger)' }}>*</span>
+                      <label style={{ ...s.label, display: 'block' }}>{tr('Parent first name')}{'\u00a0'}<span style={{ color: 'var(--danger)' }}>*</span>
                         <input style={{ ...s.input, marginTop: '0.3rem' }} type="text" autoComplete="off" value={guardianFirst} onChange={e => setGuardianFirst(e.target.value)} />
                       </label>
-                      <label style={{ ...s.label, display: 'block' }}>{tr('Parent last name')} <span style={{ color: 'var(--danger)' }}>*</span>
+                      <label style={{ ...s.label, display: 'block' }}>{tr('Parent last name')}{'\u00a0'}<span style={{ color: 'var(--danger)' }}>*</span>
                         <input style={{ ...s.input, marginTop: '0.3rem' }} type="text" autoComplete="off" value={guardianLast} onChange={e => setGuardianLast(e.target.value)} />
                       </label>
                     </div>
                     <PhotoIdField label={tr('Parent photo ID')} hint={tr('A clear photo of the parent or guardian’s driver’s licence, passport or other photo ID. Only the studio can see it.')} required value={guardianId} onChange={setGuardianId} labelStyle={{ ...s.label, marginBottom: 0 }} accent="var(--highlight)" />
                     <div>
-                      <p style={{ ...s.label, marginBottom: '0.4rem' }}>{tr('Parent signature')} <span style={{ color: 'var(--danger)' }}>*</span></p>
+                      <p style={{ ...s.label, marginBottom: '0.4rem' }}>{tr('Parent signature')}{'\u00a0'}<span style={{ color: 'var(--danger)' }}>*</span></p>
                       <ConsentSignaturePad onCapture={blob => setGuardianSigBlob(t.id, blob)} />
                     </div>
                   </div>
@@ -343,7 +355,7 @@ function ConsentForm() {
           );
         })}
 
-        {submitErr && <p style={s.error}>{tr(submitErr)}</p>}
+        {submitErr && <p role="alert" style={s.error}>{asSentence(tr(submitErr))}</p>}
 
         <button type="submit" disabled={submitting} style={{ ...s.btn, opacity: submitting ? 0.6 : 1 }}>
           {submitting ? tr('Submitting…') : tr('Submit consent')}
@@ -388,7 +400,7 @@ function ConsentFormField({ field, value, onChange }) {
             }}
           />
           <span style={{ fontSize: '0.83rem', color: 'rgba(var(--ink-rgb), 0.8)', lineHeight: 1.6 }}>
-            {field.label}{field.required && <span style={{ color: 'var(--danger)', marginLeft: 2 }}>*</span>}
+            {field.label}{field.required && <span style={{ color: 'var(--danger)', marginLeft: 2 }}>{'\u2060'}*</span>}
           </span>
         </label>
       );
@@ -396,7 +408,7 @@ function ConsentFormField({ field, value, onChange }) {
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
           <span style={s.label}>
-            {field.label}{field.required && <span style={{ color: 'var(--danger)', marginLeft: 2 }}>*</span>}
+            {field.label}{field.required && <span style={{ color: 'var(--danger)', marginLeft: 2 }}>{'\u2060'}*</span>}
           </span>
           <div style={{ display: 'flex', gap: '0.5rem' }}>
             {['Yes', 'No'].map(opt => (
@@ -405,7 +417,7 @@ function ConsentFormField({ field, value, onChange }) {
                   padding: '0.4rem 1.1rem', borderRadius: 8, cursor: 'pointer',
                   border: `1px solid ${value === opt ? 'var(--highlight)' : 'rgba(var(--ink-rgb), 0.12)'}`,
                   background: value === opt ? 'rgba(245,236,217,0.1)' : 'rgba(var(--ink-rgb), 0.04)',
-                  color: value === opt ? 'var(--highlight)' : 'rgba(var(--ink-rgb), 0.45)',
+                  color: value === opt ? 'var(--highlight)' : 'rgba(var(--ink-rgb), 0.62)',
                   fontSize: '0.82rem', fontWeight: 600, fontFamily: 'inherit',
                 }}>{tr(opt)}</button>
             ))}
@@ -416,7 +428,7 @@ function ConsentFormField({ field, value, onChange }) {
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
           <span style={s.label}>
-            {field.label}{field.required && <span style={{ color: 'var(--danger)', marginLeft: 2 }}>*</span>}
+            {field.label}{field.required && <span style={{ color: 'var(--danger)', marginLeft: 2 }}>{'\u2060'}*</span>}
           </span>
           <textarea
             style={{ ...s.input, minHeight: 72, resize: 'vertical' }}
@@ -430,7 +442,7 @@ function ConsentFormField({ field, value, onChange }) {
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
           <span style={s.label}>
-            {field.label}{field.required && <span style={{ color: 'var(--danger)', marginLeft: 2 }}>*</span>}
+            {field.label}{field.required && <span style={{ color: 'var(--danger)', marginLeft: 2 }}>{'\u2060'}*</span>}
           </span>
           <input type="text" style={s.input} value={value} onChange={e => onChange(e.target.value)} placeholder={tr('Your answer…')} />
         </div>
@@ -455,11 +467,11 @@ export default function ConsentPage() {
   }, []);
 
   return (
-    <div style={s.page}>
+    <main style={s.page}>
       <Suspense fallback={<div style={s.card}><div style={s.spinner} /></div>}>
         <ConsentForm />
       </Suspense>
-    </div>
+    </main>
   );
 }
 
@@ -470,13 +482,16 @@ function ConsentSignaturePad({ onCapture }) {
       ariaLabel={tr('Draw your signature')}
       hint={tr('Draw your signature above')}
       clearText={tr('Clear')}
-      styles={{ wrap: s.sigWrap, canvas: s.sigCanvas, footer: s.sigFooter, hint: { fontSize: '0.72rem', color: 'rgba(var(--ink-rgb), 0.45)' }, clear: s.sigClear }}
+      styles={{ wrap: s.sigWrap, canvas: s.sigCanvas, footer: s.sigFooter, hint: { fontSize: '0.72rem', color: 'rgba(var(--ink-rgb), 0.62)' }, clear: s.sigClear }}
     />
   );
 }
 
 const s = {
+  // width/margin: the site's global `main` rule (marketing pages) would make it 92vw and centred.
   page: {
+    width: '100%', margin: 0,
+    overflowWrap: 'anywhere', // a very long studio name breaks instead of running off the screen
     minHeight: '100dvh',
     display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
     background: 'var(--page)',
@@ -509,21 +524,21 @@ const s = {
   heading: {
     margin: 0,
     fontSize: '1.4rem', fontWeight: 700, color: 'var(--ink)',
-    letterSpacing: '-0.01em',
+    letterSpacing: '-0.01em', maxWidth: 'none',
   },
   muted: {
     margin: 0,
-    fontSize: '0.855rem', color: 'rgba(var(--ink-rgb), 0.5)', lineHeight: 1.6,
+    fontSize: '0.855rem', color: 'rgba(var(--ink-rgb), 0.62)', lineHeight: 1.6,
   },
   hint: {
     margin: 0,
-    fontSize: '0.78rem', color: 'rgba(var(--ink-rgb), 0.3)',
+    fontSize: '0.78rem', color: 'rgba(var(--ink-rgb), 0.62)',
   },
   form: {
     display: 'flex', flexDirection: 'column', gap: '1.5rem', marginTop: '0.5rem',
   },
   label: {
-    fontSize: '0.77rem', fontWeight: 600, color: 'rgba(var(--ink-rgb), 0.45)',
+    fontSize: '0.77rem', fontWeight: 600, color: 'rgba(var(--ink-rgb), 0.62)',
     margin: 0,
   },
   input: {
@@ -578,7 +593,7 @@ const s = {
   },
   sigClear: {
     background: 'none', border: 'none', padding: '0.2rem 0.4rem',
-    fontSize: '0.72rem', color: 'rgba(var(--ink-rgb), 0.35)',
+    fontSize: '0.72rem', color: 'rgba(var(--ink-rgb), 0.62)',
     cursor: 'pointer', fontFamily: 'inherit',
   },
   guardianBox: {
@@ -602,6 +617,6 @@ const s = {
     margin: 0, fontSize: '0.8rem', color: 'var(--danger)',
   },
   expiry: {
-    margin: 0, fontSize: '0.7rem', color: 'rgba(var(--ink-rgb), 0.2)', textAlign: 'center',
+    margin: 0, fontSize: '0.7rem', color: 'rgba(var(--ink-rgb), 0.62)', textAlign: 'center',
   },
 };

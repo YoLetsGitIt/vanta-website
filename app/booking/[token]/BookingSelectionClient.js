@@ -14,6 +14,7 @@ import { trParts, useLang } from '../../../lib/useLang';
 import AppShell from '../../../components/AppShell';
 import { formatLength } from '../../../lib/booking-instant.mjs';
 import { setPageCurrency } from '../../../lib/money.mjs';
+import { problem } from '../../../lib/net-error.mjs';
 
 const BACKEND_URL = 'https://inkspire-backend-xa2a.onrender.com';
 
@@ -41,7 +42,10 @@ function todayInZone(timeZone) {
 function fmtDateTime(iso, timeZone) {
   if (!iso) return '';
   const d = new Date(iso);
-  return d.toLocaleString(dateLocale(), { dateStyle: 'long', timeStyle: 'short', ...(timeZone ? { timeZone } : {}) });
+  const when = d.toLocaleString(dateLocale(), { dateStyle: 'long', timeStyle: 'short', ...(timeZone ? { timeZone } : {}) });
+  // A client whose phone is in another time zone is told which clock the time is on.
+  const viewerZone = typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : '';
+  return timeZone && viewerZone && timeZone !== viewerZone ? tr('{when} ({zone})', { when, zone: zoneLabel(timeZone) }) : when;
 }
 
 // Lengths read like the booking form: "2 hours 30 min".
@@ -75,6 +79,19 @@ export default function BookingSelectionClient() {
 
   // Selection state
   const [step, setStep] = useState(0); // 0=artist 1=time 2=review
+  // After Continue or Back, focus moves to the new step's heading so screen readers announce it.
+  const focusedStep = useRef(step);
+  useEffect(() => {
+    if (focusedStep.current === step) return undefined;
+    focusedStep.current = step;
+    const frame = requestAnimationFrame(() => {
+      const heading = document.querySelector('.bk-screen h2');
+      if (!heading) return;
+      heading.setAttribute('tabindex', '-1');
+      heading.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [step]);
   const [selectedArtist, setSelectedArtist] = useState(null);
   const [calMonth, setCalMonth] = useState(() => {
     const d = new Date(); d.setDate(1); return d;
@@ -323,7 +340,7 @@ export default function BookingSelectionClient() {
         setSession(created);
         setView(pendingAuthViewRef.current);
       }
-    } catch (err) { setAuthError(err.message || tr('Something went wrong')); }
+    } catch (err) { setAuthError(problem(err, tr('Something went wrong'))); }
     finally { setAuthLoading(false); }
   }
 
@@ -359,7 +376,7 @@ export default function BookingSelectionClient() {
       }
       setLoadAttempt(value => value + 1);
     } catch (err) {
-      setSubmitError(err.message || tr('Something went wrong'));
+      setSubmitError(problem(err, tr('Something went wrong')));
     } finally {
       setSubmitting(false);
     }
@@ -387,7 +404,7 @@ export default function BookingSelectionClient() {
       }
       throw new Error(tr('No checkout URL received.'));
     } catch (err) {
-      setPayDepositError(err.message || tr('Something went wrong'));
+      setPayDepositError(problem(err, tr('Something went wrong')));
       setPayingDeposit(false);
     }
   }
@@ -450,7 +467,7 @@ export default function BookingSelectionClient() {
   if (view === 'already-done') {
     return (
       <Shell studio={ctx?.studio}>
-        <div style={s.successIcon}>✓</div>
+        <div aria-hidden="true" style={s.successIcon}>✓</div>
         <h1 style={s.heading}>{tr('Already submitted')}</h1>
         <p style={s.muted}>
           {ctx?.booking?.status === 'requires_confirmation'
@@ -498,7 +515,7 @@ export default function BookingSelectionClient() {
 
         <DepositBreakdown charge={charge} style={{ marginTop: 16 }} />
 
-        {payDepositError && <p style={{ ...s.error, marginTop: 20 }}>{tr(payDepositError)}</p>}
+        {payDepositError && <p role="alert" style={{ ...s.error, marginTop: 20 }}>{tr(payDepositError)}</p>}
 
         {card && (
           <button
@@ -528,10 +545,10 @@ export default function BookingSelectionClient() {
         </p>
 
         <div style={s.tabs}>
-          <button style={{ ...s.tab, ...(authMode === 'login' ? s.tabActive : {}) }} onClick={() => { setAuthMode('login'); setAuthError(''); }}>
+          <button type="button" aria-pressed={authMode === 'login'} style={{ ...s.tab, ...(authMode === 'login' ? s.tabActive : {}) }} onClick={() => { setAuthMode('login'); setAuthError(''); }}>
             {tr('Log in')}
           </button>
-          <button style={{ ...s.tab, ...(authMode === 'signup' ? s.tabActive : {}) }} onClick={() => { setAuthMode('signup'); setAuthError(''); }}>
+          <button type="button" aria-pressed={authMode === 'signup'} style={{ ...s.tab, ...(authMode === 'signup' ? s.tabActive : {}) }} onClick={() => { setAuthMode('signup'); setAuthError(''); }}>
             {tr('Create account')}
           </button>
         </div>
@@ -539,17 +556,17 @@ export default function BookingSelectionClient() {
         <form onSubmit={handleAuth} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           {authMode === 'signup' && (
             <div style={s.field}>
-              <label style={s.label}>{tr('Name')}</label>
-              <input style={s.input} type="text" value={authName} onChange={e => setAuthName(e.target.value)} placeholder={tr('Your name')} />
+              <label htmlFor="sel-auth-name" style={s.label}>{tr('Name')}</label>
+              <input id="sel-auth-name" style={s.input} type="text" autoComplete="name" value={authName} onChange={e => setAuthName(e.target.value)} placeholder={tr('Your name')} />
             </div>
           )}
           <div style={s.field}>
-            <label style={s.label}>{tr('Email')}</label>
-            <input style={s.input} type="email" value={authEmail} onChange={e => setAuthEmail(e.target.value)} placeholder="you@example.com" required />
+            <label htmlFor="sel-auth-email" style={s.label}>{tr('Email')}</label>
+            <input id="sel-auth-email" style={s.input} type="email" autoComplete="email" autoCapitalize="none" value={authEmail} onChange={e => setAuthEmail(e.target.value)} placeholder="you@example.com" required />
           </div>
           <div style={s.field}>
-            <label style={s.label}>{tr('Password')}</label>
-            <input style={s.input} type="password" value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="••••••••" required minLength={authMode === 'signup' ? 8 : undefined} />
+            <label htmlFor="sel-auth-password" style={s.label}>{tr('Password')}</label>
+            <input id="sel-auth-password" style={s.input} type="password" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} value={authPassword} onChange={e => setAuthPassword(e.target.value)} placeholder="••••••••" required minLength={authMode === 'signup' ? 8 : undefined} />
           </div>
           {authMode === 'signup' && (
             <label style={s.consentLabel}>
@@ -562,7 +579,7 @@ export default function BookingSelectionClient() {
               </span>
             </label>
           )}
-          {authError && <p style={s.error}>{tr(authError)}</p>}
+          {authError && <p role="alert" style={s.error}>{tr(authError)}</p>}
           <button style={{ ...s.btn, ...(authLoading ? s.btnDisabled : {}) }} type="submit" disabled={authLoading}>
             {authLoading ? tr('Please wait…') : authMode === 'login' ? tr('Log in') : tr('Create account')}
           </button>
@@ -575,7 +592,7 @@ export default function BookingSelectionClient() {
   if (view === 'success') {
     return (
       <Shell studio={ctx?.studio}>
-        <div style={s.successIcon}>✓</div>
+        <div aria-hidden="true" style={s.successIcon}>✓</div>
         <h1 style={s.heading}>{tr('Appointment requested!')}</h1>
         <p style={s.muted}>{tr('{studio} will confirm your appointment within 48 hours.', { studio: ctx?.studio?.name ?? tr('The studio') })}</p>
         {selectedSlot && (
@@ -619,6 +636,7 @@ export default function BookingSelectionClient() {
           {ctx.studio.address && <p style={{ ...s.muted, margin: 0 }}>{ctx.studio.address}</p>}
         </div>
       )}
+      {step > 0 && ctx?.studio && <h1 className="sr-only">{ctx.studio.name}</h1>}
       {ctx?.booking && (
         <div style={s.bookingSummary}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
@@ -648,20 +666,22 @@ export default function BookingSelectionClient() {
               const sel = selectedArtist?.id === artist.id;
               return (
                 <button
+                  type="button"
                   key={artist.id}
+                  aria-pressed={sel}
                   style={{ ...s.artistCard, ...(sel ? s.artistCardActive : {}) }}
                   onClick={() => setSelectedArtist(artist)}
                 >
                   {artist.profile_image ? (
-                    <img src={artist.profile_image} alt={artist.name} style={s.artistAvatar} />
+                    <img src={artist.profile_image} alt="" style={s.artistAvatar} />
                   ) : (
-                    <div style={s.artistAvatarPlaceholder}>
+                    <div aria-hidden="true" style={s.artistAvatarPlaceholder}>
                       <span style={s.avatarInitial}>{(artist.name || 'A')[0].toUpperCase()}</span>
                     </div>
                   )}
                   <span style={{ ...s.artistName, ...(sel ? { color: 'var(--paper)' } : {}) }}>{artist.name}</span>
                   <div style={{ ...s.checkCircle, ...(sel ? s.checkCircleActive : {}) }}>
-                    {sel && <span style={{ fontSize: 11, color: 'var(--ink)' }}>✓</span>}
+                    {sel && <span aria-hidden="true" style={{ fontSize: 11, color: 'var(--ink)' }}>✓</span>}
                   </div>
                 </button>
               );
@@ -804,7 +824,9 @@ export default function BookingSelectionClient() {
                     const sel = selectedSlot && slot.toISOString() === selectedSlot.toISOString();
                     return (
                       <button
+                        type="button"
                         key={i}
+                        aria-pressed={Boolean(sel)}
                         style={{ ...s.slotBtn, ...(sel ? s.slotBtnActive : {}) }}
                         onClick={() => setSelectedSlot(slot)}
                       >
@@ -952,7 +974,7 @@ function EstimateTag() {
 function ReviewRow({ label, value }) {
   return (
     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, padding: '12px 14px' }}>
-      <span style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.4)', width: 70, flexShrink: 0, fontWeight: 500 }}>{label}</span>
+      <span style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.62)', width: 70, flexShrink: 0, fontWeight: 500 }}>{label}</span>
       <span style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.85)', flex: 1 }}>{value}</span>
     </div>
   );
@@ -974,23 +996,23 @@ const s = {
   wordmarkFooter: { marginTop: 48, textAlign: 'center' },
   studioHeader: { marginBottom: 28 },
   studioName: { fontFamily: 'var(--font-heading)', fontSize: 22, fontWeight: 700, color: 'var(--main)', margin: '0 0 4px' },
-  studioAddress: { fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.35)', margin: 0 },
-  heading: { fontFamily: 'var(--font-heading)', fontSize: 24, fontWeight: 700, color: 'var(--main)', margin: '0 0 12px' },
-  muted: { fontFamily: 'var(--font-body)', fontSize: 15, color: 'rgba(var(--ink-rgb), 0.45)', margin: '0 0 20px', lineHeight: 1.65 },
+  studioAddress: { fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.62)', margin: 0 },
+  heading: { fontFamily: 'var(--font-heading)', fontSize: 24, fontWeight: 700, color: 'var(--main)', margin: '0 0 12px', maxWidth: 'none' },
+  muted: { fontFamily: 'var(--font-body)', fontSize: 15, color: 'rgba(var(--ink-rgb), 0.62)', margin: '0 0 20px', lineHeight: 1.65 },
   stepHeading: { fontFamily: 'var(--font-heading)', fontSize: 18, fontWeight: 700, color: 'var(--main)', margin: '0 0 4px' },
   backLink: {
-    background: 'none', border: 'none', color: 'rgba(var(--ink-rgb), 0.4)',
+    background: 'none', border: 'none', color: 'rgba(var(--ink-rgb), 0.62)',
     fontSize: 14, fontFamily: 'var(--font-body)', cursor: 'pointer',
     padding: '0 0 16px', display: 'block',
   },
   bookingSummary: { marginBottom: 24 },
   sessionBadge: {
     display: 'inline-block', fontFamily: 'var(--font-body)', fontSize: 11, fontWeight: 600,
-    letterSpacing: 1.2, color: 'rgba(var(--ink-rgb), 0.5)',
+    letterSpacing: 1.2, color: 'rgba(var(--ink-rgb), 0.62)',
     background: 'rgba(var(--ink-rgb), 0.07)', borderRadius: 20, padding: '3px 10px', marginBottom: 8,
   },
   designSnippet: {
-    fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(var(--ink-rgb), 0.55)',
+    fontFamily: 'var(--font-body)', fontSize: 14, color: 'rgba(var(--ink-rgb), 0.62)',
     margin: 0, lineHeight: 1.5,
     overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
   },
@@ -1001,23 +1023,23 @@ const s = {
     width: 22, height: 22, borderRadius: '50%', flexShrink: 0,
     display: 'flex', alignItems: 'center', justifyContent: 'center',
     fontSize: 11, fontFamily: 'var(--font-body)', fontWeight: 600,
-    background: 'rgba(var(--ink-rgb), 0.07)', color: 'rgba(var(--ink-rgb), 0.3)',
+    background: 'rgba(var(--ink-rgb), 0.07)', color: 'rgba(var(--ink-rgb), 0.62)',
   },
   stepNumActive: { background: 'var(--main)', color: 'var(--paper)' },
   stepNumDone: { background: 'rgba(var(--ink-rgb), 0.15)', color: 'rgba(var(--ink-rgb), 0.5)' },
-  stepLabel: { fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(var(--ink-rgb), 0.3)' },
+  stepLabel: { fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(var(--ink-rgb), 0.62)' },
   tabs: {
     display: 'flex', background: 'rgba(var(--ink-rgb), 0.05)',
     borderRadius: 10, padding: 3, marginBottom: 24,
   },
   tab: {
     flex: 1, padding: '9px 0', background: 'transparent', border: 'none',
-    borderRadius: 8, color: 'rgba(var(--ink-rgb), 0.4)',
+    borderRadius: 8, color: 'rgba(var(--ink-rgb), 0.62)',
     fontSize: 14, fontFamily: 'var(--font-body)', cursor: 'pointer',
   },
   tabActive: { background: 'rgba(var(--ink-rgb), 0.1)', color: 'var(--main)' },
   field: { display: 'flex', flexDirection: 'column', gap: 6 },
-  label: { fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.5)' },
+  label: { fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.62)' },
   input: {
     width: '100%', background: 'rgba(var(--ink-rgb), 0.05)',
     border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 10,
@@ -1030,7 +1052,7 @@ const s = {
   },
   consentLabel: {
     display: 'flex', alignItems: 'flex-start', gap: 10,
-    fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.45)',
+    fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.62)',
   },
   checkbox: { width: 16, minWidth: 16, height: 16, accentColor: 'var(--ink)', marginTop: 2, flexShrink: 0 },
   consentLink: { color: 'rgba(var(--ink-rgb), 0.65)', textDecoration: 'underline' },
@@ -1048,7 +1070,7 @@ const s = {
   },
   btnSecondary: {
     flex: '0 0 auto', padding: '15px 24px',
-    background: 'transparent', color: 'rgba(var(--ink-rgb), 0.45)',
+    background: 'transparent', color: 'rgba(var(--ink-rgb), 0.62)',
     border: '1px solid rgba(var(--ink-rgb), 0.12)', borderRadius: 50,
     fontSize: 16, fontWeight: 500, fontFamily: 'var(--font-body)', cursor: 'pointer',
   },
@@ -1065,7 +1087,7 @@ const s = {
     background: 'rgba(var(--ink-rgb), 0.08)',
     display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
   },
-  avatarInitial: { fontSize: 16, fontWeight: 600, color: 'rgba(var(--ink-rgb), 0.45)', fontFamily: 'var(--font-heading)' },
+  avatarInitial: { fontSize: 16, fontWeight: 600, color: 'rgba(var(--ink-rgb), 0.62)', fontFamily: 'var(--font-heading)' },
   artistName: { flex: 1, textAlign: 'left', fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 600, color: 'var(--main)' },
   checkCircle: {
     width: 22, height: 22, borderRadius: '50%', flexShrink: 0,
@@ -1075,14 +1097,14 @@ const s = {
   checkCircleActive: { background: 'rgba(var(--paper-rgb), 0.7)', border: 'none' },
   calHeader: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, marginTop: 20 },
   calNav: {
-    background: 'none', border: 'none', color: 'rgba(var(--ink-rgb), 0.5)',
+    background: 'none', border: 'none', color: 'rgba(var(--ink-rgb), 0.62)',
     fontSize: 20, cursor: 'pointer', padding: '4px 10px',
   },
   calTitle: { fontFamily: 'var(--font-heading)', fontSize: 16, fontWeight: 700, color: 'var(--main)' },
   calGrid: { display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 },
   calDowHeader: {
     textAlign: 'center', fontFamily: 'var(--font-body)', fontSize: 11,
-    color: 'rgba(var(--ink-rgb), 0.3)', paddingBottom: 4, fontWeight: 500,
+    color: 'rgba(var(--ink-rgb), 0.62)', paddingBottom: 4, fontWeight: 500,
   },
   calDay: {
     aspectRatio: '1', display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -1096,7 +1118,7 @@ const s = {
     borderRadius: 12, border: '1px solid rgba(var(--ink-rgb), 0.14)', background: 'rgba(var(--ink-rgb), 0.06)',
   },
   loadingTitle: { fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 600, color: 'var(--main)', margin: 0, lineHeight: 1.4 },
-  loadingSub: { fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.55)', margin: '2px 0 0', lineHeight: 1.4 },
+  loadingSub: { fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.62)', margin: '2px 0 0', lineHeight: 1.4 },
   loadingTile: { borderRadius: 10, background: 'rgba(var(--ink-rgb), 0.07)' },
   calDayPast: { opacity: 0.25, cursor: 'not-allowed', pointerEvents: 'none' },
   calDayUnavailable: { opacity: 0.2, cursor: 'not-allowed', pointerEvents: 'none', background: 'rgba(var(--ink-rgb), 0.02)' },
@@ -1125,7 +1147,7 @@ const s = {
   },
   summaryLabel: {
     fontFamily: 'var(--font-body)', fontSize: 10, fontWeight: 600,
-    letterSpacing: 1.4, color: 'rgba(var(--ink-rgb), 0.3)', marginBottom: 4,
+    letterSpacing: 1.4, color: 'rgba(var(--ink-rgb), 0.62)', marginBottom: 4,
   },
   summaryValue: { fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 500, color: 'var(--main)' },
 };

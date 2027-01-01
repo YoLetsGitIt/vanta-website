@@ -5,6 +5,7 @@ import styles from './ContactEmailPrompt.module.css';
 import { validEmail, EMAIL_ERROR } from '../lib/email.mjs';
 import { tr } from '../lib/i18n.mjs';
 import { trParts, useLang } from '../lib/useLang';
+import { problem } from '../lib/net-error.mjs';
 
 export function isApplePrivateEmail(email = '') {
   return /@(privaterelay\.appleid\.com|private\.icloud\.com)$/i.test(email.trim());
@@ -73,7 +74,7 @@ export default function ContactEmailPrompt({ session, backend, onComplete }) {
     try {
       if (status.pending_email) finish(await request('/verify', { code }));
       else setStatus(await request('', { email: email.trim() }));
-    } catch (error) { setError(error.message); }
+    } catch (error) { setError(problem(error, tr('Something went wrong. Please try again.'))); }
     finally { setBusy(false); }
   }
 

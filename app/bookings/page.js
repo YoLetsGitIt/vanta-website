@@ -6,21 +6,22 @@ import { flashBookingState, flashNotice, flashPrefill, flashPriceLabel, isFlashR
 import { bookingStudios, scheduleForStudio, windowsFitSchedule, windowsInDayOrder } from '../../lib/booking-studios.mjs';
 import { formQuestion, parsePreviewForm } from '../../lib/booking-form.mjs';
 import { depositCharge, money, payWays, BOOKING_FEE_NOTE, BOOKING_FEE_COVERED_NOTE } from '../../lib/booking-fee.mjs';
-import { formatLength, formatMoney, formatWhen, paymentReturn, returnURL, todayIn } from '../../lib/booking-instant.mjs';
+import { formatLength, formatMoney, formatWhen, formatWhenNoted, paymentReturn, returnURL, todayIn } from '../../lib/booking-instant.mjs';
 import InstantTimePicker from '../../components/InstantTimePicker';
 import { clearOpenTimes, monthOf as openTimesMonth, prefetchMonth, timesPlace } from '../../lib/open-times.mjs';
 import AppPromo from '../../components/AppPromo';
 import { canKeepPhotos, keepPhotos, keptPhotos, forgetPhotos } from '../../lib/pending-photos.mjs';
 import { COUNTRIES, DEFAULT_COUNTRY, countriesByName, detectCountry, fullPhone, joinName, splitName, splitPhone, validEmail, validPhone } from '../../lib/booking-contact.mjs';
 import { offeredTypes, sessionTypeFor, sessionChoicesFor } from '../../lib/booking-types.mjs';
-import { clockTime, stepNeeds, windowLabel, zoneName } from '../../lib/booking-steps.mjs';
+import { localClock, stepNeeds, windowLabel, zoneName } from '../../lib/booking-steps.mjs';
 
 import { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { websiteAuth, createAccountAndSignIn } from '../../lib/website-auth';
 import SocialSignIn from '../../components/SocialSignIn';
 import BrandLoader, { Wordmark } from '../../components/BrandLoader';
-import { msg, regionName, tr, trc } from '../../lib/i18n.mjs';
+import { gap, msg, regionName, tr, trc } from '../../lib/i18n.mjs';
+import { problem, unreachable } from '../../lib/net-error.mjs';
 import { trParts, useLang } from '../../lib/useLang';
 import { currentCurrency, setPageCurrency } from '../../lib/money.mjs';
 
@@ -321,7 +322,8 @@ function BookingContent() {
     async function init() {
       const resolvedArtistId = await resolveBookingArtist(artistReference, BACKEND_URL, fetch, controller.signal);
       const [artistData, refData, scheduleData, { data: { session } }, flashPost, instant, formData] = await Promise.all([
-        fetch(`${BACKEND_URL}/artists/${resolvedArtistId}`, { signal: controller.signal }).then(r => r.ok ? r.json() : null).catch(() => null),
+        // Unreachable or failing server: "try again", not "Artist not found".
+        fetch(`${BACKEND_URL}/artists/${resolvedArtistId}`, { signal: controller.signal }).then(r => (r.ok ? r.json() : r.status >= 500 ? { offline: true } : null)).catch(err => (unreachable(err) ? { offline: true } : null)),
         fetch(`${BACKEND_URL}/artists/${resolvedArtistId}/referral-code`, { signal: controller.signal }).then(r => r.ok ? r.json() : {}).catch(() => ({})),
         fetch(`${BACKEND_URL}/artists/${resolvedArtistId}/work-schedule`, { signal: controller.signal }).then(r => r.ok ? r.json() : { schedule: [] }).catch(() => ({ schedule: [] })),
         supabase.auth.getSession(),
@@ -332,6 +334,7 @@ function BookingContent() {
         fetch(`${BACKEND_URL}/artists/${resolvedArtistId}/booking-form`, { signal: controller.signal, cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
       ]);
       if (!active) return;
+      if (artistData?.offline) { setView('offline'); return; }
       if (!artistData || artistData.error) { setView('error'); return; }
       if (flashReference) {
         const state = flashBookingState(flashPost, resolvedArtistId);
@@ -378,7 +381,7 @@ function BookingContent() {
     init().catch(err => {
       if (!active) return;
       if (err?.redirectTo) { window.location.replace(err.redirectTo); return; }
-      setView('error');
+      setView(unreachable(err) ? 'offline' : 'error');
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
@@ -496,7 +499,7 @@ function BookingContent() {
         setView('form');
       }
     } catch (err) {
-      setAuthError(err.message || tr('Something went wrong. Please try again.'));
+      setAuthError(problem(err, tr('Something went wrong. Please try again.')));
     } finally {
       setAuthLoading(false);
     }
@@ -643,6 +646,33 @@ function BookingContent() {
   }, [step, view]);
 
   useEffect(() => { lastStepRef.current = step; setTriedNext(false); }, [step]);
+
+  // Once the request is sent, focus moves to "Request sent!" so screen readers announce it.
+  useEffect(() => {
+    if (view !== 'success') return undefined;
+    const frame = requestAnimationFrame(() => {
+      const heading = pageRef.current?.querySelector('.bk-screen h1');
+      if (!heading) return;
+      heading.setAttribute('tabindex', '-1');
+      heading.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [view]);
+
+  // After Continue or Back, focus moves to the new step's heading so screen readers announce the
+  // step (it otherwise stays on the button bar). Nothing changes for taps.
+  const focusedStep = useRef(step);
+  useEffect(() => {
+    if (focusedStep.current === step) return undefined;
+    focusedStep.current = step;
+    const frame = requestAnimationFrame(() => {
+      const heading = pageRef.current?.querySelector('.bk-screen h2');
+      if (!heading) return;
+      heading.setAttribute('tabindex', '-1');
+      heading.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [step]);
 
   useEffect(() => {
     const el = pageRef.current;
@@ -809,7 +839,7 @@ function BookingContent() {
       }
       setView('success');
     } catch (err) {
-      setSubmitError(err.message || tr('Something went wrong. Please try again.'));
+      setSubmitError(problem(err, tr('Something went wrong. Please try again.')));
     } finally {
       setSubmitting(false);
       setSubmitPhase('');
@@ -889,6 +919,19 @@ function BookingContent() {
     );
   }
 
+  if (view === 'offline') {
+    return (
+      <div className="booking-page" style={{ display: 'flex', justifyContent: 'center', padding: '40px 20px' }}>
+        <div style={s.card} role="alert">
+          <p style={{ margin: '0 0 20px' }}><Wordmark size={24} /></p>
+          <h1 style={s.heading}>{tr('Something went wrong')}</h1>
+          <p style={s.muted}>{tr('Please check your connection and try again.')}</p>
+          <button type="button" style={s.submitBtn} onClick={() => window.location.reload()}>{tr('Try again')}</button>
+        </div>
+      </div>
+    );
+  }
+
   if (view === 'error') {
     return (
       <div className="booking-page" style={{ display: 'flex', justifyContent: 'center', padding: '40px 20px' }}>
@@ -940,9 +983,9 @@ function BookingContent() {
           {artist && firstScreen && (
             <div style={s.artistHeader} ref={largeTitleRef}>
               {artist.profileImage ? (
-                <img src={artist.profileImage} alt={artist.name} style={s.avatar} />
+                <img src={artist.profileImage} alt="" style={s.avatar} />
               ) : (
-                <div style={s.avatarPlaceholder}>
+                <div aria-hidden="true" style={s.avatarPlaceholder}>
                   <span style={s.avatarInitial}>{(artist.name || 'A')[0].toUpperCase()}</span>
                 </div>
               )}
@@ -965,7 +1008,7 @@ function BookingContent() {
               )}
               {payment.state === 'photos' && (
                 <>
-                  <div style={s.successIcon}>✓</div>
+                  <div aria-hidden="true" style={s.successIcon}>✓</div>
                   <h1 style={s.heading}>{tr('Payment received')}</h1>
                   <p style={s.muted}>{tr('Adding your reference photos to the booking…')}</p>
                   <div style={s.progressTrack} role="progressbar" aria-label={tr('Uploading photos')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((payment.photoProgress || 0) * 100)}>
@@ -975,10 +1018,10 @@ function BookingContent() {
               )}
               {payment.state === 'booked' && (
                 <>
-                  <div style={s.successIcon}>✓</div>
+                  <div aria-hidden="true" style={s.successIcon}>✓</div>
                   <h1 style={s.heading}>{tr('You’re booked in')}</h1>
                   <p style={s.muted}>
-                    {payment.chosen_time && instantInfo?.timezone ? `${tr('{when} with {artist}.', { when: formatWhen(payment.chosen_time, instantInfo.timezone), artist: artist?.name || tr('your artist') })} ` : ''}
+                    {payment.chosen_time && instantInfo?.timezone ? `${tr('{when} with {artist}.', { when: formatWhen(payment.chosen_time, instantInfo.timezone), artist: artist?.name || tr('your artist') })}${gap()}` : ''}
                     {payment.free ? tr('A confirmation is on its way to your email.') : tr('Your deposit is paid and a confirmation is on its way to your email.')}
                   </p>
                   {payment.photosFailed && (
@@ -989,7 +1032,7 @@ function BookingContent() {
               )}
               {payment.state === 'waiting' && (
                 <>
-                  <div style={s.successIcon}>✓</div>
+                  <div aria-hidden="true" style={s.successIcon}>✓</div>
                   <h1 style={s.heading}>{tr('Payment received')}</h1>
                   <p style={s.muted}>{tr('We’re confirming your booking now. You’ll get an email as soon as it’s done.')}</p>
                   <AppPromo />
@@ -997,10 +1040,10 @@ function BookingContent() {
               )}
               {payment.state === 'processing' && (
                 <>
-                  <div style={s.successIcon}>✓</div>
+                  <div aria-hidden="true" style={s.successIcon}>✓</div>
                   <h1 style={s.heading}>{tr('Your bank payment is on its way')}</h1>
                   <p style={s.muted}>
-                    {payment.chosen_time && instantInfo?.timezone ? `${tr('{when} is held for you.', { when: formatWhen(payment.chosen_time, instantInfo.timezone) })} ` : `${tr('Your time is held for you.')} `}
+                    {payment.chosen_time && instantInfo?.timezone ? `${tr('{when} is held for you.', { when: formatWhen(payment.chosen_time, instantInfo.timezone) })}${gap()}` : `${tr('Your time is held for you.')}${gap()}`}
                     {tr('Bank payments can take a little while to arrive. You’ll get an email as soon as it has and you’re booked in.')}
                   </p>
                   <AppPromo />
@@ -1063,10 +1106,10 @@ function BookingContent() {
 
 
               <div style={s.tabs}>
-                <button style={{ ...s.tab, ...(authMode === 'signup' ? s.tabActive : {}) }} onClick={() => { setAuthMode('signup'); setAuthError(''); }}>
+                <button type="button" aria-pressed={authMode === 'signup'} style={{ ...s.tab, ...(authMode === 'signup' ? s.tabActive : {}) }} onClick={() => { setAuthMode('signup'); setAuthError(''); }}>
                   {tr('Create account')}
                 </button>
-                <button style={{ ...s.tab, ...(authMode === 'login' ? s.tabActive : {}) }} onClick={() => { setAuthMode('login'); setAuthError(''); }}>
+                <button type="button" aria-pressed={authMode === 'login'} style={{ ...s.tab, ...(authMode === 'login' ? s.tabActive : {}) }} onClick={() => { setAuthMode('login'); setAuthError(''); }}>
                   {tr('Log in')}
                 </button>
               </div>
@@ -1074,17 +1117,17 @@ function BookingContent() {
               <form onSubmit={handleAuth} style={s.form}>
                 {authMode === 'signup' && (
                   <div style={s.field}>
-                    <label style={s.label}>{tr('Name')}</label>
-                    <input style={s.input} type="text" placeholder={tr('Your name')} value={authName} onChange={e => setAuthName(e.target.value)} />
+                    <label htmlFor="bk-auth-name" style={s.label}>{tr('Name')}</label>
+                    <input id="bk-auth-name" style={s.input} type="text" autoComplete="name" placeholder={tr('Your name')} value={authName} onChange={e => setAuthName(e.target.value)} />
                   </div>
                 )}
                 <div style={s.field}>
-                  <label style={s.label}>{tr('Email')}</label>
-                  <input style={s.input} type="email" placeholder="you@example.com" value={authEmail} onChange={e => setAuthEmail(e.target.value)} required />
+                  <label htmlFor="bk-auth-email" style={s.label}>{tr('Email')}</label>
+                  <input id="bk-auth-email" style={s.input} type="email" autoComplete="email" autoCapitalize="none" placeholder="you@example.com" value={authEmail} onChange={e => setAuthEmail(e.target.value)} required />
                 </div>
                 <div style={s.field}>
-                  <label style={s.label}>{tr('Password')}</label>
-                  <input style={s.input} type="password" placeholder="••••••••" value={authPassword} onChange={e => setAuthPassword(e.target.value)} required minLength={authMode === 'signup' ? 8 : undefined} />
+                  <label htmlFor="bk-auth-password" style={s.label}>{tr('Password')}</label>
+                  <input id="bk-auth-password" style={s.input} type="password" autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'} placeholder="••••••••" value={authPassword} onChange={e => setAuthPassword(e.target.value)} required minLength={authMode === 'signup' ? 8 : undefined} />
                 </div>
                 {authMode === 'signup' && (
                   <label style={s.consentLabel}>
@@ -1097,7 +1140,7 @@ function BookingContent() {
                     </span>
                   </label>
                 )}
-                {authError && <p style={s.error}>{tr(authError)}</p>}
+                {authError && <p role="alert" style={s.error}>{tr(authError)}</p>}
                 <button style={{ ...s.submitBtn, ...(authLoading ? s.submitBtnDisabled : {}) }} type="submit" disabled={authLoading}>
                   {authLoading ? tr('Please wait…') : authMode === 'signup' ? tr('Create account') : tr('Log in')}
                 </button>
@@ -1125,6 +1168,8 @@ function BookingContent() {
                 </p>
               )}
               {step === 0 && <h1 style={{ ...s.heading, marginBottom: guest && !session && !previewing ? 12 : 24 }}>{flash ? tr('Book this flash') : tr('Make a booking')}</h1>}
+              {/* Later steps keep the form's main heading for screen readers; the step's own heading shows. */}
+              {step > 0 && <h1 className="sr-only">{flash ? tr('Book this flash') : tr('Make a booking')}</h1>}
               {guest && !session && step === 0 && !previewing && (
                 <p style={{ ...s.muted, fontSize: 14, margin: '0 0 24px' }}>
                   {trParts('Have a Vanta account? {signIn} to fill in your details.', {
@@ -1236,7 +1281,7 @@ function BookingContent() {
           {/* ── Success ── */}
           {view === 'success' && (
             <>
-              <div style={s.successIcon}>✓</div>
+              <div aria-hidden="true" style={s.successIcon}>✓</div>
               <h1 style={s.heading}>{tr('Request sent!')}</h1>
               <p style={s.muted}>
                 {flash
@@ -1248,7 +1293,7 @@ function BookingContent() {
 
               <a
                 href="https://www.vanta.tattoo"
-                style={{ display: 'block', textAlign: 'center', marginTop: 16, fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 500, color: 'rgba(var(--ink-rgb), 0.35)', textDecoration: 'none' }}
+                style={{ display: 'block', textAlign: 'center', marginTop: 16, fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 500, color: 'rgba(var(--ink-rgb), 0.62)', textDecoration: 'none' }}
               >
                 {tr('Back to home')}
               </a>
@@ -1400,15 +1445,18 @@ function useWorkColumns() {
 // One photo tile: square, flash badge, tick when it's the client's pick.
 function WorkTile({ tattoo: t, isPicked, onClick, size }) {
   return (
-    <button type="button" role="listitem" onClick={onClick}
-      aria-label={[t.title || tr('Tattoo'), t.flash && tr('flash'), isPicked && tr('your pick')].filter(Boolean).join(', ')}
-      style={{ ...(size ? { width: size, height: size } : { width: '100%', aspectRatio: '1 / 1' }), padding: 0, borderRadius: 10, overflow: 'hidden',
-        position: 'relative', cursor: 'pointer', background: 'rgba(var(--ink-rgb), 0.08)', minWidth: 0, boxShadow: 'none',
-        border: isPicked ? '2px solid var(--main)' : '1px solid rgba(var(--ink-rgb), 0.1)' }}>
-      <img src={t.image_url} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-      {t.flash && <span style={s.workBadge}>{tr('Flash')}</span>}
-      {isPicked && <span style={s.workCheck} aria-hidden="true">✓</span>}
-    </button>
+    // The list item is its own box: a button can't also be a list item for screen readers.
+    <div role="listitem" style={size ? { width: size, height: size } : { minWidth: 0 }}>
+      <button type="button" onClick={onClick}
+        aria-label={[t.title || tr('Tattoo'), t.flash && tr('flash'), isPicked && tr('your pick')].filter(Boolean).join(', ')}
+        style={{ ...(size ? { width: '100%', height: '100%' } : { width: '100%', aspectRatio: '1 / 1' }), padding: 0, borderRadius: 10, overflow: 'hidden',
+          position: 'relative', cursor: 'pointer', background: 'rgba(var(--ink-rgb), 0.08)', minWidth: 0, boxShadow: 'none', display: 'block',
+          border: isPicked ? '2px solid var(--main)' : '1px solid rgba(var(--ink-rgb), 0.1)' }}>
+        <img src={t.image_url} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+        {t.flash && <span style={s.workBadge}>{tr('Flash')}</span>}
+        {isPicked && <span style={s.workCheck} aria-hidden="true">✓</span>}
+      </button>
+    </div>
   );
 }
 
@@ -1431,7 +1479,7 @@ function TypeWorkStrip({ type, tattoos, picked, onView, onUnpick, onShowAll }) {
     // Lines up with the name and length above, past the radio circle.
     <div style={{ margin: '0 18px 0 54px', padding: '12px 0 16px', borderTop: `1px solid rgba(${ink}, 0.08)` }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
-        <span style={{ fontFamily: 'var(--font-body)', fontSize: 12.5, fontWeight: 600, color: `rgba(${ink}, 0.6)` }}>
+        <span style={{ fontFamily: 'var(--font-body)', fontSize: 12.5, fontWeight: 600, color: `rgba(${ink}, 0.62)` }}>
           {tr('Example work')}
         </span>
         {overflow && (
@@ -1447,6 +1495,7 @@ function TypeWorkStrip({ type, tattoos, picked, onView, onUnpick, onShowAll }) {
           <WorkTile key={t.id} tattoo={t} isPicked={pickedHere && picked.id === t.id} onClick={() => onView(t, type)} />
         ))}
         {more > 0 && (
+          <div role="listitem" style={{ minWidth: 0 }}>
           <button type="button" onClick={() => onShowAll(type)} aria-label={tr('See all {n} pieces for {type}', { n: tattoos.length, type: type.name })}
             style={{ width: '100%', aspectRatio: '1 / 1', padding: 0, borderRadius: 10, overflow: 'hidden', position: 'relative', cursor: 'pointer',
               background: `rgba(${ink}, 0.08)`, border: `1px solid rgba(${ink}, 0.1)`, minWidth: 0, boxShadow: 'none' }}>
@@ -1456,6 +1505,7 @@ function TypeWorkStrip({ type, tattoos, picked, onView, onUnpick, onShowAll }) {
               +{more}
             </span>
           </button>
+          </div>
         )}
       </div>
       {pickedHere && (
@@ -1468,8 +1518,21 @@ function TypeWorkStrip({ type, tattoos, picked, onView, onUnpick, onShowAll }) {
   );
 }
 
+// A sheet takes focus when it opens and gives it back to what opened it when it closes, so a
+// keyboard or screen reader doesn't stay behind it.
+function useSheetFocus() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const opener = document.activeElement;
+    ref.current?.focus({ preventScroll: true });
+    return () => { if (opener?.isConnected) opener.focus({ preventScroll: true }); };
+  }, []);
+  return ref;
+}
+
 // All of an appointment's work in a 3-column grid, like the artist's portfolio.
 function AllWorkSheet({ type, tattoos, picked, onView, onClose }) {
+  const sheetRef = useSheetFocus();
   useEffect(() => {
     const onKey = e => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
@@ -1478,7 +1541,7 @@ function AllWorkSheet({ type, tattoos, picked, onView, onClose }) {
   const pickedHere = picked && picked.typeId === type.id;
   return (
     <div style={s.modalOverlay} onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={tr('{type}: the artist’s work', { type: type.name })} style={{ ...s.modal, maxHeight: '88dvh' }} onClick={e => e.stopPropagation()}>
+      <div ref={sheetRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={tr('{type}: the artist’s work', { type: type.name })} style={{ ...s.modal, maxHeight: '88dvh', outline: 'none' }} onClick={e => e.stopPropagation()}>
         <div style={s.modalHeader}>
           <div>
             <div style={s.modalTitle}>{type.name}</div>
@@ -1498,6 +1561,7 @@ function AllWorkSheet({ type, tattoos, picked, onView, onClose }) {
 
 // One piece of work full size, with "I want this one".
 function WorkViewer({ tattoo, type, picked, onPick, onUnpick, onClose }) {
+  const sheetRef = useSheetFocus();
   useEffect(() => {
     const onKey = e => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
@@ -1509,10 +1573,10 @@ function WorkViewer({ tattoo, type, picked, onPick, onUnpick, onClose }) {
     : '';
   return (
     <div style={s.modalOverlay} onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={tattoo.title || tr('Tattoo')} style={{ ...s.modal, maxHeight: '92dvh' }} onClick={e => e.stopPropagation()}>
+      <div ref={sheetRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={tattoo.title || tr('Tattoo')} style={{ ...s.modal, maxHeight: '92dvh', outline: 'none' }} onClick={e => e.stopPropagation()}>
         <div style={{ display: 'flex', gap: 8, overflowX: 'auto', scrollSnapType: 'x mandatory', background: 'rgba(var(--ink-rgb), 0.04)' }}>
           {images.map((src, i) => (
-            <img key={i} src={src} alt={i === 0 ? tattoo.title : ''}
+            <img key={i} src={src} alt={i === 0 ? tattoo.title : ''} loading={i === 0 ? undefined : 'lazy'}
               style={{ flex: 'none', width: '100%', maxHeight: '58vh', objectFit: 'contain', scrollSnapAlign: 'center', display: 'block' }} />
           ))}
         </div>
@@ -1584,11 +1648,11 @@ function AppointmentTypeRow({ type: t, selected, onChoose, bare = false }) {
           <span style={{ fontFamily: 'var(--font-body)', fontSize: 18, fontWeight: 700, lineHeight: 1.25, fontVariantNumeric: 'tabular-nums', color: 'var(--main)' }}>
             {price === 0 ? tr('Free') : formatMoney(price)}
           </span>
-          {price > 0 && <span style={{ fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: 500, color: `rgba(${ink}, 0.5)` }}>{tr('quote')}</span>}
+          {price > 0 && <span style={{ fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: 500, color: `rgba(${ink}, 0.62)` }}>{tr('quote')}</span>}
         </span>
       ) : (
         // No price set: the artist quotes once they know the design.
-        <span style={{ fontFamily: 'var(--font-body)', fontSize: 12.5, fontWeight: 500, lineHeight: 1.6, color: `rgba(${ink}, 0.5)`, textAlign: 'right' }}>
+        <span style={{ fontFamily: 'var(--font-body)', fontSize: 12.5, fontWeight: 500, lineHeight: 1.6, color: `rgba(${ink}, 0.62)`, textAlign: 'right' }}>
           {tr('Quoted on request')}
         </span>
       )}
@@ -1629,7 +1693,7 @@ function StepSessionType({ sessionType, setSessionType, services }) {
                 <div style={{ ...s.sessionCardDesc, ...(selected ? { color: 'rgba(var(--paper-rgb), 0.55)' } : {}) }}>{tr(t.desc)}</div>
               </div>
               <div style={{ ...s.sessionCheckCircle, ...(selected ? s.sessionCheckCircleActive : {}) }}>
-                {selected && <span style={{ fontSize: 12, color: 'var(--ink)' }}>✓</span>}
+                {selected && <span aria-hidden="true" style={{ fontSize: 12, color: 'var(--ink)' }}>✓</span>}
               </div>
             </button>
           );
@@ -1649,6 +1713,20 @@ function StepDesign({
   onAddPhoto, onRemovePhoto, showBodyPicker, setShowBodyPicker,
   design, placement, size, skinTone, photos, colour, notesQuestion,
 }) {
+  // Escape closes the placement sheet, like tapping outside it. Focus goes into the sheet, and back
+  // to the Body placement button when it closes, so a keyboard doesn't wander behind it.
+  const placementBtnRef = useRef(null);
+  const placementSheetRef = useRef(null);
+  useEffect(() => {
+    if (!showBodyPicker) return undefined;
+    const onKey = e => { if (e.key === 'Escape') setShowBodyPicker(false); };
+    window.addEventListener('keydown', onKey);
+    placementSheetRef.current?.focus({ preventScroll: true });
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      placementBtnRef.current?.focus({ preventScroll: true });
+    };
+  }, [showBodyPicker, setShowBodyPicker]);
   // A piercing is always described and placed; a tattoo as the form asks.
   const designAsked = isPiercing || design.asked;
   const designOptional = !isPiercing && !design.required;
@@ -1672,8 +1750,8 @@ function StepDesign({
           onChange={onAddPhoto}
         />
         {photoPreviews.length === 0 ? (
-          <button style={s.photoDropzone} onClick={() => photoInputRef.current?.click()}>
-            <span style={s.photoDropzoneIcon}>+</span>
+          <button type="button" style={s.photoDropzone} onClick={() => photoInputRef.current?.click()}>
+            <span aria-hidden="true" style={s.photoDropzoneIcon}>+</span>
             <span style={s.photoDropzoneText}>{tr('Add reference photos')}</span>
             <span style={s.photoDropzoneSub}>{tr('Up to 5 images')} · {photosRequired ? tr('Required') : tr('Optional')}</span>
           </button>
@@ -1682,11 +1760,13 @@ function StepDesign({
             {photoPreviews.map((src, i) => (
               <div key={i} style={{ position: 'relative' }}>
                 <img src={src} alt="" style={s.photoThumb} />
-                <button style={s.photoRemove} onClick={() => onRemovePhoto(i)}>✕</button>
+                <button type="button" aria-label={tr('Remove reference photo {n}', { n: i + 1 })} style={s.photoRemove} onClick={() => onRemovePhoto(i)}>
+                  <span aria-hidden="true" style={s.photoRemoveDot}>✕</span>
+                </button>
               </div>
             ))}
             {photoFiles.length < 5 && (
-              <button style={s.photoAddMore} onClick={() => photoInputRef.current?.click()}>+</button>
+              <button type="button" aria-label={tr('Add reference photos')} style={s.photoAddMore} onClick={() => photoInputRef.current?.click()}><span aria-hidden="true">+</span></button>
             )}
           </div>
         )}
@@ -1695,10 +1775,11 @@ function StepDesign({
       {/* Design description */}
       {designAsked && <div style={s.field}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <label style={{ ...s.sectionLabel, marginBottom: 0 }}>{isPiercing ? tr('PIERCING DETAILS') : tr('DESIGN DESCRIPTION')}</label>
+          <label htmlFor="bk-design" style={{ ...s.sectionLabel, marginBottom: 0 }}>{isPiercing ? tr('PIERCING DETAILS') : tr('DESIGN DESCRIPTION')}</label>
           {designOptional && <span style={s.optionalBadge}>{tr('Optional')}</span>}
         </div>
         <textarea
+          id="bk-design"
           style={{ ...s.input, ...s.textarea }}
           placeholder={isPiercing ? tr('e.g. Left nostril, one piercing, jewellery preference…') : tr('e.g. Japanese dragon on the upper arm with waves…')}
           value={designDetails}
@@ -1713,24 +1794,25 @@ function StepDesign({
           <div style={{ ...s.sectionLabel, marginBottom: 0 }}>{tr('BODY PLACEMENT')}</div>
           {placementOptional && <span style={s.optionalBadge}>{tr('Optional')}</span>}
         </div>
-        <button style={s.placementBtn} onClick={() => setShowBodyPicker(true)}>
-          <span style={bodyLocations.length ? { color: 'var(--main)' } : { color: 'rgba(var(--ink-rgb), 0.35)' }}>
+        <button ref={placementBtnRef} type="button" style={s.placementBtn} onClick={() => setShowBodyPicker(true)} aria-haspopup="dialog">
+          <span style={bodyLocations.length ? { color: 'var(--main)' } : { color: 'rgba(var(--ink-rgb), 0.62)' }}>
             {bodyLocations.length ? bodyLocations.map(p => trc(p, 'body part')).join(', ') : tr('Select placement…')}
           </span>
-          <span style={{ color: 'rgba(var(--ink-rgb), 0.3)', fontSize: 12 }}>›</span>
+          <span aria-hidden="true" style={{ color: 'rgba(var(--ink-rgb), 0.3)', fontSize: 12 }}>›</span>
         </button>
 
         {/* Body picker modal */}
         {showBodyPicker && (
           <div style={s.modalOverlay} onClick={() => setShowBodyPicker(false)}>
-            <div style={s.modal} onClick={e => e.stopPropagation()}>
+            <div ref={placementSheetRef} tabIndex={-1} style={{ ...s.modal, outline: 'none' }} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="body-placement-title">
               <div style={s.modalHeader}>
                 <div>
-                  <div style={s.modalTitle}>{tr('Body Placement')}</div>
+                  <div style={s.modalTitle} id="body-placement-title">{tr('Body Placement')}</div>
                   <div style={s.modalSub}>{tr('Select all that apply')}</div>
                 </div>
                 <button
                   style={{ ...s.modalDone, ...(bodyLocations.length === 0 && !placementOptional ? { opacity: 0.3, pointerEvents: 'none' } : {}) }}
+                  disabled={bodyLocations.length === 0 && !placementOptional}
                   onClick={() => setShowBodyPicker(false)}
                 >
                   {tr('Done')}
@@ -1742,6 +1824,7 @@ function StepDesign({
                   return (
                     <button
                       key={part}
+                      aria-pressed={selected}
                       style={{ ...s.bodyPill, ...(selected ? s.bodyPillActive : {}) }}
                       onClick={() => setBodyLocations(prev =>
                         selected ? prev.filter(p => p !== part) : [...prev, part]
@@ -1805,12 +1888,14 @@ function StepDesign({
           <div style={{ ...s.sectionLabel, marginBottom: 0 }}>{tr('COLOUR')}</div>
           {!colour.required && <span style={s.optionalBadge}>{tr('Optional')}</span>}
         </div>
-        <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+        <div role="group" aria-label={tr('Colour')} style={{ display: 'flex', gap: 8, marginTop: 8 }}>
           {COLOUR_STYLES.map(c => {
             const selected = colourStyle === c;
             return (
               <button
+                type="button"
                 key={c}
+                aria-pressed={selected}
                 style={{ ...s.colourBtn, ...(selected ? s.colourBtnActive : {}) }}
                 onClick={() => { setColourStyle(selected ? '' : c); if (c !== 'Color') setColourDetails(''); }}
               >
@@ -1835,10 +1920,11 @@ function StepDesign({
       {/* Notes */}
       {notesQuestion.asked && <div style={s.field}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <label style={{ ...s.sectionLabel, marginBottom: 0 }}>{tr('ADDITIONAL NOTES')}</label>
+          <label htmlFor="bk-notes" style={{ ...s.sectionLabel, marginBottom: 0 }}>{tr('ADDITIONAL NOTES')}</label>
           {!notesQuestion.required && <span style={s.optionalBadge}>{tr('Optional')}</span>}
         </div>
         <textarea
+          id="bk-notes"
           style={{ ...s.input, ...s.textarea }}
           placeholder={tr('Allergies, size constraints, style preferences…')}
           value={notes}
@@ -1859,10 +1945,10 @@ function StudioChoice({ studios, selectedStudio, onChooseStudio }) {
     const studio = studios[0];
     return (
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '12px 14px', borderRadius: 12, background: 'rgba(var(--ink-rgb), 0.04)', border: '1px solid rgba(var(--ink-rgb), 0.08)' }}>
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" style={{ flex: 'none', marginTop: 2, color: 'rgba(var(--ink-rgb), 0.5)' }}><path d="M8 14.5s4.5-4.2 4.5-7.8a4.5 4.5 0 0 0-9 0c0 3.6 4.5 7.8 4.5 7.8Z" /><circle cx="8" cy="6.6" r="1.6" /></svg>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" style={{ flex: 'none', marginTop: 2, color: 'rgba(var(--ink-rgb), 0.62)' }}><path d="M8 14.5s4.5-4.2 4.5-7.8a4.5 4.5 0 0 0-9 0c0 3.6 4.5 7.8 4.5 7.8Z" /><circle cx="8" cy="6.6" r="1.6" /></svg>
         <span style={{ display: 'grid', gap: 2, minWidth: 0, fontFamily: 'var(--font-body)' }}>
           <span style={{ fontWeight: 600, fontSize: 14, color: 'var(--main)' }}>{studio.name}</span>
-          {studio.addressString && <span style={{ fontSize: 13, lineHeight: 1.45, color: 'rgba(var(--ink-rgb), 0.5)' }}>{studio.addressString}</span>}
+          {studio.addressString && <span style={{ fontSize: 13, lineHeight: 1.45, color: 'rgba(var(--ink-rgb), 0.62)' }}>{studio.addressString}</span>}
         </span>
       </div>
     );
@@ -1913,7 +1999,7 @@ function StepAvailability({ availabilityWindows, setAvailabilityWindows, pushToL
             ? tr('Your {appointment} takes around {length}. Drag down a day to mark when you’re free; tap a block to remove it.', { appointment: appointment.name, length: formatLength(appointment.duration_minutes) })
             : tr('Drag down a day to mark when you’re free; tap a block to remove it. Your artist confirms how long the session takes.')}
         </p>
-        <p style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.45)', margin: 0 }}>
+        <p style={{ fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.62)', margin: 0 }}>
           {[selectedStudio?.timezone && tr('Times are {zone}', { zone: zoneName(selectedStudio.timezone) }), !availability.required && tr('Optional')].filter(Boolean).join(' · ')}
         </p>
       </div>
@@ -1941,8 +2027,9 @@ function StepAvailability({ availabilityWindows, setAvailabilityWindows, pushToL
 
       {pushToLater && (
         <div style={s.field}>
-          <label style={s.label}>{tr('First available day')}</label>
+          <label htmlFor="bk-first-day" style={s.label}>{tr('First available day')}</label>
           <input
+            id="bk-first-day"
             style={s.input}
             type="date"
             value={earliestDate}
@@ -2064,7 +2151,7 @@ function AvailabilityGrid({ windows, setWindows, schedule }) {
   for (let i = 0; i <= totalSlots; i += 2) {
     const totalMins = startHour * 60 + i * AV_SLOT_MINS;
     const h = Math.floor(totalMins / 60);
-    hourTicks.push({ slot: i, label: h < 12 ? `${h}am` : h === 12 ? '12pm' : `${h - 12}pm` });
+    hourTicks.push({ slot: i, label: localClock(`${h}:00`) });
   }
 
   return (
@@ -2093,7 +2180,7 @@ function AvailabilityGrid({ windows, setWindows, schedule }) {
           {hourTicks.map(({ slot, label }) => (
             <div key={slot} style={{
               position: 'absolute', top: slot * AV_SLOT_H - 5, right: 4,
-              fontFamily: 'var(--font-body)', fontSize: 8, color: 'rgba(var(--ink-rgb), 0.4)',
+              fontFamily: 'var(--font-body)', fontSize: 8, color: 'rgba(var(--ink-rgb), 0.62)',
               lineHeight: 1, userSelect: 'none',
             }}>
               {label}
@@ -2136,12 +2223,12 @@ function AvailabilityGrid({ windows, setWindows, schedule }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 10, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <div style={{ width: 12, height: 12, borderRadius: 3, background: 'rgba(var(--ink-rgb), 0.85)' }} />
-          <span style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: 'rgba(var(--ink-rgb), 0.4)' }}>{tr('Your selection')}</span>
+          <span style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: 'rgba(var(--ink-rgb), 0.62)' }}>{tr('Your selection')}</span>
         </div>
         {hasSchedule && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <div style={{ width: 12, height: 12, borderRadius: 3, background: 'rgba(var(--ink-rgb), 0.12)' }} />
-            <span style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: 'rgba(var(--ink-rgb), 0.4)' }}>{tr('Artist available')}</span>
+            <span style={{ fontFamily: 'var(--font-body)', fontSize: 11, color: 'rgba(var(--ink-rgb), 0.62)' }}>{tr('Artist available')}</span>
           </div>
         )}
       </div>
@@ -2200,8 +2287,8 @@ function AvDayColumn({ label, onToggleDay, dayIndex, dayOfWeek, windows, drag, o
             fontSize: 10, fontWeight: 600, lineHeight: 1.2, fontVariantNumeric: 'tabular-nums',
           }}>
             {/* Start and end, so clients can see what they drew. */}
-            <span>{clockTime(w.startTime).replace(/[ap]m$/, '')}</span>
-            {height >= AV_SLOT_H * 2 && <span>{clockTime(w.endTime).replace(/[ap]m$/, '')}</span>}
+            <span>{localClock(w.startTime).replace(/[ap]m$/, '')}</span>
+            {height >= AV_SLOT_H * 2 && <span>{localClock(w.endTime).replace(/[ap]m$/, '')}</span>}
           </div>
         );
       })}
@@ -2351,6 +2438,8 @@ function StepContact({ first, setFirst, last, setLast, email, setEmail, phoneCou
 // ─── Step 4: Review ──────────────────────────────────────────────────────────
 
 function StepReview({ sessionType, appointment, picked, designDetails, bodyLocations, size, skinTone, colourStyle, colourDetails, notes, photoPreviews, availabilityWindows, pushToLater, earliestDate, name, email, phone, smsReminders, studio, instant }) {
+  // The client's own time zone, to say which clock the appointment time is on when it differs.
+  const viewerZone = typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : '';
   const st = SESSION_TYPES.find(t => t.value === sessionType);
   const colourValue = sessionType === 'piercing' ? '' : colourStyle === 'Color' && colourDetails ? `${tr('Colour')} — ${colourDetails}` : colourLabel(colourStyle);
 
@@ -2438,14 +2527,14 @@ function StepReview({ sessionType, appointment, picked, designDetails, bodyLocat
 
       {instant && <ReviewGroup title={tr('APPOINTMENT')} rows={Number(instant.type.deposit) > 0 ? [
         { label: tr('Type'), value: `${instant.type.name} · ${formatLength(instant.type.duration_minutes)}` },
-        { label: tr('Time'), value: formatWhen(instant.start, instant.zone) },
+        { label: tr('Time'), value: formatWhenNoted(instant.start, instant.zone, viewerZone) },
         { label: tr('Deposit'), value: money(instant.type.deposit) },
         { label: tr('Platform fee'), value: instant.feeAbsorbed ? tr('Covered') : money(depositCharge(instant.type.deposit).fee) },
         { label: tr('Total to pay now'), value: `${money(depositCharge(instant.type.deposit, { fee_absorbed: instant.feeAbsorbed }).total)} ${currentCurrency()}` },
       ] : [
         // A free appointment: nothing to pay.
         { label: tr('Type'), value: `${instant.type.name} · ${formatLength(instant.type.duration_minutes)}` },
-        { label: tr('Time'), value: formatWhen(instant.start, instant.zone) },
+        { label: tr('Time'), value: formatWhenNoted(instant.start, instant.zone, viewerZone) },
         { label: tr('Price'), value: tr('Free · nothing to pay') },
       ]} />}
       {instant && Number(instant.type.deposit) > 0 && <p style={{ ...s.muted, fontSize: 12, margin: '-8px 0 20px' }}>{tr(instant.feeAbsorbed ? BOOKING_FEE_COVERED_NOTE : BOOKING_FEE_NOTE)} {payWays(false)}</p>}
@@ -2488,7 +2577,7 @@ function FlashCard({ post }) {
   const details = [price, post.flash_size].filter(Boolean).join(' · ');
   const image = Array.isArray(post.images) ? post.images[0] : null;
   return (
-    <div style={s.flashCard} aria-label={tr('Flash: {title}', { title: post.title })}>
+    <div role="group" style={s.flashCard} aria-label={tr('Flash: {title}', { title: post.title })}>
       {image ? <img src={image} alt="" style={s.flashImage} /> : <div style={s.flashImage} />}
       <div style={{ minWidth: 0 }}>
         <div style={s.flashEyebrow}>{post.flash_one_off ? tr('ONE-OFF FLASH') : tr('FLASH')}</div>
@@ -2506,9 +2595,9 @@ const s = {
     animation: 'booking-fade-in 0.35s ease',
   },
   flashImage: { width: 64, height: 64, borderRadius: 10, objectFit: 'cover', flexShrink: 0, background: 'rgba(var(--ink-rgb), 0.06)' },
-  flashEyebrow: { fontFamily: 'var(--font-body)', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', color: 'rgba(var(--ink-rgb), 0.45)' },
+  flashEyebrow: { fontFamily: 'var(--font-body)', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', color: 'rgba(var(--ink-rgb), 0.62)' },
   flashTitle: { fontFamily: 'var(--font-heading)', fontSize: 16, fontWeight: 700, color: 'var(--ink)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis' },
-  flashDetails: { fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 500, color: 'rgba(var(--ink-rgb), 0.6)', marginTop: 4 },
+  flashDetails: { fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 500, color: 'rgba(var(--ink-rgb), 0.62)', marginTop: 4 },
   flashNotice: {
     fontFamily: 'var(--font-body)', fontSize: 13, lineHeight: 1.5, color: 'rgba(var(--ink-rgb), 0.7)',
     padding: '10px 12px', borderRadius: 12, background: 'rgba(255,200,80,0.08)', border: '1px solid rgba(255,200,80,0.2)', margin: '0 0 20px',
@@ -2537,7 +2626,7 @@ const s = {
     display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
   },
   avatarInitial: {
-    fontSize: 18, fontWeight: 600, color: 'rgba(var(--ink-rgb), 0.5)',
+    fontSize: 18, fontWeight: 600, color: 'rgba(var(--ink-rgb), 0.62)',
     fontFamily: 'var(--font-heading)',
   },
   artistName: {
@@ -2548,11 +2637,11 @@ const s = {
   heading: {
     fontFamily: 'var(--font-heading)',
     fontSize: 26, fontWeight: 700,
-    color: 'var(--main)', margin: '0 0 10px', lineHeight: 1.25,
+    color: 'var(--main)', margin: '0 0 10px', lineHeight: 1.25, maxWidth: 'none',
   },
   muted: {
     fontFamily: 'var(--font-body)',
-    fontSize: 15, color: 'rgba(var(--ink-rgb), 0.45)',
+    fontSize: 15, color: 'rgba(var(--ink-rgb), 0.62)',
     margin: '0 0 20px', lineHeight: 1.65,
   },
   wordmarkFooter: {
@@ -2576,14 +2665,14 @@ const s = {
   },
   authDivider: { display: 'flex', alignItems: 'center', gap: 12, margin: '20px 0 20px' },
   authDividerLine: { flex: 1, height: 1, background: 'rgba(var(--ink-rgb), 0.07)' },
-  authDividerLabel: { fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(var(--ink-rgb), 0.25)', whiteSpace: 'nowrap' },
+  authDividerLabel: { fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(var(--ink-rgb), 0.62)', whiteSpace: 'nowrap' },
   tabs: {
     display: 'flex', background: 'rgba(var(--ink-rgb), 0.05)',
     borderRadius: 10, padding: 3, marginBottom: 24,
   },
   tab: {
     flex: 1, padding: '9px 0', background: 'transparent', border: 'none',
-    borderRadius: 8, color: 'rgba(var(--ink-rgb), 0.4)',
+    borderRadius: 8, color: 'rgba(var(--ink-rgb), 0.62)',
     fontSize: 14, fontWeight: 500, fontFamily: 'var(--font-body)', cursor: 'pointer',
   },
   tabActive: { background: 'rgba(var(--ink-rgb), 0.1)', color: 'var(--main)' },
@@ -2591,11 +2680,11 @@ const s = {
   field: { display: 'flex', flexDirection: 'column', gap: 7 },
   label: {
     fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 500,
-    color: 'rgba(var(--ink-rgb), 0.55)', letterSpacing: 0.2,
+    color: 'rgba(var(--ink-rgb), 0.62)', letterSpacing: 0.2,
   },
   sectionLabel: {
     fontFamily: 'var(--font-body)', fontSize: 11, fontWeight: 600,
-    letterSpacing: 1.4, color: 'rgba(var(--ink-rgb), 0.3)', marginBottom: 8, display: 'block',
+    letterSpacing: 1.4, color: 'rgba(var(--ink-rgb), 0.62)', marginBottom: 8, display: 'block',
   },
   input: {
     width: '100%', background: 'rgba(var(--ink-rgb), 0.05)',
@@ -2609,7 +2698,7 @@ const s = {
   consentLabel: {
     display: 'flex', alignItems: 'flex-start', gap: 10, cursor: 'pointer',
     fontFamily: 'var(--font-body)', fontSize: 13,
-    color: 'rgba(var(--ink-rgb), 0.45)', lineHeight: 1.5,
+    color: 'rgba(var(--ink-rgb), 0.62)', lineHeight: 1.5,
   },
   checkbox: {
     width: 16, height: 16, minWidth: 16,
@@ -2632,7 +2721,7 @@ const s = {
   },
   submitBtnDisabled: { opacity: 0.4, cursor: 'not-allowed' },
 
-  stillNeeded: { fontFamily: 'var(--font-body)', fontSize: 13, lineHeight: 1.45, color: 'rgba(var(--ink-rgb), 0.55)', margin: '8px 0 0', textAlign: 'center', textWrap: 'pretty' },
+  stillNeeded: { fontFamily: 'var(--font-body)', fontSize: 13, lineHeight: 1.45, color: 'rgba(var(--ink-rgb), 0.62)', margin: '8px 0 0', textAlign: 'center', textWrap: 'pretty' },
   progressTrack: { height: 3, background: 'rgba(var(--ink-rgb), 0.1)', borderRadius: 2, overflow: 'hidden' },
   progressFill: { height: '100%', background: 'var(--main)', borderRadius: 2, transition: 'width 0.3s ease' },
   stepHeading: {
@@ -2649,9 +2738,9 @@ const s = {
   },
   sessionCardActive: { background: 'var(--ink)', border: '1px solid var(--ink)' },
   sessionCardLabel: { fontFamily: 'var(--font-body)', fontSize: 15, fontWeight: 600, color: 'var(--main)' },
-  sessionCardDesc: { fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(var(--ink-rgb), 0.45)', marginTop: 2 },
-  sessionCardMeta: { fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: 600, color: 'rgba(var(--ink-rgb), 0.55)' },
-  sessionCardDuration: { fontFamily: 'var(--font-body)', fontSize: 11, color: 'rgba(var(--ink-rgb), 0.3)', marginTop: 2 },
+  sessionCardDesc: { fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(var(--ink-rgb), 0.62)', marginTop: 2 },
+  sessionCardMeta: { fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: 600, color: 'rgba(var(--ink-rgb), 0.62)' },
+  sessionCardDuration: { fontFamily: 'var(--font-body)', fontSize: 11, color: 'rgba(var(--ink-rgb), 0.62)', marginTop: 2 },
   sessionCheckCircle: {
     width: 22, height: 22, borderRadius: '50%', flexShrink: 0,
     border: '1.5px solid rgba(var(--ink-rgb), 0.2)',
@@ -2668,21 +2757,27 @@ const s = {
     cursor: 'pointer',
   },
   photoDropzoneIcon: { fontSize: 28, color: 'rgba(var(--ink-rgb), 0.3)' },
-  photoDropzoneText: { fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 500, color: 'rgba(var(--ink-rgb), 0.45)' },
-  photoDropzoneSub: { fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(var(--ink-rgb), 0.25)' },
+  photoDropzoneText: { fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 500, color: 'rgba(var(--ink-rgb), 0.62)' },
+  photoDropzoneSub: { fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(var(--ink-rgb), 0.62)' },
   photoThumb: { width: 88, height: 88, borderRadius: 10, objectFit: 'cover', display: 'block' },
+  // A 28px tap area around the same 22px dot, centred where the dot always sat.
   photoRemove: {
-    position: 'absolute', top: -6, right: -6,
+    position: 'absolute', top: -9, right: -9,
+    width: 28, height: 28, padding: 0,
+    background: 'transparent', border: 'none', cursor: 'pointer',
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+  },
+  photoRemoveDot: {
     width: 22, height: 22, borderRadius: '50%',
-    background: 'rgba(var(--paper-rgb), 0.75)', border: 'none',
-    color: 'var(--ink)', fontSize: 10, cursor: 'pointer',
+    background: 'rgba(var(--paper-rgb), 0.75)',
+    color: 'var(--ink)', fontSize: 10,
     display: 'flex', alignItems: 'center', justifyContent: 'center',
   },
   photoAddMore: {
     width: 88, height: 88, borderRadius: 10,
     background: 'rgba(var(--ink-rgb), 0.05)',
     border: '1px dashed rgba(var(--ink-rgb), 0.15)',
-    color: 'rgba(var(--ink-rgb), 0.45)', fontSize: 22, cursor: 'pointer',
+    color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 22, cursor: 'pointer',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
   },
 
@@ -2729,7 +2824,7 @@ const s = {
     borderBottom: '1px solid rgba(var(--ink-rgb), 0.07)',
   },
   modalTitle: { fontFamily: 'var(--font-heading)', fontSize: 18, fontWeight: 700, color: 'var(--main)' },
-  modalSub: { fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.4)', marginTop: 2 },
+  modalSub: { fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.62)', marginTop: 2 },
   modalDone: { fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 600, color: 'var(--main)', background: 'none', border: 'none', cursor: 'pointer', padding: '4px 0' },
   bodyGrid: {
     display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8,
@@ -2758,7 +2853,7 @@ const s = {
   colourBtnActive: { background: 'var(--ink)', border: '1px solid var(--ink)', color: 'var(--paper)', fontWeight: 600 },
   optionalBadge: {
     fontFamily: 'var(--font-body)', fontSize: 10, fontWeight: 600,
-    color: 'rgba(var(--ink-rgb), 0.25)',
+    color: 'rgba(var(--ink-rgb), 0.62)',
     padding: '2px 6px', background: 'rgba(var(--ink-rgb), 0.06)', borderRadius: 50,
     letterSpacing: 0.3,
   },
@@ -2770,7 +2865,7 @@ const s = {
     border: '1px solid rgba(var(--ink-rgb), 0.08)', borderRadius: 14,
   },
   pushTitle: { fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 600, color: 'var(--main)' },
-  pushSub: { fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(var(--ink-rgb), 0.4)', marginTop: 2 },
+  pushSub: { fontFamily: 'var(--font-body)', fontSize: 12, color: 'rgba(var(--ink-rgb), 0.62)', marginTop: 2 },
   toggle: {
     width: 44, height: 26, borderRadius: 13, background: 'rgba(var(--ink-rgb), 0.15)',
     border: 'none', cursor: 'pointer', padding: 3, flexShrink: 0,
@@ -2802,7 +2897,7 @@ const s = {
   },
   reviewLabel: {
     fontFamily: 'var(--font-body)', fontSize: 13, fontWeight: 500,
-    color: 'rgba(var(--ink-rgb), 0.45)', width: 96, flexShrink: 0,
+    color: 'rgba(var(--ink-rgb), 0.62)', width: 96, flexShrink: 0,
   },
   reviewValue: {
     fontFamily: 'var(--font-body)', fontSize: 13,
@@ -2828,7 +2923,7 @@ const s = {
     color: 'var(--main)', flexShrink: 0, letterSpacing: 2,
   },
   appCardTitle: { fontFamily: 'var(--font-body)', fontSize: 14, fontWeight: 600, color: 'var(--main)', marginBottom: 8 },
-  appCardFeature: { fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.45)', lineHeight: 1.75 },
+  appCardFeature: { fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.62)', lineHeight: 1.75 },
 };
 
 // Where to book instantly, when the artist takes instant bookings in more than one place.

@@ -7,7 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import AppShell, { shell } from '../../components/AppShell';
 import BrandLoader from '../../components/BrandLoader';
 import { appointmentFrom, googleURL, icsFile, outlookURL } from '../../lib/calendar.mjs';
-import { dateLocale, tr } from '../../lib/i18n.mjs';
+import { tr, withZone } from '../../lib/i18n.mjs';
 import { useLang } from '../../lib/useLang';
 
 function CalendarInner() {
@@ -23,9 +23,8 @@ function CalendarInner() {
     );
   }
 
-  const when = a.start.toLocaleString(dateLocale(), {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
-    ...(a.timeZone ? { timeZone: a.timeZone } : {}),
+  const when = withZone(a.start, a.timeZone, {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit',
   });
   const download = () => {
     const blob = new Blob([icsFile(a)], { type: 'text/calendar;charset=utf-8' });
@@ -46,7 +45,7 @@ function CalendarInner() {
       <div style={{ ...shell.card, margin: '0 0 24px' }}>
         <p style={{ margin: '0 0 4px', fontWeight: 650, fontSize: 16, color: 'var(--ink)' }}>{a.title}</p>
         <p style={{ margin: 0, fontSize: 15, color: 'rgba(var(--ink-rgb), 0.7)' }}>{when}</p>
-        {a.location && <p style={{ margin: '4px 0 0', fontSize: 14, color: 'rgba(var(--ink-rgb), 0.55)' }}>{a.location}</p>}
+        {a.location && <p style={{ margin: '4px 0 0', fontSize: 14, color: 'rgba(var(--ink-rgb), 0.62)' }}>{a.location}</p>}
       </div>
       <div style={{ display: 'grid', gap: 10 }}>
         <button type="button" style={{ ...shell.primary }} onClick={download}>{tr('Apple Calendar or other calendar app')}</button>

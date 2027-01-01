@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addDays, formatDay, formatLength, formatMoney, formatTime, formatWhen, paymentReturn, returnURL, todayIn, zoneNote } from '../lib/booking-instant.mjs';
+import { addDays, formatDay, formatLength, formatMoney, formatTime, formatWhen, formatWhenNoted, paymentReturn, returnURL, todayIn, zoneNote } from '../lib/booking-instant.mjs';
 
 test('lengths and money read naturally', () => {
   assert.equal(formatLength(30), '30 min');
@@ -33,4 +33,11 @@ test('payment returns to this page, and its result is read back', () => {
   assert.deepEqual(paymentReturn(new URLSearchParams('artist=abc&instant=paid&b=id1&t=tok')), { result: 'paid', booking: 'id1', token: 'tok' });
   assert.equal(paymentReturn(new URLSearchParams('instant=paid&b=id1')), null);
   assert.equal(paymentReturn(new URLSearchParams('instant=other&b=id1&t=x')), null);
+});
+
+test('the review names the studio time zone only for a client in another one', () => {
+  const iso = '2027-01-04T10:00:00+11:00';
+  assert.equal(formatWhenNoted(iso, 'Australia/Sydney', 'Australia/Sydney'), formatWhen(iso, 'Australia/Sydney'));
+  assert.equal(formatWhenNoted(iso, 'Australia/Sydney', 'Asia/Seoul'), `${formatWhen(iso, 'Australia/Sydney')} (Sydney time)`);
+  assert.equal(formatWhenNoted(iso, 'Australia/Sydney', ''), formatWhen(iso, 'Australia/Sydney'));
 });

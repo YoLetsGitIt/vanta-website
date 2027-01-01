@@ -33,7 +33,7 @@ export default function WebsiteAuthCallback() {
 
   useEffect(() => { finish(); }, []);
 
-  return <main style={{ height: '100dvh', overflow: 'auto', background: 'var(--page)', color: 'var(--ink)', padding: '64px 24px', boxSizing: 'border-box' }}>
+  return <main style={{ width: '100%', margin: 0, height: '100dvh', overflow: 'auto', background: 'var(--page)', color: 'var(--ink)', padding: '64px 24px', boxSizing: 'border-box' }}>
     <div style={{ maxWidth: 440, margin: '0 auto' }}>
       <a href="/" style={{ color: 'var(--text-soft)' }}>← Vanta</a>
       <h1 style={{ marginTop: 32 }}>{needsTerms ? tr('Finish creating your account') : tr('Signing you in')}</h1>

@@ -10,21 +10,24 @@ import { setPageCurrency } from '../../../../lib/money.mjs';
 const s = {
   moveCard: { borderRadius: 14, padding: '16px 18px', marginBottom: 20, background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.1)' },
   moveTitle: { margin: '0 0 4px', fontSize: 16, fontWeight: 650, color: 'var(--ink)' },
-  moveText: { margin: '0 0 14px', fontSize: 14, lineHeight: 1.5, color: 'rgba(var(--ink-rgb), 0.6)' },
+  moveText: { margin: '0 0 14px', fontSize: 14, lineHeight: 1.5, color: 'rgba(var(--ink-rgb), 0.62)' },
   moveBtn: { display: 'block', textAlign: 'center', padding: '13px 16px', borderRadius: 50, background: 'var(--ink)', color: 'var(--on-ink)', fontWeight: 600, fontSize: 15, textDecoration: 'none' },
   reasonLabel: { display: 'block', margin: '4px 0 6px', fontSize: 14, fontWeight: 600, color: 'var(--ink)', textAlign: 'left' },
   reason: { width: '100%', boxSizing: 'border-box', borderRadius: 12, border: '1px solid rgba(var(--ink-rgb), 0.15)', background: 'rgba(var(--ink-rgb), 0.04)', color: 'var(--ink)', padding: 12, fontSize: 16, fontFamily: 'inherit', marginBottom: 14, resize: 'vertical' },
-  wrap: { background: 'var(--page)', color: 'var(--ink)', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
+  // width/margin: the site's global `main` rule (marketing pages) made this scroller 92vw, so the
+  // strips down each side didn't scroll.
+  wrap: { width: 'auto', margin: 0, background: 'var(--page)', color: 'var(--ink)', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
   inner: { maxWidth: 440, margin: '0 auto', padding: '48px 24px' },
-  heading: { fontSize: 24, fontWeight: 700, marginBottom: 8 },
-  sub: { color: 'rgba(var(--ink-rgb), 0.5)', fontSize: 15, marginBottom: 24 },
+  heading: { fontSize: 24, fontWeight: 700, marginBottom: 8, maxWidth: 'none' },
+  sub: { color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 15, marginBottom: 24 },
   warning: {
     background: 'rgba(255,100,60,0.1)', border: '1px solid rgba(255,100,60,0.25)',
     borderRadius: 10, padding: '16px', marginBottom: 28, fontSize: 14,
     color: 'rgba(var(--ink-rgb), 0.75)', lineHeight: 1.5,
   },
   btnCancel: {
-    display: 'block', width: '100%', background: 'var(--danger)', color: 'var(--ink)',
+    // on-ink: white on the light theme's red (5.4:1), dark on the dark theme's lighter red (6:1).
+    display: 'block', width: '100%', background: 'var(--danger)', color: 'var(--on-ink)',
     fontWeight: 600, fontSize: 15, padding: '14px', borderRadius: 50,
     border: 'none', cursor: 'pointer', marginBottom: 12,
   },
@@ -39,7 +42,7 @@ const s = {
     borderRadius: 12, padding: '20px', marginBottom: 20,
   },
   confirmText: { fontSize: 15, fontWeight: 600, marginBottom: 8 },
-  confirmSub: { fontSize: 13, color: 'rgba(var(--ink-rgb), 0.5)', marginBottom: 16 },
+  confirmSub: { fontSize: 13, color: 'rgba(var(--ink-rgb), 0.62)', marginBottom: 16 },
   err: { color: 'var(--danger)', fontSize: 14, marginTop: 12 },
   success: { textAlign: 'center', paddingTop: 32 },
   good: {
@@ -108,7 +111,7 @@ export default function CancelClient({ params }) {
     return (
       <main className="page-scroll" style={s.wrap}>
         <div style={{ ...s.inner, textAlign: 'center', paddingTop: 80 }}>
-          <p style={{ color: 'rgba(var(--ink-rgb), 0.4)' }}>{tr('Loading…')}</p>
+          <p style={{ color: 'rgba(var(--ink-rgb), 0.62)' }}>{tr('Loading…')}</p>
         </div>
       </main>
     );
@@ -118,7 +121,7 @@ export default function CancelClient({ params }) {
     return (
       <main className="page-scroll" style={s.wrap}>
         <div style={s.inner} role="alert">
-          <h1 style={{ fontSize: 24 }}>{tr('Unable to load your booking')}</h1>
+          <h1 style={{ fontSize: 24, maxWidth: 'none' }}>{tr('Unable to load your booking')}</h1>
           <p>{tr('Please check your connection and try again.')}</p>
           <button style={s.btnBack} onClick={() => setLoadAttempt(value => value + 1)}>{tr('Try again')}</button>
         </div>
@@ -130,8 +133,8 @@ export default function CancelClient({ params }) {
     return (
       <main className="page-scroll" style={s.wrap}>
         <div style={{ ...s.inner, textAlign: 'center', paddingTop: 80 }}>
-          <p style={{ fontSize: 20, marginBottom: 12 }}>{tr('Link not found')}</p>
-          <p style={{ color: 'rgba(var(--ink-rgb), 0.4)', fontSize: 14 }}>{tr('This cancellation link is invalid.')}</p>
+          <h1 style={{ fontSize: 20, marginBottom: 12, maxWidth: 'none', lineHeight: 1.3 }}>{tr('Link not found')}</h1>
+          <p style={{ color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 14 }}>{tr('This cancellation link is invalid.')}</p>
         </div>
       </main>
     );
@@ -141,8 +144,8 @@ export default function CancelClient({ params }) {
     return (
       <main className="page-scroll" style={s.wrap}>
         <div style={{ ...s.inner, textAlign: 'center', paddingTop: 80 }}>
-          <p style={{ fontSize: 20, marginBottom: 12 }}>{tr('Already cancelled')}</p>
-          <p style={{ color: 'rgba(var(--ink-rgb), 0.4)', fontSize: 14 }}>{tr('This booking has already been cancelled or has ended.')}</p>
+          <h1 style={{ fontSize: 20, marginBottom: 12, maxWidth: 'none', lineHeight: 1.3 }}>{tr('Already cancelled')}</h1>
+          <p style={{ color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 14 }}>{tr('This booking has already been cancelled or has ended.')}</p>
         </div>
       </main>
     );
@@ -152,9 +155,9 @@ export default function CancelClient({ params }) {
     return (
       <main className="page-scroll" style={s.wrap}>
         <div style={{ ...s.inner, ...s.success }}>
-          <div style={{ fontSize: 48, marginBottom: 16 }}>✓</div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 12 }}>{tr('Booking cancelled')}</h1>
-          <p style={{ color: 'rgba(var(--ink-rgb), 0.5)', fontSize: 15, lineHeight: 1.5 }}>
+          <div aria-hidden="true" style={{ fontSize: 48, marginBottom: 16 }}>✓</div>
+          <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 12, maxWidth: 'none' }}>{tr('Booking cancelled')}</h1>
+          <p style={{ color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 15, lineHeight: 1.5 }}>
             {[tr('Your booking has been cancelled.'), cancelledText(result), tr('We’ve emailed you a copy.')].filter(Boolean).join(' ')}
           </p>
         </div>
@@ -216,7 +219,7 @@ export default function CancelClient({ params }) {
             <button style={s.btnBack} onClick={() => setStep('info')}>
               {tr('Go back')}
             </button>
-            {error && <p style={s.err}>{tr(error)}</p>}
+            {error && <p role="alert" style={s.err}>{tr(error)}</p>}
           </>
         )}
       </div>

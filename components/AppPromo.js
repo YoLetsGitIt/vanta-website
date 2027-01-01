@@ -33,6 +33,6 @@ const p = {
   head: { display: 'flex', gap: 14, alignItems: 'flex-start' },
   icon: { borderRadius: 11, flexShrink: 0 },
   title: { fontFamily: 'var(--font-heading)', fontSize: 16, fontWeight: 700, color: 'var(--ink)', lineHeight: 1.3 },
-  sub: { marginTop: 6, fontFamily: 'var(--font-body)', fontSize: 13, lineHeight: 1.5, color: 'rgba(var(--ink-rgb), 0.55)' },
+  sub: { marginTop: 6, fontFamily: 'var(--font-body)', fontSize: 13, lineHeight: 1.5, color: 'rgba(var(--ink-rgb), 0.62)' },
   button: { display: 'block', marginTop: 16, padding: '14px 18px', borderRadius: 999, background: 'var(--ink)', color: 'var(--on-ink)', textAlign: 'center', textDecoration: 'none', fontFamily: 'var(--font-body)', fontWeight: 600, fontSize: 15 },
 };
