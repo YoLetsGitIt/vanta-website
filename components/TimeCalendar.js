@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { formatDay, formatTime, todayIn, zoneNote } from '../lib/booking-instant.mjs';
 import { addMonths, lastMonth, monthGrid, monthLabel, monthName, monthOf, weekOf, weekdayShort } from '../lib/open-times.mjs';
 import { lang, tr, trn } from '../lib/i18n.mjs';
+import { problem } from '../lib/net-error.mjs';
 
 // Monday first. Korean and Chinese show one-character day names (월 화 수 / 一 二 三).
 const WEEKDAYS = { en: ['M', 'T', 'W', 'T', 'F', 'S', 'S'], ko: ['월', '화', '수', '목', '금', '토', '일'], zh: ['一', '二', '三', '四', '五', '六', '日'], ja: ['月', '火', '水', '木', '金', '土', '日'] };
@@ -65,7 +66,7 @@ export default function TimeCalendar({ zone, loadMonth, prefetch, source, start,
         const after = addMonths(months[months.length - 1], 1);
         if (prefetch && after <= lastMonth(today)) prefetch(after);
       })
-      .catch(e => { if (live) setError(e.message || 'Times could not be loaded. Please try again.'); });
+      .catch(e => { if (live) setError(problem(e, 'Times could not be loaded. Please try again.')); });
     return () => { live = false; };
     // loadMonth/prefetch change with the caller's renders; source says when they matter.
     // eslint-disable-next-line react-hooks/exhaustive-deps

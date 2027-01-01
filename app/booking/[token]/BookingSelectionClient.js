@@ -13,6 +13,7 @@ import { dateLocale, msg, tr, zoneLabel } from '../../../lib/i18n.mjs';
 import { trParts, useLang } from '../../../lib/useLang';
 import AppShell from '../../../components/AppShell';
 import { formatLength } from '../../../lib/booking-instant.mjs';
+import { problem } from '../../../lib/net-error.mjs';
 
 const BACKEND_URL = 'https://inkspire-backend-xa2a.onrender.com';
 
@@ -334,7 +335,7 @@ export default function BookingSelectionClient() {
         setSession(created);
         setView(pendingAuthViewRef.current);
       }
-    } catch (err) { setAuthError(err.message || tr('Something went wrong')); }
+    } catch (err) { setAuthError(problem(err, tr('Something went wrong'))); }
     finally { setAuthLoading(false); }
   }
 
@@ -370,7 +371,7 @@ export default function BookingSelectionClient() {
       }
       setLoadAttempt(value => value + 1);
     } catch (err) {
-      setSubmitError(err.message || tr('Something went wrong'));
+      setSubmitError(problem(err, tr('Something went wrong')));
     } finally {
       setSubmitting(false);
     }
@@ -398,7 +399,7 @@ export default function BookingSelectionClient() {
       }
       throw new Error(tr('No checkout URL received.'));
     } catch (err) {
-      setPayDepositError(err.message || tr('Something went wrong'));
+      setPayDepositError(problem(err, tr('Something went wrong')));
       setPayingDeposit(false);
     }
   }

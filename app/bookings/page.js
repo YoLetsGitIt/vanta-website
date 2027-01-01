@@ -21,6 +21,7 @@ import { websiteAuth, createAccountAndSignIn } from '../../lib/website-auth';
 import SocialSignIn from '../../components/SocialSignIn';
 import BrandLoader, { Wordmark } from '../../components/BrandLoader';
 import { gap, msg, regionName, tr, trc } from '../../lib/i18n.mjs';
+import { problem, unreachable } from '../../lib/net-error.mjs';
 import { trParts, useLang } from '../../lib/useLang';
 
 const REMEMBERED_CONTACT_KEY = 'vanta-booking-contact';
@@ -315,7 +316,8 @@ function BookingContent() {
     async function init() {
       const resolvedArtistId = await resolveBookingArtist(artistReference, BACKEND_URL, fetch, controller.signal);
       const [artistData, refData, scheduleData, { data: { session } }, flashPost, instant, formData] = await Promise.all([
-        fetch(`${BACKEND_URL}/artists/${resolvedArtistId}`, { signal: controller.signal }).then(r => r.ok ? r.json() : null).catch(() => null),
+        // Unreachable or failing server: "try again", not "Artist not found".
+        fetch(`${BACKEND_URL}/artists/${resolvedArtistId}`, { signal: controller.signal }).then(r => (r.ok ? r.json() : r.status >= 500 ? { offline: true } : null)).catch(err => (unreachable(err) ? { offline: true } : null)),
         fetch(`${BACKEND_URL}/artists/${resolvedArtistId}/referral-code`, { signal: controller.signal }).then(r => r.ok ? r.json() : {}).catch(() => ({})),
         fetch(`${BACKEND_URL}/artists/${resolvedArtistId}/work-schedule`, { signal: controller.signal }).then(r => r.ok ? r.json() : { schedule: [] }).catch(() => ({ schedule: [] })),
         supabase.auth.getSession(),
@@ -326,6 +328,7 @@ function BookingContent() {
         fetch(`${BACKEND_URL}/artists/${resolvedArtistId}/booking-form`, { signal: controller.signal, cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
       ]);
       if (!active) return;
+      if (artistData?.offline) { setView('offline'); return; }
       if (!artistData || artistData.error) { setView('error'); return; }
       if (flashReference) {
         const state = flashBookingState(flashPost, resolvedArtistId);
@@ -371,7 +374,7 @@ function BookingContent() {
     init().catch(err => {
       if (!active) return;
       if (err?.redirectTo) { window.location.replace(err.redirectTo); return; }
-      setView('error');
+      setView(unreachable(err) ? 'offline' : 'error');
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
@@ -489,7 +492,7 @@ function BookingContent() {
         setView('form');
       }
     } catch (err) {
-      setAuthError(err.message || tr('Something went wrong. Please try again.'));
+      setAuthError(problem(err, tr('Something went wrong. Please try again.')));
     } finally {
       setAuthLoading(false);
     }
@@ -817,7 +820,7 @@ function BookingContent() {
       }
       setView('success');
     } catch (err) {
-      setSubmitError(err.message || tr('Something went wrong. Please try again.'));
+      setSubmitError(problem(err, tr('Something went wrong. Please try again.')));
     } finally {
       setSubmitting(false);
       setSubmitPhase('');
@@ -894,6 +897,19 @@ function BookingContent() {
   if (view === 'loading') {
     return (
       <BrandLoader />
+    );
+  }
+
+  if (view === 'offline') {
+    return (
+      <div className="booking-page" style={{ display: 'flex', justifyContent: 'center', padding: '40px 20px' }}>
+        <div style={s.card} role="alert">
+          <p style={{ margin: '0 0 20px' }}><Wordmark size={24} /></p>
+          <h1 style={s.heading}>{tr('Something went wrong')}</h1>
+          <p style={s.muted}>{tr('Please check your connection and try again.')}</p>
+          <button type="button" style={s.submitBtn} onClick={() => window.location.reload()}>{tr('Try again')}</button>
+        </div>
+      </div>
     );
   }
 

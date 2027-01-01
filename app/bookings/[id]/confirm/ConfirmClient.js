@@ -9,6 +9,7 @@ import { depositCharge, money } from '../../../../lib/booking-fee.mjs';
 import ManualDepositDetails, { hasManualDeposit } from '../../../../components/ManualDepositDetails';
 import { bookingHeaders, proposalState, proposalTimes, bookingReceipt } from '../../../../lib/booking-state.mjs';
 import { dateLocale, gap, tr } from '../../../../lib/i18n.mjs';
+import { problem } from '../../../../lib/net-error.mjs';
 import { useLang } from '../../../../lib/useLang';
 import AppShell, { shell } from '../../../../components/AppShell';
 import { formatLength } from '../../../../lib/booking-instant.mjs';
@@ -106,7 +107,7 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
       }
       setView('selecting');
     } catch (e) {
-      setErrorMsg(e.message);
+      setErrorMsg(problem(e, tr('Something went wrong')));
       setView('error');
     }
   }
@@ -165,8 +166,8 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
       if (method === 'payid' || method === 'bank_transfer') setClaimed(method);
       await reload();
     } catch (e) {
-      if (method) setPayError(e.message);
-      else { setErrorMsg(e.message); setView('error'); }
+      if (method) setPayError(problem(e, tr('Something went wrong')));
+      else { setErrorMsg(problem(e, tr('Something went wrong'))); setView('error'); }
     } finally {
       setPaying('');
     }

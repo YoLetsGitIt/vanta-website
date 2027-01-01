@@ -14,6 +14,7 @@ import { guardianFieldsOf, answersToSend, missingGuardianAnswer, clientFields } 
 import { dateLocale, tr } from '../../lib/i18n.mjs';
 import { trParts, useLang } from '../../lib/useLang';
 import SignaturePad from '@/components/SignaturePad';
+import { problem, unreachable } from '../../lib/net-error.mjs';
 
 // Server messages arrive lower-case with no full stop ("consent link is invalid or has expired").
 // Chinese/Japanese/Korean text is left as it is.
@@ -81,6 +82,7 @@ function ConsentForm() {
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [phone, setPhone] = useState('');
   const [loadErr, setLoadErr]     = useState('');
+  const [loadOffline, setLoadOffline] = useState(false);
   const [templateState, setTemplateState] = useState({});
   // A studio consent form can ask for the address: asked at the first form's address field, given to every form that asks.
   const [address, setAddress] = useState(EMPTY_ADDRESS);
@@ -101,7 +103,7 @@ function ConsentForm() {
     if (!token) { setLoadErr(tr('No consent token provided.')); return; }
     getPublicConsentInfo(token)
       .then(data => { setInfo({ ...data, templates: (data.templates ?? []).map(withAddressField) }); { const n = splitName(data.signer_name); setFirstName(n.first); setLastName(n.last); } setDateOfBirth(data.dob || data.saved_dob || ''); })
-      .catch(e => setLoadErr(e.message));
+      .catch(e => { setLoadOffline(unreachable(e)); setLoadErr(problem(e, tr('Invalid or expired consent link'))); });
   }, [token]);
 
   function setAnswer(templateId, fieldId, value) {
@@ -205,7 +207,7 @@ function ConsentForm() {
       await submitPublicConsent(token, submissions, signerName.trim(), dateOfBirth, phone.trim());
       setDone(true);
     } catch (e) {
-      setSubmitErr(e.message);
+      setSubmitErr(problem(e, tr('Failed to submit consent')));
     } finally {
       setSubmitting(false);
     }
@@ -215,9 +217,11 @@ function ConsentForm() {
     return (
       <div style={s.card}>
         <div aria-hidden="true" style={s.statusIcon}>✕</div>
-        <h1 style={s.heading}>{tr('Link unavailable')}</h1>
+        <h1 style={s.heading}>{loadOffline ? tr('Something went wrong') : tr('Link unavailable')}</h1>
         <p style={s.muted}>{asSentence(tr(loadErr))}</p>
-        <p style={s.hint}>{tr('Ask your artist or studio for a new consent link.')}</p>
+        {loadOffline
+          ? <button type="button" style={s.btn} onClick={() => window.location.reload()}>{tr('Try again')}</button>
+          : <p style={s.hint}>{tr('Ask your artist or studio for a new consent link.')}</p>}
       </div>
     );
   }
