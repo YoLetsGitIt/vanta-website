@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { BACKEND_URL, cancelConsequence, cancelledText, formatWhen as formatTime } from '../policyText';
 import { tr } from '../../../../lib/i18n.mjs';
 import { useLang } from '../../../../lib/useLang';
+import { setPageCurrency } from '../../../../lib/money.mjs';
 
 const s = {
   moveCard: { borderRadius: 14, padding: '16px 18px', marginBottom: 20, background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.1)' },
@@ -76,6 +77,7 @@ export default function CancelClient({ params }) {
       .then(data => {
         if (!data) { setView('invalid'); return; }
         if (['cancelled', 'completed', 'rejected', 'declined', 'timed_out'].includes(data.status)) { setView('already_cancelled'); return; }
+        setPageCurrency(data?.currency);
         setBooking(data);
         setView('form');
       })

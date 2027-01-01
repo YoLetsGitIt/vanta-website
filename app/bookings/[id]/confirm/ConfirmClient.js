@@ -12,6 +12,7 @@ import { dateLocale, tr } from '../../../../lib/i18n.mjs';
 import { useLang } from '../../../../lib/useLang';
 import AppShell, { shell } from '../../../../components/AppShell';
 import { formatLength } from '../../../../lib/booking-instant.mjs';
+import { setPageCurrency } from '../../../../lib/money.mjs';
 
 const BACKEND_URL = 'https://inkspire-backend-xa2a.onrender.com';
 
@@ -83,6 +84,7 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
         });
       if (!res.ok) throw new Error(res.status === 404 ? (linkToken ? tr('This link is no longer valid. Use the latest email from your artist.') : tr('Booking not found.')) : res.status === 403 ? tr('Please sign in with the email address your artist sent this booking to.') : tr('Unable to load your booking. Please try again.'));
       const data = await res.json();
+      setPageCurrency(data?.currency);
       setBooking(data);
       if (receiptOnly || ['confirmed', 'completed', 'requires_confirmation', 'awaiting_payment', 'awaiting_deposit'].includes(data.status)) {
         setView('receipt');
@@ -102,7 +104,7 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
       setChosen(current => (current && open.includes(current) ? current : open.length === 1 ? open[0] : null));
       if (linkToken && data.deposit_required) {
         const p = await fetch(`${BACKEND_URL}/bookings/${id}/proposal/payment?t=${encodeURIComponent(linkToken)}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
-        if (p?.deposit_amount) setPayment(p);
+        if (p?.deposit_amount) { setPageCurrency(p?.deposit_options?.currency); setPayment(p); }
       }
       setView('selecting');
     } catch (e) {

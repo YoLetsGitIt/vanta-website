@@ -2,12 +2,12 @@
 // Rules: "Vanta booking fee" only, never "card fee", "surcharge" or "processing".
 
 import { dateLocale, tr } from '../../../lib/i18n.mjs';
+import { formatAmount } from '../../../lib/money.mjs';
 
 export const BACKEND_URL = 'https://inkspire-backend-xa2a.onrender.com';
 
 export function money(n) {
-  const v = Number(n || 0);
-  return `$${v.toFixed(Number.isInteger(v) ? 0 : 2)}`;
+  return formatAmount(n, { short: true });
 }
 
 export function noticeText(hours) {
