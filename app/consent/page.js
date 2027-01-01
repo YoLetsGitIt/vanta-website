@@ -491,6 +491,7 @@ const s = {
   // width/margin: the site's global `main` rule (marketing pages) would make it 92vw and centred.
   page: {
     width: '100%', margin: 0,
+    overflowWrap: 'anywhere', // a very long studio name breaks instead of running off the screen
     minHeight: '100dvh',
     display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
     background: 'var(--page)',

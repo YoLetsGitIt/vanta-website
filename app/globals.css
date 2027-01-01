@@ -3282,6 +3282,12 @@ select.bk-input { height: 48px; padding-top: 0; padding-bottom: 0; }
    (back, title, step), the step's action pinned at the bottom, steps that slide in, and
    press feedback on every control. */
 .bk-app { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: contain; }
+/* A very long artist or studio name with no spaces breaks onto the next line instead of
+   running off the screen. Ordinary words never break. */
+.bk-app, .booking-page { overflow-wrap: anywhere; }
+/* Client pages in Korean break lines at spaces, not in the middle of a word (자동으로, not 자 / 동으로).
+   Only client pages switch the page language, so the rest of the site is untouched. */
+html:lang(ko) { word-break: keep-all; }
 .bk-shell { min-height: 100%; display: flex; flex-direction: column; }
 .bk-main {
   flex: 1 0 auto;
