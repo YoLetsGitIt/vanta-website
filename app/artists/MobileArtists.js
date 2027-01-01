@@ -10,6 +10,7 @@ import BookingPagePreview, { stepForSetting } from './BookingPagePreview';
 import { useEffect, useRef, useState } from 'react';
 import a from './artists.module.css';
 import m from './mobile.module.css';
+import CopyrightYear from '../../components/CopyrightYear';
 import {
   appStore, androidBeta, artist, work, useIsAndroid, Downloads, BookingFormPreview, DaySheet, heroDay, fullDay,
   questions, typicalSetup, ClientPreview, TryBadge, LiveLabel, SettingIcon, useQuizGate, SessionTypeScreens, AllSettings, formQuestions, formGroups, modes,
@@ -530,7 +531,7 @@ export default function MobileArtists() {
     <footer className={m.footer}>
       <a href="/" aria-label="Vanta home" className={m.footerMark}>vanta</a>
       <nav aria-label="Footer"><a href="/">Vanta for clients</a><a href="/studio">Vanta Studio</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@vanta.tattoo">Contact</a></nav>
-      <span>© {new Date().getFullYear()} Vanta Ink</span>
+      <span>© <CopyrightYear /> Vanta Ink</span>
     </footer>
 
     {/* Under the thumb: before the questions are answered, the app and a Get button; after, a tab bar for the

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { afterSiteIntro } from '../lib/siteIntro';
+import CopyrightYear from '../components/CopyrightYear';
 import styles from './home.module.css';
 
 const appStore = 'https://apps.apple.com/au/app/vanta-find-your-next-tattoo/id6760996738';
@@ -501,7 +502,7 @@ export default function HomePage() {
     <footer className={styles.footer}>
       <a href="/" aria-label="Vanta home" className={styles.footerMark}>vanta</a>
       <div className={styles.footerBottom}>
-        <span>© {new Date().getFullYear()} Vanta Ink</span>
+        <span>© <CopyrightYear /> Vanta Ink</span>
         <nav aria-label="Footer"><a href="/artists">Vanta Artist</a><a href="/studio">Vanta Studio</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@vanta.tattoo">Contact</a></nav>
       </div>
     </footer>

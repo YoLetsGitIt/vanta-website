@@ -5,6 +5,7 @@ import styles from './studio.module.css';
 import bento from './bento.module.css';
 import { bentoTiles } from './StudioBento';
 import StudioHero from './StudioHero';
+import CopyrightYear from '../../components/CopyrightYear';
 
 const studioApp = (process.env.NEXT_PUBLIC_STUDIO_URL || 'https://studio.vanta.tattoo').replace(/\/$/, '');
 const links = { signup: `${studioApp}/signup/`, signin: `${studioApp}/signin/`, pricing: '/pricing' };
@@ -91,7 +92,7 @@ export default function StudioPage() {
     <footer className={styles.footer}>
       <a href="/" aria-label="Vanta home" className={styles.footerMark}>vanta</a>
       <div className={styles.footerBottom}>
-        <span>© {new Date().getFullYear()} Vanta Ink</span>
+        <span>© <CopyrightYear /> Vanta Ink</span>
         <nav aria-label="Footer"><a href="/">Vanta for clients</a><a href="/artists">Vanta Artist</a><a href="/pricing">Pricing</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@vanta.tattoo">Contact</a></nav>
       </div>
     </footer>

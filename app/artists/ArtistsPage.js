@@ -3,6 +3,7 @@
 import { appScreens } from './AppScreens';
 import { useEffect, useRef, useState } from 'react';
 import styles from './artists.module.css';
+import CopyrightYear from '../../components/CopyrightYear';
 
 export const appStore = 'https://apps.apple.com/au/app/vanta-find-your-next-tattoo/id6760996738';
 // The Android app is a closed beta on Google Play: only invited testers can install it, and the Play
@@ -639,7 +640,7 @@ export default function ArtistsPage() {
     <footer className={styles.footer}>
       <a href="/" aria-label="Vanta home" className={styles.footerMark}>vanta</a>
       <div className={styles.footerBottom}>
-        <span>© {new Date().getFullYear()} Vanta Ink</span>
+        <span>© <CopyrightYear /> Vanta Ink</span>
         <nav aria-label="Footer"><a href="/">Vanta for clients</a><a href="/studio">Vanta Studio</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@vanta.tattoo">Contact</a></nav>
       </div>
     </footer>
