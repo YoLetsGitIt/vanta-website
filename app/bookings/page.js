@@ -6,7 +6,7 @@ import { flashBookingState, flashNotice, flashPrefill, flashPriceLabel, isFlashR
 import { bookingStudios, scheduleForStudio, windowsFitSchedule, windowsInDayOrder } from '../../lib/booking-studios.mjs';
 import { formQuestion, parsePreviewForm } from '../../lib/booking-form.mjs';
 import { depositCharge, money, payWays, BOOKING_FEE_NOTE, BOOKING_FEE_COVERED_NOTE } from '../../lib/booking-fee.mjs';
-import { formatLength, formatMoney, formatWhen, paymentReturn, returnURL, todayIn } from '../../lib/booking-instant.mjs';
+import { formatLength, formatMoney, formatWhen, formatWhenNoted, paymentReturn, returnURL, todayIn } from '../../lib/booking-instant.mjs';
 import InstantTimePicker from '../../components/InstantTimePicker';
 import { clearOpenTimes, monthOf as openTimesMonth, prefetchMonth, timesPlace } from '../../lib/open-times.mjs';
 import AppPromo from '../../components/AppPromo';
@@ -2431,6 +2431,8 @@ function StepContact({ first, setFirst, last, setLast, email, setEmail, phoneCou
 // ─── Step 4: Review ──────────────────────────────────────────────────────────
 
 function StepReview({ sessionType, appointment, picked, designDetails, bodyLocations, size, skinTone, colourStyle, colourDetails, notes, photoPreviews, availabilityWindows, pushToLater, earliestDate, name, email, phone, smsReminders, studio, instant }) {
+  // The client's own time zone, to say which clock the appointment time is on when it differs.
+  const viewerZone = typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : '';
   const st = SESSION_TYPES.find(t => t.value === sessionType);
   const colourValue = sessionType === 'piercing' ? '' : colourStyle === 'Color' && colourDetails ? `${tr('Colour')} — ${colourDetails}` : colourLabel(colourStyle);
 
@@ -2518,14 +2520,14 @@ function StepReview({ sessionType, appointment, picked, designDetails, bodyLocat
 
       {instant && <ReviewGroup title={tr('APPOINTMENT')} rows={Number(instant.type.deposit) > 0 ? [
         { label: tr('Type'), value: `${instant.type.name} · ${formatLength(instant.type.duration_minutes)}` },
-        { label: tr('Time'), value: formatWhen(instant.start, instant.zone) },
+        { label: tr('Time'), value: formatWhenNoted(instant.start, instant.zone, viewerZone) },
         { label: tr('Deposit'), value: money(instant.type.deposit) },
         { label: tr('Platform fee'), value: instant.feeAbsorbed ? tr('Covered') : money(depositCharge(instant.type.deposit).fee) },
         { label: tr('Total to pay now'), value: `${money(depositCharge(instant.type.deposit, { fee_absorbed: instant.feeAbsorbed }).total)} AUD` },
       ] : [
         // A free appointment: nothing to pay.
         { label: tr('Type'), value: `${instant.type.name} · ${formatLength(instant.type.duration_minutes)}` },
-        { label: tr('Time'), value: formatWhen(instant.start, instant.zone) },
+        { label: tr('Time'), value: formatWhenNoted(instant.start, instant.zone, viewerZone) },
         { label: tr('Price'), value: tr('Free · nothing to pay') },
       ]} />}
       {instant && Number(instant.type.deposit) > 0 && <p style={{ ...s.muted, fontSize: 12, margin: '-8px 0 20px' }}>{tr(instant.feeAbsorbed ? BOOKING_FEE_COVERED_NOTE : BOOKING_FEE_NOTE)} {payWays(false)}</p>}
