@@ -13,6 +13,7 @@ import { dateLocale, msg, tr, zoneLabel } from '../../../lib/i18n.mjs';
 import { trParts, useLang } from '../../../lib/useLang';
 import AppShell from '../../../components/AppShell';
 import { formatLength } from '../../../lib/booking-instant.mjs';
+import { setPageCurrency } from '../../../lib/money.mjs';
 
 const BACKEND_URL = 'https://inkspire-backend-xa2a.onrender.com';
 
@@ -148,6 +149,7 @@ export default function BookingSelectionClient() {
         }
         if (!res.ok) throw new Error(tr('Unable to load booking'));
         const data = await res.json();
+        setPageCurrency(data?.studio?.currency || data?.booking?.currency);
         setCtx(data);
         if (data.studio?.timezone) {
           const studioMonth = todayInZone(data.studio.timezone);

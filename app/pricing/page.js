@@ -1,6 +1,7 @@
 import SitePage from '@/components/SitePage';
 import styles from './pricing.module.css';
 import StudioPlan, { PlanFaq } from '@/components/StudioPlan';
+import PricingFees from './PricingFees';
 
 const studioApp = (process.env.NEXT_PUBLIC_STUDIO_URL || 'https://studio.vanta.tattoo').replace(/\/$/, '');
 const signup = `${studioApp}/signup/`;
@@ -19,9 +20,6 @@ export const metadata = {
 };
 export const viewport = { themeColor: '#f3f3f1' };
 
-// A worked example of a deposit paid through Vanta when the client pays the booking fee (3% + A$0.50).
-const example = [['Deposit', 'A$100.00'], ['Platform fee', 'A$3.50'], ['Client pays', 'A$103.50', true], ['Your studio receives', 'A$100.00', true]];
-
 export default function PricingPage() {
   return <SitePage label="Vanta Studio pricing" cta={{ href: signup, label: 'Start free trial' }}>
     <a className={styles.back} href="/studio">← Vanta Studio</a>
@@ -39,18 +37,6 @@ export default function PricingPage() {
       <PlanFaq className={styles.faq}/>
     </div>
 
-    <section className={styles.fees} aria-labelledby="fees-heading">
-      <div className={styles.copy}>
-        <p className={styles.kicker}>Deposits</p>
-        <h2 id="fees-heading">Deposits through Vanta</h2>
-        <p>Deposits paid by card or PayTo through Vanta carry a platform fee of 3% + A$0.50, shown with the total before the client pays, so your studio receives the deposit in full. Deposits paid by PayID or bank transfer straight to your studio have no platform fee.</p>
-        <p>Want clients to see only the deposit? Your studio can cover the fee instead, in Settings → Payments.</p>
-        <p className={styles.muted}>The platform fee is separate from your studio plan.</p>
-      </div>
-      <div className={styles.example}>
-        <p className={styles.exampleHead} id="fee-example">Example: an A$100 deposit</p>
-        <dl aria-labelledby="fee-example">{example.map(([term, value, strong]) => <div key={term} data-strong={strong || undefined}><dt>{term}</dt><dd>{value}</dd></div>)}</dl>
-      </div>
-    </section>
+    <PricingFees/>
   </SitePage>;
 }
