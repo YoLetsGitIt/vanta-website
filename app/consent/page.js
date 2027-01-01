@@ -318,7 +318,7 @@ function ConsentForm() {
               {t.requires_signature && (
                 <div style={{ marginTop: '1.25rem' }}>
                   <p style={{ ...s.label, marginBottom: '0.4rem' }}>
-                    {isMinor && t.requires_minor_guardian ? tr('Client signature') : tr('Signature')} <span style={{ color: 'var(--danger)' }}>*</span>
+                    {isMinor && t.requires_minor_guardian ? tr('Client signature') : tr('Signature')}{'\u00a0'}<span style={{ color: 'var(--danger)' }}>*</span>
                   </p>
                   <p style={{ ...s.hint, margin: '0 0 0.5rem' }}>{tr('By signing, I agree that my electronic signature is legally binding and I consent to sign this form electronically.')}</p>
                   <ConsentSignaturePad onCapture={blob => setSigBlob(t.id, blob)} />
@@ -336,16 +336,16 @@ function ConsentForm() {
                       <ConsentFormField key={field.id} field={field} value={ts.answers?.[field.id] ?? ''} onChange={v => setAnswer(t.id, field.id, v)} />
                     ))}
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-                      <label style={{ ...s.label, display: 'block' }}>{tr('Parent first name')} <span style={{ color: 'var(--danger)' }}>*</span>
+                      <label style={{ ...s.label, display: 'block' }}>{tr('Parent first name')}{'\u00a0'}<span style={{ color: 'var(--danger)' }}>*</span>
                         <input style={{ ...s.input, marginTop: '0.3rem' }} type="text" autoComplete="off" value={guardianFirst} onChange={e => setGuardianFirst(e.target.value)} />
                       </label>
-                      <label style={{ ...s.label, display: 'block' }}>{tr('Parent last name')} <span style={{ color: 'var(--danger)' }}>*</span>
+                      <label style={{ ...s.label, display: 'block' }}>{tr('Parent last name')}{'\u00a0'}<span style={{ color: 'var(--danger)' }}>*</span>
                         <input style={{ ...s.input, marginTop: '0.3rem' }} type="text" autoComplete="off" value={guardianLast} onChange={e => setGuardianLast(e.target.value)} />
                       </label>
                     </div>
                     <PhotoIdField label={tr('Parent photo ID')} hint={tr('A clear photo of the parent or guardian’s driver’s licence, passport or other photo ID. Only the studio can see it.')} required value={guardianId} onChange={setGuardianId} labelStyle={{ ...s.label, marginBottom: 0 }} accent="var(--highlight)" />
                     <div>
-                      <p style={{ ...s.label, marginBottom: '0.4rem' }}>{tr('Parent signature')} <span style={{ color: 'var(--danger)' }}>*</span></p>
+                      <p style={{ ...s.label, marginBottom: '0.4rem' }}>{tr('Parent signature')}{'\u00a0'}<span style={{ color: 'var(--danger)' }}>*</span></p>
                       <ConsentSignaturePad onCapture={blob => setGuardianSigBlob(t.id, blob)} />
                     </div>
                   </div>
@@ -400,7 +400,7 @@ function ConsentFormField({ field, value, onChange }) {
             }}
           />
           <span style={{ fontSize: '0.83rem', color: 'rgba(var(--ink-rgb), 0.8)', lineHeight: 1.6 }}>
-            {field.label}{field.required && <span style={{ color: 'var(--danger)', marginLeft: 2 }}>*</span>}
+            {field.label}{field.required && <span style={{ color: 'var(--danger)', marginLeft: 2 }}>{'\u2060'}*</span>}
           </span>
         </label>
       );
@@ -408,7 +408,7 @@ function ConsentFormField({ field, value, onChange }) {
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
           <span style={s.label}>
-            {field.label}{field.required && <span style={{ color: 'var(--danger)', marginLeft: 2 }}>*</span>}
+            {field.label}{field.required && <span style={{ color: 'var(--danger)', marginLeft: 2 }}>{'\u2060'}*</span>}
           </span>
           <div style={{ display: 'flex', gap: '0.5rem' }}>
             {['Yes', 'No'].map(opt => (
@@ -428,7 +428,7 @@ function ConsentFormField({ field, value, onChange }) {
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
           <span style={s.label}>
-            {field.label}{field.required && <span style={{ color: 'var(--danger)', marginLeft: 2 }}>*</span>}
+            {field.label}{field.required && <span style={{ color: 'var(--danger)', marginLeft: 2 }}>{'\u2060'}*</span>}
           </span>
           <textarea
             style={{ ...s.input, minHeight: 72, resize: 'vertical' }}
@@ -442,7 +442,7 @@ function ConsentFormField({ field, value, onChange }) {
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
           <span style={s.label}>
-            {field.label}{field.required && <span style={{ color: 'var(--danger)', marginLeft: 2 }}>*</span>}
+            {field.label}{field.required && <span style={{ color: 'var(--danger)', marginLeft: 2 }}>{'\u2060'}*</span>}
           </span>
           <input type="text" style={s.input} value={value} onChange={e => onChange(e.target.value)} placeholder={tr('Your answer…')} />
         </div>

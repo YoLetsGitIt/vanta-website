@@ -68,8 +68,8 @@ html[data-link-theme='light'] {
   --gold-rgb: 125, 108, 67;
   --gold-soft-rgb: 58, 51, 38;
   --danger: #c0392b;
-  --success: #1f8a52;
-  --success-rgb: 31, 138, 82;
+  --success: #187845; /* 5.5:1 on white, 4.9:1 on its own pale tint (consent badge); was #1f8a52, 4.4:1 */
+  --success-rgb: 24, 120, 69;
   --warning: #955004; /* 5:1 on its own light amber tint (estimate tag, waiver badge, reschedule notice); was #a95a06, 4.1:1 */
   --info: #4f46e5;
 }
