@@ -10,7 +10,7 @@ const content = 'body > div[style*="contents"]';
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
   });
   try {
-    for (const path of ['/', '/artists', '/studio', '/pricing', '/signup', '/bookings', '/consent', '/privacy', '/terms']) {
+    for (const path of ['/', '/artists', '/studio', '/pricing', '/signup', '/privacy', '/terms']) {
       const context = await browser.newContext({ viewport: { width: path === '/artists' ? 390 : 1280, height: 900 } });
       const page = await context.newPage();
       const errors = [];
@@ -45,6 +45,17 @@ const content = 'body > div[style*="contents"]';
       console.log(`PASS ${path}: complete sequence, fade, usable content and session persistence`);
     }
 
+    // Clients opening a booking or consent link go straight to their task: no intro.
+    for (const path of ['/bookings', '/consent']) {
+      const context = await browser.newContext();
+      const page = await context.newPage();
+      await page.goto(base + path);
+      await page.waitForTimeout(600);
+      assert.equal(await page.locator(intro).count(), 0, `${path}: no intro`);
+      await context.close();
+    }
+    console.log('PASS booking and consent pages: intro skipped');
+
     const reduced = await browser.newContext({ reducedMotion: 'reduce' });
     const reducedPage = await reduced.newPage();
     await reducedPage.goto(base + '/artists');
@@ -63,7 +74,8 @@ const content = 'body > div[style*="contents"]';
     });
     const studioPage = await studio.newPage();
     await studioPage.goto('http://studio.vanta.tattoo/');
-    await studioPage.locator('[data-motion="true"]').waitFor();
+    await studioPage.locator('h1').first().waitFor();
+    await studioPage.waitForTimeout(600);
     assert.equal(await studioPage.locator(intro).count(), 0);
     assert.equal(await studioPage.locator(content).getAttribute('inert'), null);
     assert.equal(await studioPage.evaluate(() => sessionStorage.getItem('vanta-intro-seen')), null);

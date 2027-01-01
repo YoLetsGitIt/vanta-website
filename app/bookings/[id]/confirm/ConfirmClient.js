@@ -12,7 +12,6 @@ import { dateLocale, tr } from '../../../../lib/i18n.mjs';
 import { useLang } from '../../../../lib/useLang';
 import AppShell, { shell } from '../../../../components/AppShell';
 import { formatLength } from '../../../../lib/booking-instant.mjs';
-import { setPageCurrency } from '../../../../lib/money.mjs';
 
 const BACKEND_URL = 'https://inkspire-backend-xa2a.onrender.com';
 
@@ -84,7 +83,6 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
         });
       if (!res.ok) throw new Error(res.status === 404 ? (linkToken ? tr('This link is no longer valid. Use the latest email from your artist.') : tr('Booking not found.')) : res.status === 403 ? tr('Please sign in with the email address your artist sent this booking to.') : tr('Unable to load your booking. Please try again.'));
       const data = await res.json();
-      setPageCurrency(data?.currency);
       setBooking(data);
       if (receiptOnly || ['confirmed', 'completed', 'requires_confirmation', 'awaiting_payment', 'awaiting_deposit'].includes(data.status)) {
         setView('receipt');
@@ -104,7 +102,7 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
       setChosen(current => (current && open.includes(current) ? current : open.length === 1 ? open[0] : null));
       if (linkToken && data.deposit_required) {
         const p = await fetch(`${BACKEND_URL}/bookings/${id}/proposal/payment?t=${encodeURIComponent(linkToken)}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null);
-        if (p?.deposit_amount) { setPageCurrency(p?.deposit_options?.currency); setPayment(p); }
+        if (p?.deposit_amount) setPayment(p);
       }
       setView('selecting');
     } catch (e) {
@@ -278,6 +276,13 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
                 </button>
               ))}
             </div>
+            {/* A studio's offer: if none of these suit, the client says when they're free instead. */}
+            {/^https?:\/\//.test(booking.other_times_url || '') && (
+              <p style={{ margin: '-16px 0 28px', fontSize: 14, color: 'rgba(var(--ink-rgb), 0.65)' }}>
+                {tr('None of these times work?')}{' '}
+                <a href={booking.other_times_url} style={{ color: 'var(--ink)', fontWeight: 600 }}>{tr('Tell us when suits you')}</a>
+              </p>
+            )}
 
             {(Number(booking.estimated_quote) > 0 || Number(booking.proposed_duration_minutes) > 0) && (
               <div style={{ display: 'grid', gap: 10, marginBottom: 24 }}>
@@ -312,8 +317,8 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
 
         {view === 'paying' && booking && chosen && payment && (() => {
           const options = payment.deposit_options || {};
-          // Paid through Vanta or straight to the studio, never both on one page.
-          const manual = !options.card && hasManualDeposit(options) ? options.manual : null;
+          // Card / PayTo through Stripe and the studio's own PayID / bank details, whichever it takes.
+          const manual = hasManualDeposit(options) ? options.manual : null;
           const amount = Number(payment.deposit_amount);
           const charge = depositCharge(amount, options);
           const hasBank = manual && manual.bank_account_name && manual.bank_bsb && manual.bank_account_number;
@@ -337,6 +342,7 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
               )}
               {manual && (
                 <>
+                  {options.card && <p style={{ margin: '20px 0 0', fontSize: 14, lineHeight: 1.5, color: 'rgba(var(--ink-rgb), 0.7)' }}>{tr('Or pay the {deposit} deposit straight to the studio by PayID or bank transfer, with no platform fee.', { deposit: money(amount) })}</p>}
                   <ManualDepositDetails options={options} amount={amount} />
                   <div style={{ display: 'grid', gap: 10, marginTop: 20 }}>
                     {manual.payid && (

@@ -10,6 +10,7 @@ import AddressFields, { EMPTY_ADDRESS, addressProblem } from '@/components/Addre
 import { addressAnswers, addressFieldOf, withAddressField } from '@/lib/consent-address';
 import AppPromo from '../../components/AppPromo';
 import { validEmail, EMAIL_ERROR } from '../../lib/email.mjs';
+import { guardianFieldsOf, answersToSend, missingGuardianAnswer, clientFields } from '../../lib/guardianForm.mjs';
 import { dateLocale, tr } from '../../lib/i18n.mjs';
 import { trParts, useLang } from '../../lib/useLang';
 import SignaturePad from '@/components/SignaturePad';
@@ -49,12 +50,12 @@ async function photoIdUploadSign(studioId, file, token) {
   return data;
 }
 
-async function submitPublicConsent(token, submissions, signerName, dob) {
+async function submitPublicConsent(token, submissions, signerName, dob, phone) {
   const resource = token.startsWith('bc_') ? 'booking-consent' : 'consent';
   const res = await fetch(`${BACKEND}/public/${resource}/${encodeURIComponent(token)}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ submissions, signer_name: signerName, dob }),
+    body: JSON.stringify({ submissions, signer_name: signerName, dob, phone }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error ?? tr('Failed to submit consent'));
@@ -70,12 +71,15 @@ function ConsentForm() {
   const [lastName, setLastName] = useState('');
   const signerName = joinName(firstName, lastName);
   const [dateOfBirth, setDateOfBirth] = useState('');
+  const [phone, setPhone] = useState('');
   const [loadErr, setLoadErr]     = useState('');
   const [templateState, setTemplateState] = useState({});
   // A studio consent form can ask for the address: asked at the first form's address field, given to every form that asks.
   const [address, setAddress] = useState(EMPTY_ADDRESS);
-  const [guardianName, setGuardianName]           = useState('');
-  const [guardianRelationship, setGuardianRelationship] = useState('Parent');
+  const [guardianFirst, setGuardianFirst] = useState('');
+  const [guardianLast, setGuardianLast] = useState('');
+  const guardianName = `${guardianFirst.trim()} ${guardianLast.trim()}`.trim();
+  const [guardianRelationship, setGuardianRelationship] = useState('');
   const [guardianEmail, setGuardianEmail]         = useState('');
   const [guardianPhone, setGuardianPhone]         = useState('');
   const [guardianSigBlobs, setGuardianSigBlobs]   = useState({});
@@ -125,10 +129,11 @@ function ConsentForm() {
       setSubmitErr('Please enter your first name, last name and date of birth.');
       return;
     }
+    if (phone.replace(/\D/g, '').length < 7) { setSubmitErr(tr('Please enter a valid phone number.')); return; }
 
     for (const t of templates) {
       const ts = templateState[t.id] ?? {};
-      for (const field of (t.fields ?? [])) {
+      for (const field of clientFields(t, isMinor)) {
         if (field.type === 'address') {
           const problem = addressProblem(address, field.required);
           if (problem) { setSubmitErr(`${field.label || tr('Address')}: ${problem.charAt(0).toLowerCase()}${problem.slice(1)}`); return; }
@@ -144,7 +149,9 @@ function ConsentForm() {
         return;
       }
       if (isMinor && t.requires_minor_guardian) {
-        if (!guardianName.trim()) { setSubmitErr('Please provide the guardian\'s name.'); return; }
+        if (!guardianFirst.trim() || !guardianLast.trim()) { setSubmitErr(tr('Please give the parent’s first and last name.')); return; }
+        const missing = missingGuardianAnswer(t, ts.answers, isMinor);
+        if (missing) { setSubmitErr(`Please fill in: ${missing.label}`); return; }
         if (!guardianId) { setSubmitErr(tr('Please add a photo of the parent or guardian’s ID.')); return; }
         if (guardianEmail.trim() && !validEmail(guardianEmail)) { setSubmitErr(tr('Guardian email: {error}', { error: tr(EMAIL_ERROR) })); return; }
         if (!guardianSigBlobs[t.id]) { setSubmitErr(tr('Guardian signature required for “{form}”.', { form: t.name })); return; }
@@ -175,7 +182,7 @@ function ConsentForm() {
         if (needsGuardian && guardianSigBlobs[t.id]) guardianSigPath = await uploadSig(guardianSigBlobs[t.id]);
         submissions.push({
           template_id:            t.id,
-          answers:                { ...await uploadPhotoIdAnswers(ts.answers ?? {}, file => photoIdUploadSign(info.studio_id, file, token)), ...addressAnswers(addressFieldOf(t), address) },
+          answers:                { ...await uploadPhotoIdAnswers(answersToSend(t, ts.answers, isMinor), file => photoIdUploadSign(info.studio_id, file, token)), ...addressAnswers(addressFieldOf(t), address) },
           is_minor:               isMinor,
           client_signature_path:  clientSigPath,
           guardian_name:          needsGuardian ? guardianName : '',
@@ -187,7 +194,7 @@ function ConsentForm() {
         });
       }
 
-      await submitPublicConsent(token, submissions, signerName.trim(), dateOfBirth);
+      await submitPublicConsent(token, submissions, signerName.trim(), dateOfBirth, phone.trim());
       setDone(true);
     } catch (e) {
       setSubmitErr(e.message);
@@ -249,6 +256,15 @@ function ConsentForm() {
           <div style={s.label}>{tr('Date of birth')}
             <DateOfBirthInput style={s.input} value={dateOfBirth} onChange={setDateOfBirth} disabled={Boolean(info.dob)} />
           </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 }}>
+            {/* The link was sent to this address; it's who the form is recorded for. */}
+            <label style={s.label}>{tr('Email')}
+              <input style={{ ...s.input, opacity: 0.7 }} type="email" value={info.email ?? ''} readOnly aria-readonly="true" />
+            </label>
+            <label style={s.label}>{tr('Phone')}
+              <input style={s.input} type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} required />
+            </label>
+          </div>
         </div>
         {templates.length === 0 && (
           <p style={s.muted}>
@@ -268,7 +284,7 @@ function ConsentForm() {
               </div>
 
               <div style={s.fieldStack}>
-                {(t.fields ?? []).map(field => field.type === 'address' ? (
+                {clientFields(t, isMinor).map(field => field.type === 'address' ? (
                   // Asked once, in the first form that asks; later forms are given it.
                   templates.find(x => addressFieldOf(x)) === t && field === addressFieldOf(t) ? (() => {
                     const required = templates.some(x => addressFieldOf(x)?.required);
@@ -301,34 +317,23 @@ function ConsentForm() {
                 <div style={s.guardianBox}>
                   <p style={s.guardianTitle}>{tr('Parent / Guardian Consent Required')}</p>
                   <p style={{ fontSize: '0.8rem', color: 'rgba(var(--ink-rgb), 0.55)', margin: '0 0 0.75rem', lineHeight: 1.55 }}>
-                    {tr('The client is under 18. A parent or legal guardian must give their details and a photo of their ID, and sign below.')}
+                    {tr('The client is under 18. A parent or legal guardian must give their name and a photo of their ID, and sign below.')}
                   </p>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                    {guardianFieldsOf(t, isMinor).map(field => (
+                      <ConsentFormField key={field.id} field={field} value={ts.answers?.[field.id] ?? ''} onChange={v => setAnswer(t.id, field.id, v)} />
+                    ))}
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-                      <div>
-                        <p style={{ ...s.label, marginBottom: '0.3rem' }}>{tr('Guardian name')} <span style={{ color: 'var(--danger)' }}>*</span></p>
-                        <input style={s.input} type="text" value={guardianName} onChange={e => setGuardianName(e.target.value)} placeholder={tr('Full name')} />
-                      </div>
-                      <div>
-                        <p style={{ ...s.label, marginBottom: '0.3rem' }}>{tr('Relationship')}</p>
-                        <select style={s.input} value={guardianRelationship} onChange={e => setGuardianRelationship(e.target.value)}>
-                          <option value="Parent">{tr('Parent')}</option>
-                          <option value="Legal Guardian">{tr('Legal Guardian')}</option>
-                          <option value="Other">{tr('Other')}</option>
-                        </select>
-                      </div>
+                      <label style={{ ...s.label, display: 'block' }}>{tr('Parent first name')} <span style={{ color: 'var(--danger)' }}>*</span>
+                        <input style={{ ...s.input, marginTop: '0.3rem' }} type="text" autoComplete="off" value={guardianFirst} onChange={e => setGuardianFirst(e.target.value)} />
+                      </label>
+                      <label style={{ ...s.label, display: 'block' }}>{tr('Parent last name')} <span style={{ color: 'var(--danger)' }}>*</span>
+                        <input style={{ ...s.input, marginTop: '0.3rem' }} type="text" autoComplete="off" value={guardianLast} onChange={e => setGuardianLast(e.target.value)} />
+                      </label>
                     </div>
+                    <PhotoIdField label={tr('Parent photo ID')} hint={tr('A clear photo of the parent or guardian’s driver’s licence, passport or other photo ID. Only the studio can see it.')} required value={guardianId} onChange={setGuardianId} labelStyle={{ ...s.label, marginBottom: 0 }} accent="var(--highlight)" />
                     <div>
-                      <p style={{ ...s.label, marginBottom: '0.3rem' }}>{tr('Guardian email')}</p>
-                      <input style={s.input} type="email" value={guardianEmail} onChange={e => setGuardianEmail(e.target.value)} placeholder="guardian@example.com" />
-                    </div>
-                    <div>
-                      <p style={{ ...s.label, marginBottom: '0.3rem' }}>{tr('Guardian phone')}</p>
-                      <input style={s.input} type="tel" value={guardianPhone} onChange={e => setGuardianPhone(e.target.value)} placeholder={tr('Phone number')} />
-                    </div>
-                    <PhotoIdField label={tr('Parent or guardian photo ID')} hint={tr('A clear photo of the parent or guardian’s driver’s licence, passport or other photo ID. Only the studio can see it.')} required value={guardianId} onChange={setGuardianId} labelStyle={{ ...s.label, marginBottom: 0 }} accent="var(--highlight)" />
-                    <div>
-                      <p style={{ ...s.label, marginBottom: '0.4rem' }}>{tr('Guardian signature')} <span style={{ color: 'var(--danger)' }}>*</span></p>
+                      <p style={{ ...s.label, marginBottom: '0.4rem' }}>{tr('Parent signature')} <span style={{ color: 'var(--danger)' }}>*</span></p>
                       <ConsentSignaturePad onCapture={blob => setGuardianSigBlob(t.id, blob)} />
                     </div>
                   </div>

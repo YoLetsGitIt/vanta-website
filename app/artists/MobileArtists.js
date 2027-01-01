@@ -10,9 +10,8 @@ import BookingPagePreview, { stepForSetting } from './BookingPagePreview';
 import { useEffect, useRef, useState } from 'react';
 import a from './artists.module.css';
 import m from './mobile.module.css';
+import FooterMark from '@/components/FooterMark';
 import CopyrightYear from '../../components/CopyrightYear';
-import { gstNote, planAmount } from '@/lib/planPrices.mjs';
-import { usePlans } from '@/lib/usePlans';
 import {
   appStore, androidBeta, artist, work, useIsAndroid, Downloads, BookingFormPreview, DaySheet, heroDay, fullDay,
   questions, typicalSetup, ClientPreview, TryBadge, LiveLabel, SettingIcon, useQuizGate, SessionTypeScreens, AllSettings, formQuestions, formGroups, modes,
@@ -407,7 +406,6 @@ function Work() {
 function Pro() {
   const [focus, setFocus] = useState('remind');
   const [plan, setPlan] = useState('pro');
-  const { pro } = usePlans();
   const perk = proPerks.find(item => item.key === focus);
   return <section id="m-pro" className={m.pro} aria-labelledby="m-pro-heading">
     <header className={m.head}>
@@ -423,11 +421,11 @@ function Pro() {
       <p className={a.bioLink} data-on={focus === 'link' ? 'true' : undefined}><span>Link in bio</span><b>mia.vanta.tattoo</b></p>
     </div>
     <div className={m.planCard}>
-      <Segmented label="Plans" options={[['free', 'Free'], ['pro', `Pro · ${planAmount(pro.price, pro.currency)}/mo${gstNote(pro)}`]]} value={plan} onChange={setPlan}/>
+      <Segmented label="Plans" options={[['free', 'Free'], ['pro', 'Pro · A$20/mo + GST']]} value={plan} onChange={setPlan}/>
       {plan === 'free'
         ? <ul className={m.planList}><li>Portfolio in the feed</li><li>Booking link and form</li><li>Deposits</li><li>Consent forms</li><li>Confirmation emails</li><li>Calendar</li></ul>
         : <ul className={m.planList}><li>Everything in Free</li><li data-pro="true">Reminder emails</li><li data-pro="true">SMS the day before</li><li data-pro="true">Emails from your inbox</li><li data-pro="true">yourname.vanta.tattoo</li></ul>}
-      <p className={m.planPrice}>{plan === 'free' ? <><b>Free</b> always</> : <><b>{planAmount(pro.price, pro.currency)}</b> a month{gstNote(pro)} · cancel anytime</>}</p>
+      <p className={m.planPrice}>{plan === 'free' ? <><b>Free</b> always</> : <><b>A$20</b> a month + GST · cancel anytime</>}</p>
     </div>
     <p className={m.note}>Turn on Pro any time in the app, under Client notifications. Up to 100 texts every 30 days. Referral months you’ve earned are used first. At a studio on Vanta Studio, the studio covers reminders and SMS for bookings there.</p>
   </section>;
@@ -532,7 +530,7 @@ export default function MobileArtists() {
     </section>
 
     <footer className={m.footer}>
-      <a href="/" aria-label="Vanta home" className={m.footerMark}>vanta</a>
+      <FooterMark className={m.footerMark} />
       <nav aria-label="Footer"><a href="/">Vanta for clients</a><a href="/studio">Vanta Studio</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@vanta.tattoo">Contact</a></nav>
       <span>© <CopyrightYear /> Vanta Ink</span>
     </footer>

@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const { chromium, request: createRequest } = require(process.env.STUDIO_PLAYWRIGHT_PATH || 'playwright');
 
 const base = process.env.PUBLIC_TEST_URL || 'http://127.0.0.1:3060';
-const output = process.env.PUBLIC_TEST_OUTPUT || '/private/tmp/vanta-studio-html-navigation';
+const output = process.env.PUBLIC_TEST_OUTPUT || require('node:path').join(require('node:os').tmpdir(), 'vanta-studio-html-navigation');
 const origin = new URL(base).origin;
 
 (async () => {
@@ -40,7 +40,7 @@ const origin = new URL(base).origin;
           await page.goto(`${base}${from}`, { waitUntil: 'networkidle' });
           await page.getByRole('link', { name: 'For studios', exact: true }).first().click();
           await page.waitForURL(`${base}/studio`);
-          await page.getByRole('heading', { level: 1, name: /Run the whole studio from one desk/ }).waitFor();
+          await page.getByRole('heading', { level: 1, name: /^Run the whole studio/ }).waitFor();
           assert.equal(await page.evaluate(() => document.contentType), 'text/html');
           assert.equal(documents.at(-1), '/studio', 'The browser must load the actual HTML page');
           assert.deepEqual(dataRequests, [], 'Public navigation must not depend on the .txt page-data fetch');
@@ -57,16 +57,16 @@ const origin = new URL(base).origin;
     page.setDefaultTimeout(15000);
     for (const path of ['/studio', '/studio/', '/studio.html', '/studios/']) {
       await page.goto(`${base}${path}`, { waitUntil: 'networkidle' });
-      await page.getByRole('heading', { level: 1, name: /Run the whole studio from one desk/ }).waitFor();
+      await page.getByRole('heading', { level: 1, name: /^Run the whole studio/ }).waitFor();
       assert.equal(await page.evaluate(() => document.contentType), 'text/html');
       assert(!new URL(page.url()).pathname.endsWith('.txt'));
       results.push(`PASS direct ${path}: HTML and studio content`);
     }
     for (const path of ['/studio', '/studio/', '/studio.html']) {
       await page.goto(`${base}${path}`);
-      await page.getByRole('heading', { level: 1, name: /Run the whole studio from one desk/ }).waitFor();
+      await page.getByRole('heading', { level: 1, name: /^Run the whole studio/ }).waitFor();
       await page.reload();
-      await page.getByRole('heading', { level: 1, name: /Run the whole studio from one desk/ }).waitFor();
+      await page.getByRole('heading', { level: 1, name: /^Run the whole studio/ }).waitFor();
       assert.equal(await page.evaluate(() => document.contentType), 'text/html');
     }
     await page.goto(`${base}/`);

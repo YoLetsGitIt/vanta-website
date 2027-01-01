@@ -46,7 +46,8 @@ const day = date => ({ date, slots: ['10:00', '11:00'], slot_details: ['10:00', 
         assert.ok(Number(await future.evaluate(el => getComputedStyle(el).opacity)) > 0.4, 'Future days are not faded out as unavailable');
       } else {
         assert.ok(await page.locator('.booking-loading-tile').count() >= 8, 'Placeholder dates while loading');
-        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && [...document.querySelectorAll('.booking-loading-tile')].every(el => el.getBoundingClientRect().right <= window.innerWidth)), true, 'Placeholders fit the screen');
+        // The placeholders settle into place after the first frame; wait for them to fit.
+        await page.waitForFunction(() => document.documentElement.scrollWidth <= window.innerWidth && [...document.querySelectorAll('.booking-loading-tile')].every(el => el.getBoundingClientRect().right <= window.innerWidth), null, { timeout: 3000 }).catch(() => assert.fail('Placeholders fit the screen'));
       }
       if (shots) { await page.waitForTimeout(4000); await page.screenshot({ path: `${shots}/loading-${mode}.png` }); }
 

@@ -33,7 +33,11 @@ const api = 'https://inkspire-backend-xa2a.onrender.com';
       });
       await page.route('https://storage.example.test/**', route => route.fulfill({ status: 200, body: '' }));
       await page.goto(`${base}/consent?token=bc_test`);
-      await page.getByLabel('Full name', { exact: true }).fill('Test client');
+      // First and last name are separate fields; they go out as one signer name.
+      await page.getByLabel('First name', { exact: true }).fill('Test');
+      await page.getByLabel('Last name', { exact: true }).fill('client');
+      const phone = page.getByLabel('Phone', { exact: true });
+      if (await phone.count()) await phone.fill('0412 345 678');
       await fillDob(page, '1990-01-01');
       await page.getByRole('checkbox').check();
       // Signatures are always drawn; there is no typed option.

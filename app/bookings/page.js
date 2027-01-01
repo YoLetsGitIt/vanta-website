@@ -11,7 +11,7 @@ import InstantTimePicker from '../../components/InstantTimePicker';
 import { clearOpenTimes, monthOf as openTimesMonth, prefetchMonth, timesPlace } from '../../lib/open-times.mjs';
 import AppPromo from '../../components/AppPromo';
 import { canKeepPhotos, keepPhotos, keptPhotos, forgetPhotos } from '../../lib/pending-photos.mjs';
-import { COUNTRIES, DEFAULT_COUNTRY, countriesByName, detectCountry, fullPhone, joinName, splitName, splitPhone, validEmail, validPhone } from '../../lib/booking-contact.mjs';
+import { COUNTRIES, DEFAULT_COUNTRY, fullPhone, joinName, splitName, splitPhone, validEmail, validPhone } from '../../lib/booking-contact.mjs';
 import { offeredTypes, sessionTypeFor, sessionChoicesFor } from '../../lib/booking-types.mjs';
 import { clockTime, stepNeeds, windowLabel, zoneName } from '../../lib/booking-steps.mjs';
 
@@ -22,7 +22,6 @@ import SocialSignIn from '../../components/SocialSignIn';
 import BrandLoader, { Wordmark } from '../../components/BrandLoader';
 import { msg, regionName, tr, trc } from '../../lib/i18n.mjs';
 import { trParts, useLang } from '../../lib/useLang';
-import { currentCurrency, setPageCurrency } from '../../lib/money.mjs';
 
 const REMEMBERED_CONTACT_KEY = 'vanta-booking-contact';
 const BACKEND_URL = process.env.NEXT_PUBLIC_BOOKING_API_URL || 'https://inkspire-backend-xa2a.onrender.com';
@@ -258,11 +257,6 @@ function BookingContent() {
   // Phone: the country code and the number typed; saved as "+61 412 345 678".
   const [phoneCountry, setPhoneCountry] = useState(DEFAULT_COUNTRY);
   const [phoneNumber, setPhoneNumber] = useState('');
-  // Start the phone field in the client's own country (after the page loads, so the
-  // first render matches the server's). A saved or typed number keeps its country.
-  useEffect(() => {
-    setPhoneCountry(c => (c === DEFAULT_COUNTRY ? detectCountry() : c));
-  }, []);
   const contactPhone = fullPhone(phoneCountry, phoneNumber);
   // Accepts a saved phone (or an updater), as prefills give one.
   function setContactPhone(update) {
@@ -358,7 +352,6 @@ function BookingContent() {
       setReferralCode(refData?.referral_code || null);
       const sched = scheduleData?.schedule || [];
       setArtistSchedule(sched);
-      setPageCurrency(instant?.currency);
       setInstantInfo(instant);
       setPlaceInfo(instant);
       setArtistForm(previewForm || formData?.fields || null);
@@ -530,7 +523,8 @@ function BookingContent() {
       isPiercing, designDetails, bodyLocations, tattooSize, skinTone, colourStyle, photoCount: photoFiles.length, notes,
       instantMode, instantChoice, instantStart, studios, selectedStudio, windows: availabilityWindows, schedule: studioSchedule,
       restrictSchedule, pushToLater, earliestDate,
-      first: contactFirst, last: contactLast, email: contactEmail, phoneCountry, phone: phoneNumber, guest, dob: contactDob,
+      // A signed-in client isn't a guest even without ?signin=1 (the form hides the guest-only fields).
+      first: contactFirst, last: contactLast, email: contactEmail, phoneCountry, phone: phoneNumber, guest: guest && !session, dob: contactDob,
       session, createAccount, password: accountPassword, allergies, address: homeAddress,
     });
   }
@@ -1620,6 +1614,7 @@ function StepSessionType({ sessionType, setSessionType, services }) {
             <button
               key={t.value}
               style={{ ...s.sessionCard, ...(selected ? s.sessionCardActive : {}) }}
+              aria-pressed={selected}
               onClick={() => setSessionType(t.value)}
             >
               <div style={{ flex: 1, textAlign: 'left' }}>
@@ -2271,7 +2266,7 @@ function StepContact({ first, setFirst, last, setLast, email, setEmail, phoneCou
               <span aria-hidden="true">{flagOf(country.code)} {country.dial}</span>
               <svg aria-hidden="true" width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
               <select value={phoneCountry} onChange={e => setPhoneCountry(e.target.value)} aria-label={tr('Country code')}>
-                {countriesByName(c => regionName(c.code, c.name)).map(c => <option key={c.code} value={c.code}>{regionName(c.code, c.name)} ({c.dial})</option>)}
+                {COUNTRIES.map(c => <option key={c.code} value={c.code}>{regionName(c.code, c.name)} ({c.dial})</option>)}
               </select>
             </span>
             <input id="contact-phone" type="tel" inputMode="tel" autoComplete="tel-national" enterKeyHint="next"
@@ -2438,8 +2433,8 @@ function StepReview({ sessionType, appointment, picked, designDetails, bodyLocat
         { label: tr('Type'), value: `${instant.type.name} · ${formatLength(instant.type.duration_minutes)}` },
         { label: tr('Time'), value: formatWhen(instant.start, instant.zone) },
         { label: tr('Deposit'), value: money(instant.type.deposit) },
-        { label: tr('Vanta booking fee'), value: instant.feeAbsorbed ? tr('Covered') : money(depositCharge(instant.type.deposit).fee) },
-        { label: tr('Total to pay now'), value: `${money(depositCharge(instant.type.deposit, { fee_absorbed: instant.feeAbsorbed }).total)} ${currentCurrency()}` },
+        { label: tr('Platform fee'), value: instant.feeAbsorbed ? tr('Covered') : money(depositCharge(instant.type.deposit).fee) },
+        { label: tr('Total to pay now'), value: `${money(depositCharge(instant.type.deposit, { fee_absorbed: instant.feeAbsorbed }).total)} AUD` },
       ] : [
         // A free appointment: nothing to pay.
         { label: tr('Type'), value: `${instant.type.name} · ${formatLength(instant.type.duration_minutes)}` },

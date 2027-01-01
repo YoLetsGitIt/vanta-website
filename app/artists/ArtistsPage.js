@@ -3,9 +3,8 @@
 import { appScreens } from './AppScreens';
 import { useEffect, useRef, useState } from 'react';
 import styles from './artists.module.css';
+import FooterMark from '@/components/FooterMark';
 import CopyrightYear from '../../components/CopyrightYear';
-import { gstNote, planAmount } from '@/lib/planPrices.mjs';
-import { usePlans } from '@/lib/usePlans';
 
 export const appStore = 'https://apps.apple.com/au/app/vanta-find-your-next-tattoo/id6760996738';
 // The Android app is a closed beta on Google Play: only invited testers can install it, and the Play
@@ -247,7 +246,7 @@ export const allSettings = [
   { group: 'Deposits and payment', items: [
     ['Require a deposit', 'On or off, and the amount. Clients pay before the booking is confirmed.', true, 'wallet'],
     ['How clients pay', 'Card, Apple Pay and Google Pay, paid out to your Stripe account.', false, 'card'],
-    ['Who pays the Vanta booking fee', 'Added on top of the deposit for the client, or taken out of the deposit by you.', false, 'percent'],
+    ['Who pays the platform fee', 'Added on top of the deposit for the client, or taken out of the deposit by you.', false, 'percent'],
   ] },
   { group: 'Cancellations and reschedules', items: [
     ['Deposit refund', 'Never, or back if they cancel at least 24 hours, 48 hours, 72 hours or 7 days before.', true, 'refund'],
@@ -507,8 +506,6 @@ export function LockPhone({ focus }) {
 
 function VantaPro() {
   const [focus, setFocus] = useState(null);
-  // Vanta Pro where the visitor is: A$20 + GST in Australia, US$20 in the US.
-  const { pro } = usePlans();
   return <section id="vanta-pro" className={styles.pro} aria-labelledby="pro-heading" data-reveal>
     <div className={styles.inner}>
       <div className={styles.proGrid}>
@@ -522,7 +519,7 @@ function VantaPro() {
               </button>
             </li>)}
           </ul>
-          <div className={styles.proPrice}><b>{planAmount(pro.price, pro.currency)}</b><span>a month{gstNote(pro)} · cancel anytime</span></div>
+          <div className={styles.proPrice}><b>A$20</b><span>a month + GST · cancel anytime</span></div>
         </div>
         <div className={styles.lockStage}>
         <LockPhone focus={focus}/>
@@ -531,7 +528,7 @@ function VantaPro() {
       </div>
       <div className={styles.plans}>
         <div><h3>Free <span>always</span></h3><ul><li>Portfolio in the feed</li><li>Booking link and form</li><li>Deposits</li><li>Consent forms</li><li>Confirmation emails</li><li>Calendar</li></ul></div>
-        <div><h3>Vanta Pro <span>{planAmount(pro.price, pro.currency)} a month{gstNote(pro)}</span></h3><ul><li>Everything in Free</li><li data-pro="true">Reminder emails</li><li data-pro="true">SMS the day before</li><li data-pro="true">Emails from your inbox</li><li data-pro="true">yourname.vanta.tattoo</li></ul></div>
+        <div><h3>Vanta Pro <span>A$20 a month + GST</span></h3><ul><li>Everything in Free</li><li data-pro="true">Reminder emails</li><li data-pro="true">SMS the day before</li><li data-pro="true">Emails from your inbox</li><li data-pro="true">yourname.vanta.tattoo</li></ul></div>
       </div>
       <p className={styles.proNote}>Turn on Pro any time in the app, under Client notifications. Pro includes up to 100 texts every 30 days. Referral months you’ve earned are used first. Working at a studio on Vanta Studio? The studio covers reminders and SMS for bookings there.</p>
     </div>
@@ -642,7 +639,7 @@ export default function ArtistsPage() {
     </section>
 
     <footer className={styles.footer}>
-      <a href="/" aria-label="Vanta home" className={styles.footerMark}>vanta</a>
+      <FooterMark className={styles.footerMark} />
       <div className={styles.footerBottom}>
         <span>© <CopyrightYear /> Vanta Ink</span>
         <nav aria-label="Footer"><a href="/">Vanta for clients</a><a href="/studio">Vanta Studio</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@vanta.tattoo">Contact</a></nav>

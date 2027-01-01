@@ -41,7 +41,7 @@ async function open(browser, width, offered) {
       let { c, page, accepts, errors } = await open(browser, width, times);
       await page.getByText('$400.00').waitFor();
       await page.getByText('estimate only').waitFor();
-      await page.getByText('2 hrs 30 min').waitFor();
+      await page.getByText('2 hours 30 min').waitFor();
       const confirm = page.getByRole('button', { name: 'Confirm booking' });
       assert.equal(await confirm.isEnabled(), true, 'Confirm is never a dead button');
       await confirm.click();

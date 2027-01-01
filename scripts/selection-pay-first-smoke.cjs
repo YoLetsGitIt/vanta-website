@@ -45,7 +45,8 @@ const day = date => ({ date, slots: ['10:00', '11:00'], slot_details: ['10:00', 
       await page.getByRole('button', { name: 'Continue', exact: true }).click();
       await page.getByRole('heading', { name: 'Pay your deposit' }).waitFor();
       assert.equal(selects.length, 0, 'Picking a time sends nothing');
-      await page.getByRole('button', { name: 'Pay $60.00 by card' }).waitFor();
+      // Card: the $60.00 deposit plus the platform fee (3% + $0.50) the client pays here.
+      await page.getByRole('button', { name: 'Pay $62.30', exact: true }).waitFor();
       await page.getByText('pay@ink.example').waitFor();
       await page.getByRole('button', { name: 'I’ve paid by PayID' }).click();
       await page.getByRole('heading', { name: 'Booking confirmed' }).waitFor();

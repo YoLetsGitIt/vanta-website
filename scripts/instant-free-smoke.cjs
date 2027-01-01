@@ -48,6 +48,8 @@ const info = { available: true, studio: null, studio_id: null, places: [], timez
       await next.click(); // design questions are all off here
       await page.getByText('It’s free, so there’s nothing to pay', { exact: false }).waitFor();
       if (shots) await page.screenshot({ path: `${shots}/free-time-${width}.png`, fullPage: true });
+      // Pick a day with open times (a dot), then the time.
+      await page.getByRole('grid').getByRole('button', { name: /, \d+ times?$/ }).first().click();
       await page.getByText('10:00 am', { exact: true }).first().click();
       await next.click();
       await page.getByLabel('First name', { exact: true }).fill('Free');
@@ -60,7 +62,7 @@ const info = { available: true, studio: null, studio_id: null, places: [], timez
       await next.click();
       await page.getByRole('heading', { name: 'Review and book' }).waitFor();
       await page.getByText('Free · nothing to pay').waitFor();
-      assert.equal(await page.getByText('Vanta booking fee', { exact: false }).count(), 0, 'No booking fee for a free appointment');
+      assert.equal(await page.getByText('Platform fee', { exact: false }).count(), 0, 'No booking fee for a free appointment');
       if (shots) await page.screenshot({ path: `${shots}/free-review-${width}.png`, fullPage: true });
       await page.getByRole('button', { name: 'Book', exact: true }).click();
       await page.getByRole('heading', { name: 'You’re booked in' }).waitFor();

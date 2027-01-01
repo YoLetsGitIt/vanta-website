@@ -50,11 +50,14 @@ const form = {
       assert.equal(await page.getByRole('button', { name: 'Select placement…' }).count(), 0, 'Placement is off');
       assert.equal(await page.getByRole('radiogroup', { name: 'Skin tone' }).count(), 1, 'Skin tone asked');
       assert.equal(await page.getByText('REFERENCE PHOTOS').count(), 0, 'Photos are off');
-      assert(await next.isDisabled(), 'Size is required');
+      // Continue stays tappable (dimmed); a tap lists what's still needed and stays here.
+      await next.click();
+      await page.getByRole('status').filter({ hasText: /Still needed:.*size/i }).waitFor();
+      assert.equal(await page.getByText('SIZE', { exact: true }).count(), 1, 'Size is required');
       await page.locator('#booking-size').fill('12');
       await page.getByRole('button', { name: 'in', exact: true }).click();
       await page.getByRole('radio', { name: 'Olive' }).click();
-      assert(await next.isEnabled(), 'Design is optional');
+      assert.equal(await page.getByRole('status').filter({ hasText: /Still needed/ }).count(), 0, 'Design is optional');
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'No sideways scroll');
       if (shots) await page.screenshot({ path: `${shots}/form-design-${width}.png`, fullPage: true });
       await next.click();
@@ -77,7 +80,7 @@ const form = {
       await page.getByText('Olive', { exact: true }).waitFor();
       assert.equal(await page.getByText('AVAILABILITY', { exact: true }).count(), 0, 'No empty availability in the review');
       if (shots) await page.screenshot({ path: `${shots}/form-review-${width}.png`, fullPage: true });
-      await page.getByRole('button', { name: 'Send Request', exact: true }).click();
+      await page.getByRole('button', { name: 'Send request', exact: true }).click();
       await page.getByText('Request sent', { exact: false }).first().waitFor();
       assert.equal(booked.size, '12in');
       assert.equal(booked.size_unit, 'in');

@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { BACKEND_URL } from '../lib/website-auth';
-import BrandLoader, { Wordmark } from '../components/BrandLoader';
+import BrandLoader from '../components/BrandLoader';
+import SitePage from '../components/SitePage';
 
 const BOOKING_CONFIRM_RE = /^\/bookings\/([^/]+)\/confirm$/;
 const BOOKING_CONFIRMED_RE = /^\/bookings\/([^/]+)\/confirmed$/;
@@ -22,6 +23,7 @@ function storeFor(ua, touchPoints) {
   if (/iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && touchPoints > 1)) return APP_STORE_URL;
   return '/artists';
 }
+const MISSING = 'This page doesn’t exist.';
 const studioApp = (process.env.NEXT_PUBLIC_STUDIO_URL || 'https://studio.vanta.tattoo').replace(/\/$/, '');
 
 export default function NotFound() {
@@ -55,22 +57,20 @@ export default function NotFound() {
       window.location.replace(`/bookings/_/confirmed?id=${encodeURIComponent(m[1])}`);
       return;
     }
-    setMessage('This page doesn’t exist.');
+    setMessage(MISSING);
   }, []);
 
   if (!message) return <BrandLoader />;
 
-  return (
-    <main className="page-scroll page-scroll--center" style={{
-      background: 'var(--page)', color: 'var(--ink)',
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-    }}>
-      <div style={{ textAlign: 'center' }}>
-        <Wordmark size={28} />
-        <p style={{ color: 'rgba(var(--ink-rgb), 0.6)', fontSize: 15, maxWidth: 320, lineHeight: 1.5 }}>{message}</p>
-        <a href="/" style={{ color: 'var(--gold)', fontSize: 14, textDecoration: 'none' }}>Go to vanta.tattoo</a>
+  return <SitePage label="Page not found" center>
+    <div className="not-found">
+      {message === MISSING && <p className="not-found-code">404</p>}
+      <h1>{message === MISSING ? MISSING : 'This link didn’t open.'}</h1>
+      {message !== MISSING && <p>{message}</p>}
+      <div className="not-found-links">
+        <a href="/" className="not-found-primary">Go to vanta.tattoo</a>
+        <a href="/studio">Vanta Studio</a>
       </div>
-    </main>
-  );
+    </div>
+  </SitePage>;
 }

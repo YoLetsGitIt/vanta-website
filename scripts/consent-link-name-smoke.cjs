@@ -31,16 +31,19 @@ const template = { id: 'tmpl-1', name: 'Tattoo consent', requires_signature: fal
         assert.equal(await page.getByLabel('Last name', { exact: true }).inputValue(), 'MacQueen');
       } else {
         // Nothing entered: it won't submit.
-        await page.getByRole('button', { name: 'Submit consent', exact: true }).click();
+        await page.getByLabel('Phone', { exact: true }).fill('0412 345 678');
+      await page.getByRole('button', { name: 'Submit consent', exact: true }).click();
         await page.waitForTimeout(300);
         assert.equal(submits.length, 0, 'submitted without a name');
         await first.fill('Sam');
         await page.getByLabel('Last name', { exact: true }).fill('Lee');
+        await page.getByLabel('Phone', { exact: true }).fill('0412 345 678');
         const g = page.getByRole('group', { name: 'Date of birth', exact: true }).first();
         await g.getByLabel('Day of birth').selectOption('2');
         await g.getByLabel('Month of birth').selectOption('1');
         await g.getByLabel('Year of birth').selectOption('1995');
       }
+      await page.getByLabel('Phone', { exact: true }).fill('0412 345 678');
       await page.getByRole('button', { name: 'Submit consent', exact: true }).click();
       await page.getByRole('heading', { name: 'Consent recorded' }).waitFor();
       assert.equal(submits.length, 1);

@@ -1,6 +1,6 @@
 // A studio offered times. The client picks one, and if a deposit is due the next screen
 // asks them to pay it by card (Stripe, the only way since 2026-11-25); nothing is booked
-// until they do. Covers the Vanta booking fee and total, the card redirect, a time taken
+// until they do. Covers the platform fee and total, the card redirect, a time taken
 // meanwhile, the studio covering the fee, and scrolling on a short screen.
 // Serve out/ first. All backend and auth calls are mocked.
 // VANTA_PLAYWRIGHT_PATH=/path/to/playwright VANTA_BOOKING_TEST_URL=http://127.0.0.1:3072 node scripts/studio-offer-confirm-smoke.cjs
@@ -24,7 +24,7 @@ const times = ['2099-01-05T00:00:00Z', '2099-01-07T02:00:00Z'];
         if (url.pathname === '/bookings/bk2/proposal') {
           return route.fulfill({ json: booked
             ? { id: 'bk2', status: 'confirmed', chosen_time: booked, session_type: 'small', deposit_required: true, deposit_amount: 80 }
-            : { id: 'bk2', status: 'pending', proposed_time_primary: times[0], proposed_time_alt1: times[1], session_type: 'small', deposit_required: true, deposit_amount: 80, deposit_payable: true } });
+            : { id: 'bk2', status: 'pending', proposed_time_primary: times[0], proposed_time_alt1: times[1], session_type: 'small', deposit_required: true, deposit_amount: 80, deposit_payable: true, other_times_url: 'https://studio.vanta.tattoo/availability?b=bk2&t=tok2' } });
         }
         if (url.pathname === '/bookings/bk2/proposal/payment') {
           // The server's amounts: 3% + 50c, or covered by the studio.
@@ -44,14 +44,17 @@ const times = ['2099-01-05T00:00:00Z', '2099-01-07T02:00:00Z'];
       const errors = []; page.on('pageerror', e => errors.push(e.message));
       await page.goto(`${base}/bookings/_/confirm?id=bk2&t=tok2`, { waitUntil: 'networkidle' });
       await page.getByRole('heading', { name: 'Choose your time' }).waitFor();
-      // The deposit, the Vanta booking fee and the total, before anything is paid.
-      await page.getByText('Vanta booking fee', { exact: true }).waitFor();
+      // None of the times suit: a way to say when they're free instead.
+      assert.equal(await page.getByRole('link', { name: 'Tell us when suits you' }).getAttribute('href'), 'https://studio.vanta.tattoo/availability?b=bk2&t=tok2');
+      // The deposit, the platform fee and the total, before anything is paid.
+      await page.getByText('Platform fee', { exact: true }).waitFor();
       await page.getByText('$2.90', { exact: true }).waitFor();
       await page.getByText('$82.90 AUD').waitFor();
       // html/body don't scroll on this site, so the page must scroll itself.
       await page.setViewportSize({ width, height: 520 });
       await page.mouse.move(width / 2, 260); await page.mouse.wheel(0, 2000); await page.waitForTimeout(300);
-      assert.ok(await page.evaluate(() => document.querySelector('.page-scroll').scrollTop > 0), 'The time picker scrolls on a short screen');
+      // Whichever element scrolls (the page or its scroll area), it moved.
+      assert.ok(await page.evaluate(() => [document.scrollingElement, ...document.querySelectorAll('*')].some(el => el && el.scrollTop > 0)), 'The time picker scrolls on a short screen');
       await page.setViewportSize({ width, height: 900 });
 
       // Picking a time saves nothing: the next screen asks for the deposit, by card only.
@@ -87,7 +90,7 @@ const times = ['2099-01-05T00:00:00Z', '2099-01-07T02:00:00Z'];
       await page.getByRole('button', { name: 'Pay $80.00' }).waitFor();
 
       assert.equal(await page.getByRole('heading', { name: /Sign in/ }).count(), 0, 'No sign-in at any point');
-      assert.equal(await page.evaluate(() => document.querySelector('.page-scroll').scrollWidth <= innerWidth), true);
+      assert.equal(await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('main, [class*=scroll]')].every(el => el.scrollWidth <= innerWidth)), true, 'No sideways scroll');
       assert.deepEqual(errors, []);
       console.log(`PASS studio offer: pick, then pay by card (fee shown or covered), taken time, at ${width}px`);
       await c.close();

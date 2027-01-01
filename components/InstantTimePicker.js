@@ -22,11 +22,11 @@ export default function InstantTimePicker({ backend, artistId, info, typeId, onT
       {hideTypes ? (() => {
         const chosen = info.types.find(t => t.id === typeId);
         const free = chosen && !(Number(chosen.deposit) > 0);
-        return <p style={st.sub}>{chosen ? `${tr('Times for your {appointment} ({length}).', { appointment: chosen.name, length: formatLength(chosen.duration_minutes) })} ` : ''}{free ? tr('It’s free, so there’s nothing to pay: you’re booked as soon as you confirm.') : info.fee_absorbed ? tr('Your time is held while you pay the deposit.') : tr('Your time is held while you pay the deposit and the Vanta booking fee.')}</p>;
+        return <p style={st.sub}>{chosen ? `${tr('Times for your {appointment} ({length}).', { appointment: chosen.name, length: formatLength(chosen.duration_minutes) })} ` : ''}{free ? tr('It’s free, so there’s nothing to pay: you’re booked as soon as you confirm.') : info.fee_absorbed ? tr('Your time is held while you pay the deposit.') : tr('Your time is held while you pay the deposit and the platform fee.')}</p>;
       })() : <>
       <p style={st.sub}>{tr('Choose your appointment, then a time.')} {info.types.every(t => !(Number(t.deposit) > 0))
         ? tr('There’s nothing to pay: you’re booked as soon as you confirm.')
-        : info.fee_absorbed ? tr('A deposit locks in your time; free appointments are booked straight away. Prices below are what you pay now.') : tr('A deposit and the Vanta booking fee lock in your time; free appointments are booked straight away. Prices below are what you pay now.')}</p>
+        : info.fee_absorbed ? tr('A deposit locks in your time; free appointments are booked straight away. Prices below are what you pay now.') : tr('A deposit and the platform fee lock in your time; free appointments are booked straight away. Prices below are what you pay now.')}</p>
 
       <div style={st.label}>{tr('APPOINTMENT')}</div>
       <div role="radiogroup" aria-label={tr('Appointment')} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -43,7 +43,7 @@ export default function InstantTimePicker({ backend, artistId, info, typeId, onT
                 <span style={{ ...st.typeMeta, ...(on ? { color: 'rgba(var(--paper-rgb), 0.55)' } : {}) }}>{formatLength(t.duration_minutes)}</span>
               </span>
               {Number(t.deposit) > 0
-                ? <span style={{ ...st.typeMeta, ...(on ? { color: 'rgba(var(--paper-rgb), 0.65)' } : {}), flexShrink: 0 }}>{tr('{amount} to book', { amount: money(depositCharge(t.deposit, { fee_absorbed: info.fee_absorbed }).total) })}<span style={{ display: 'block', fontSize: 11, textAlign: 'right' }}>{info.fee_absorbed ? tr('deposit, no booking fee') : tr('{deposit} deposit + {fee} fee', { deposit: formatMoney(t.deposit), fee: money(depositCharge(t.deposit).fee) })}</span></span>
+                ? <span style={{ ...st.typeMeta, ...(on ? { color: 'rgba(var(--paper-rgb), 0.65)' } : {}), flexShrink: 0 }}>{tr('{amount} to book', { amount: money(depositCharge(t.deposit, { fee_absorbed: info.fee_absorbed }).total) })}<span style={{ display: 'block', fontSize: 11, textAlign: 'right' }}>{info.fee_absorbed ? tr('deposit, no platform fee') : tr('{deposit} deposit + {fee} fee', { deposit: formatMoney(t.deposit), fee: money(depositCharge(t.deposit).fee) })}</span></span>
                 : <span style={{ ...st.typeMeta, ...(on ? { color: 'rgba(var(--paper-rgb), 0.65)' } : {}), flexShrink: 0 }}>{tr('Free')}<span style={{ display: 'block', fontSize: 11, textAlign: 'right' }}>{tr('no deposit')}</span></span>}
             </button>
           );

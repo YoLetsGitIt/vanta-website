@@ -31,6 +31,7 @@ const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
       // Every link asks who's signing (name and date of birth), like a walk-in.
       await page.getByLabel('First name', { exact: true }).fill('Consent');
       await page.getByLabel('Last name', { exact: true }).fill('Client');
+      await page.getByLabel('Phone', { exact: true }).fill('0412 345 678');
       await fillDob(page, '1990-01-01');
       await page.getByLabel('Photo ID').setInputFiles({ name: 'id.png', mimeType: 'image/png', buffer: png });
       await page.getByRole('img', { name: 'Your photo ID' }).waitFor();

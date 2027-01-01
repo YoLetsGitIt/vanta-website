@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { chromium } = require(process.env.VANTA_PLAYWRIGHT_PATH || 'playwright');
 const website = process.env.VANTA_TEST_URL || 'http://127.0.0.1:3052';
-const studio = process.env.STUDIO_TEST_URL || 'http://127.0.0.1:3051';
+// Studio's consent page is checked only when a served Studio is given (website CI has none).
+const studio = process.env.STUDIO_TEST_URL || '';
 const output = process.env.VANTA_TEST_OUTPUT || '../artifacts/contact-email-2026-10-22';
 const artist = '11111111-1111-4111-8111-111111111111';
 const uid = '22222222-2222-4222-8222-222222222222';
@@ -41,8 +42,10 @@ async function open(browser, base, path, width = 390, email = 'client@privaterel
     if (url.pathname.endsWith('/public')) return reply({ name: 'Vanta Studio', artists: [] });
     if (url.pathname.endsWith('/consent-templates')) return reply({ templates: [{ id: 'local-form', name: 'Studio consent', fields: [], requires_signature: false }] });
     if (url.pathname.endsWith('/consent') && req.method() === 'POST') { calls.consent.push(req.postDataJSON()); return reply({ ok: true }); }
-    if (url.pathname === `/artists/${artist}`) return reply({ id: artist, name: 'Local Artist', studios: [] });
+    if (url.pathname === `/artists/${artist}`) return reply({ id: artist, name: 'Local Artist', serviceType: 'both', studios: [] });
     if (url.pathname.endsWith('/referral-code')) return reply({});
+    // The standard request form: no instant booking, no custom form.
+    if (url.pathname === `/artists/${artist}/instant-booking` || url.pathname === `/artists/${artist}/booking-form`) return route.fulfill({ status: 404, json: {} });
     if (url.pathname.endsWith('/work-schedule')) return reply({ schedule: [] });
     if (url.pathname === '/booking/studio-token') return reply({ studio: { id: 'local', name: 'Vanta Studio', timezone: 'UTC' }, booking: { id: 'local-booking', artist_id: artist, status: 'pending', duration_minutes: 60 }, artists: [{ id: artist, name: 'Local Artist' }] });
     if (url.pathname === '/booking/studio-token/slots') return reply({ timezone: 'UTC', mode: 'all', days: [] });
@@ -59,7 +62,7 @@ async function open(browser, base, path, width = 390, email = 'client@privaterel
   fs.mkdirSync(output, { recursive: true });
   const browser = await chromium.launch({ executablePath: process.env.VANTA_CHROMIUM_PATH });
   try {
-    for (const [site, base, path] of [['website', website, '/signup'], ['booking', website, `/bookings?artist=${artist}`], ['booking-link', website, '/booking/_?token=studio-token'], ['studio', studio, '/consent?s=local']]) {
+    for (const [site, base, path] of [['website', website, '/signup'], ['booking', website, `/bookings?artist=${artist}`], ['booking-link', website, '/booking/_?token=studio-token'], ['studio', studio, '/consent?s=local']].filter(([, base]) => base)) {
       for (const width of [320, 390, 1280]) {
         const { page, context, calls, state } = await open(browser, base, path, width);
         const dialog = page.getByRole('dialog', { name: 'Where should we email you?' });
@@ -126,7 +129,7 @@ async function open(browser, base, path, width = 390, email = 'client@privaterel
       await page.getByRole('button', { name: 'Nostril', exact: true }).click();
       await page.getByRole('button', { name: 'Done', exact: true }).click();
       await page.getByRole('button', { name: 'Continue', exact: true }).click();
-      await page.getByRole('button', { name: 'Toggle push to later', exact: true }).click();
+      await page.getByRole('switch', { name: 'Earliest available date', exact: true }).click();
       await page.locator('input[type=date]').fill('2099-01-01');
       await page.getByRole('button', { name: 'Continue', exact: true }).click();
       assert.equal(await page.getByPlaceholder('jane@example.com', { exact: true }).inputValue(), 'booking-contact@example.test');
@@ -134,7 +137,7 @@ async function open(browser, base, path, width = 390, email = 'client@privaterel
       await context.close();
     }
 
-    for (const optIn of [false, true]) {
+    for (const optIn of studio ? [false, true] : []) {
       const { page, context, calls } = await open(browser, studio, '/consent?s=local', 390, 'client@privaterelay.appleid.com', { prompt_required: false, contact_email: 'verified@example.test' });
       const emailChoice = page.getByRole('checkbox', { name: 'Send me offers and updates from Vanta Studio by email.', exact: true });
       const smsChoice = page.getByRole('checkbox', { name: 'Send me offers and updates from Vanta Studio by text.', exact: true });

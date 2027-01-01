@@ -7,7 +7,7 @@ import { validEmail, EMAIL_ERROR } from '../../lib/email.mjs';
 import { tr } from '../../lib/i18n.mjs';
 import { trParts, useLang } from '../../lib/useLang';
 
-const field = { display: 'block', width: '100%', minWidth: 0, boxSizing: 'border-box', minHeight: 48, padding: '12px 14px', border: '1px solid var(--border-strong)', borderRadius: 12, background: 'var(--surface-raised)', color: 'var(--ink)', fontSize: 16 };
+const field = { display: 'block', width: '100%', minWidth: 0, boxSizing: 'border-box', minHeight: 48, padding: '12px 14px', border: '1px solid var(--border-strong)', borderRadius: 12, background: '#fff', color: 'var(--g-ink)', fontSize: 16 };
 
 export default function SignupPage() {
   useLang();
@@ -66,9 +66,9 @@ export default function SignupPage() {
     finally { setBusy(false); }
   }
 
-  return <main style={{ height: '100dvh', overflow: 'auto', boxSizing: 'border-box', background: 'var(--page)', color: 'var(--ink)', padding: '40px 24px 64px' }}>
+  return <main className="gallery signup" style={{ width: '100%', margin: 0, height: '100dvh', overflow: 'auto', boxSizing: 'border-box', padding: '0 max(20px, env(safe-area-inset-left, 0px)) 64px' }}>
     <div style={{ maxWidth: 440, margin: '0 auto' }}>
-      <a href="/" style={{ color: 'var(--text-soft)' }}>← Vanta</a>
+      <a href="/" className="signup-mark" aria-label="Vanta home">vanta</a>
       {session ? <>
         <h1 style={{ marginTop: 32 }}>{tr('You’re signed in')}</h1>
         <p style={{ lineHeight: 1.6 }}>{tr('Use your Vanta account to book with artists and keep your appointments together.')}</p>
