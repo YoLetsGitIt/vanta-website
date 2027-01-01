@@ -8,7 +8,7 @@ import DepositBreakdown from '../../../../components/DepositBreakdown';
 import { depositCharge, money } from '../../../../lib/booking-fee.mjs';
 import ManualDepositDetails, { hasManualDeposit } from '../../../../components/ManualDepositDetails';
 import { bookingHeaders, proposalState, proposalTimes, bookingReceipt } from '../../../../lib/booking-state.mjs';
-import { dateLocale, gap, tr } from '../../../../lib/i18n.mjs';
+import { gap, tr, withZone } from '../../../../lib/i18n.mjs';
 import { problem } from '../../../../lib/net-error.mjs';
 import { useLang } from '../../../../lib/useLang';
 import AppShell, { shell } from '../../../../components/AppShell';
@@ -21,10 +21,8 @@ const supabase = websiteAuth();
 // Times read in the studio's time zone, like every other booking page and email
 // (the visitor's own zone only when the booking has no studio).
 function formatTime(iso, timeZone) {
-  const d = new Date(iso);
-  return d.toLocaleString(dateLocale(), {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-    hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short', ...(timeZone ? { timeZone } : {}),
+  return withZone(iso, timeZone, {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true,
   });
 }
 

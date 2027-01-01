@@ -7,7 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import AppShell, { shell } from '../../components/AppShell';
 import BrandLoader from '../../components/BrandLoader';
 import { appointmentFrom, googleURL, icsFile, outlookURL } from '../../lib/calendar.mjs';
-import { dateLocale, tr } from '../../lib/i18n.mjs';
+import { tr, withZone } from '../../lib/i18n.mjs';
 import { useLang } from '../../lib/useLang';
 
 function CalendarInner() {
@@ -23,9 +23,8 @@ function CalendarInner() {
     );
   }
 
-  const when = a.start.toLocaleString(dateLocale(), {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
-    ...(a.timeZone ? { timeZone: a.timeZone } : {}),
+  const when = withZone(a.start, a.timeZone, {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit',
   });
   const download = () => {
     const blob = new Blob([icsFile(a)], { type: 'text/calendar;charset=utf-8' });
