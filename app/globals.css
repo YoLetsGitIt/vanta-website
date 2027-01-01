@@ -3248,6 +3248,8 @@ select.bk-input { height: 48px; padding-top: 0; padding-bottom: 0; }
 @media (hover: hover) and (pointer: fine) { .bk-check input:hover { border-color: rgba(var(--ink-rgb), 0.6); } }
 .bk-check input:checked { background: var(--ink); border-color: var(--ink); }
 .bk-check input:focus-visible { outline: 2px solid rgba(var(--ink-rgb), 0.5); outline-offset: 2px; }
+/* A step heading gets focus after Continue/Back (for screen readers); it isn't a control, so no ring. */
+.bk-screen h2[tabindex="-1"]:focus { outline: none; }
 .bk-check svg {
   position: absolute; inset: 3px; width: 16px; height: 16px; pointer-events: none;
   fill: none; stroke: var(--paper); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;

@@ -245,7 +245,7 @@ function ConsentForm() {
 
   return (
     <div style={s.card}>
-      {info.logo_url && <img src={info.logo_url} alt={`${info.studio_name} logo`} style={{ maxHeight: 56, maxWidth: 200, objectFit: 'contain', display: 'block', marginBottom: '0.6rem' }} />}
+      {info.logo_url && <img src={info.logo_url} alt={tr('{studio} logo', { studio: info.studio_name })} style={{ maxHeight: 56, maxWidth: 200, objectFit: 'contain', display: 'block', marginBottom: '0.6rem' }} />}
       <p style={s.studioTag}>{info.studio_name}</p>
       <h1 style={s.heading}>{tr('Consent form')}</h1>
       <p style={s.muted}>{tr('Please read and complete the form below.')}</p>

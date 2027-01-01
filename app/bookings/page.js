@@ -637,6 +637,21 @@ function BookingContent() {
 
   useEffect(() => { lastStepRef.current = step; setTriedNext(false); }, [step]);
 
+  // After Continue or Back, focus moves to the new step's heading so screen readers announce the
+  // step (it otherwise stays on the button bar). Nothing changes for taps.
+  const focusedStep = useRef(step);
+  useEffect(() => {
+    if (focusedStep.current === step) return undefined;
+    focusedStep.current = step;
+    const frame = requestAnimationFrame(() => {
+      const heading = pageRef.current?.querySelector('.bk-screen h2');
+      if (!heading) return;
+      heading.setAttribute('tabindex', '-1');
+      heading.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [step]);
+
   useEffect(() => {
     const el = pageRef.current;
     if (!el) return undefined;
@@ -1468,8 +1483,21 @@ function TypeWorkStrip({ type, tattoos, picked, onView, onUnpick, onShowAll }) {
   );
 }
 
+// A sheet takes focus when it opens and gives it back to what opened it when it closes, so a
+// keyboard or screen reader doesn't stay behind it.
+function useSheetFocus() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const opener = document.activeElement;
+    ref.current?.focus({ preventScroll: true });
+    return () => { if (opener?.isConnected) opener.focus({ preventScroll: true }); };
+  }, []);
+  return ref;
+}
+
 // All of an appointment's work in a 3-column grid, like the artist's portfolio.
 function AllWorkSheet({ type, tattoos, picked, onView, onClose }) {
+  const sheetRef = useSheetFocus();
   useEffect(() => {
     const onKey = e => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
@@ -1478,7 +1506,7 @@ function AllWorkSheet({ type, tattoos, picked, onView, onClose }) {
   const pickedHere = picked && picked.typeId === type.id;
   return (
     <div style={s.modalOverlay} onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={tr('{type}: the artist’s work', { type: type.name })} style={{ ...s.modal, maxHeight: '88dvh' }} onClick={e => e.stopPropagation()}>
+      <div ref={sheetRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={tr('{type}: the artist’s work', { type: type.name })} style={{ ...s.modal, maxHeight: '88dvh', outline: 'none' }} onClick={e => e.stopPropagation()}>
         <div style={s.modalHeader}>
           <div>
             <div style={s.modalTitle}>{type.name}</div>
@@ -1498,6 +1526,7 @@ function AllWorkSheet({ type, tattoos, picked, onView, onClose }) {
 
 // One piece of work full size, with "I want this one".
 function WorkViewer({ tattoo, type, picked, onPick, onUnpick, onClose }) {
+  const sheetRef = useSheetFocus();
   useEffect(() => {
     const onKey = e => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
@@ -1509,10 +1538,10 @@ function WorkViewer({ tattoo, type, picked, onPick, onUnpick, onClose }) {
     : '';
   return (
     <div style={s.modalOverlay} onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={tattoo.title || tr('Tattoo')} style={{ ...s.modal, maxHeight: '92dvh' }} onClick={e => e.stopPropagation()}>
+      <div ref={sheetRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={tattoo.title || tr('Tattoo')} style={{ ...s.modal, maxHeight: '92dvh', outline: 'none' }} onClick={e => e.stopPropagation()}>
         <div style={{ display: 'flex', gap: 8, overflowX: 'auto', scrollSnapType: 'x mandatory', background: 'rgba(var(--ink-rgb), 0.04)' }}>
           {images.map((src, i) => (
-            <img key={i} src={src} alt={i === 0 ? tattoo.title : ''}
+            <img key={i} src={src} alt={i === 0 ? tattoo.title : ''} loading={i === 0 ? undefined : 'lazy'}
               style={{ flex: 'none', width: '100%', maxHeight: '58vh', objectFit: 'contain', scrollSnapAlign: 'center', display: 'block' }} />
           ))}
         </div>
@@ -1649,12 +1678,19 @@ function StepDesign({
   onAddPhoto, onRemovePhoto, showBodyPicker, setShowBodyPicker,
   design, placement, size, skinTone, photos, colour, notesQuestion,
 }) {
-  // Escape closes the placement sheet, like tapping outside it.
+  // Escape closes the placement sheet, like tapping outside it. Focus goes into the sheet, and back
+  // to the Body placement button when it closes, so a keyboard doesn't wander behind it.
+  const placementBtnRef = useRef(null);
+  const placementSheetRef = useRef(null);
   useEffect(() => {
     if (!showBodyPicker) return undefined;
     const onKey = e => { if (e.key === 'Escape') setShowBodyPicker(false); };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    placementSheetRef.current?.focus({ preventScroll: true });
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      placementBtnRef.current?.focus({ preventScroll: true });
+    };
   }, [showBodyPicker, setShowBodyPicker]);
   // A piercing is always described and placed; a tattoo as the form asks.
   const designAsked = isPiercing || design.asked;
@@ -1723,7 +1759,7 @@ function StepDesign({
           <div style={{ ...s.sectionLabel, marginBottom: 0 }}>{tr('BODY PLACEMENT')}</div>
           {placementOptional && <span style={s.optionalBadge}>{tr('Optional')}</span>}
         </div>
-        <button style={s.placementBtn} onClick={() => setShowBodyPicker(true)} aria-haspopup="dialog">
+        <button ref={placementBtnRef} type="button" style={s.placementBtn} onClick={() => setShowBodyPicker(true)} aria-haspopup="dialog">
           <span style={bodyLocations.length ? { color: 'var(--main)' } : { color: 'rgba(var(--ink-rgb), 0.62)' }}>
             {bodyLocations.length ? bodyLocations.map(p => trc(p, 'body part')).join(', ') : tr('Select placement…')}
           </span>
@@ -1733,7 +1769,7 @@ function StepDesign({
         {/* Body picker modal */}
         {showBodyPicker && (
           <div style={s.modalOverlay} onClick={() => setShowBodyPicker(false)}>
-            <div style={s.modal} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="body-placement-title">
+            <div ref={placementSheetRef} tabIndex={-1} style={{ ...s.modal, outline: 'none' }} onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="body-placement-title">
               <div style={s.modalHeader}>
                 <div>
                   <div style={s.modalTitle} id="body-placement-title">{tr('Body Placement')}</div>
@@ -2504,7 +2540,7 @@ function FlashCard({ post }) {
   const details = [price, post.flash_size].filter(Boolean).join(' · ');
   const image = Array.isArray(post.images) ? post.images[0] : null;
   return (
-    <div style={s.flashCard} aria-label={tr('Flash: {title}', { title: post.title })}>
+    <div role="group" style={s.flashCard} aria-label={tr('Flash: {title}', { title: post.title })}>
       {image ? <img src={image} alt="" style={s.flashImage} /> : <div style={s.flashImage} />}
       <div style={{ minWidth: 0 }}>
         <div style={s.flashEyebrow}>{post.flash_one_off ? tr('ONE-OFF FLASH') : tr('FLASH')}</div>

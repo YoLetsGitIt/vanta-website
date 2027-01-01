@@ -68,7 +68,7 @@ export default function SignupPage() {
 
   return <main className="gallery signup" style={{ width: '100%', margin: 0, height: '100dvh', overflow: 'auto', boxSizing: 'border-box', padding: '0 max(20px, env(safe-area-inset-left, 0px)) 64px' }}>
     <div style={{ maxWidth: 440, margin: '0 auto' }}>
-      <a href="/" className="signup-mark" aria-label="Vanta home">vanta</a>
+      <a href="/" className="signup-mark" aria-label={tr('Vanta home')}>vanta</a>
       {session ? <>
         <h1 style={{ marginTop: 32 }}>{tr('You’re signed in')}</h1>
         <p style={{ lineHeight: 1.6 }}>{tr('Use your Vanta account to book with artists and keep your appointments together.')}</p>

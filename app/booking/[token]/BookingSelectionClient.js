@@ -74,6 +74,19 @@ export default function BookingSelectionClient() {
 
   // Selection state
   const [step, setStep] = useState(0); // 0=artist 1=time 2=review
+  // After Continue or Back, focus moves to the new step's heading so screen readers announce it.
+  const focusedStep = useRef(step);
+  useEffect(() => {
+    if (focusedStep.current === step) return undefined;
+    focusedStep.current = step;
+    const frame = requestAnimationFrame(() => {
+      const heading = document.querySelector('.bk-screen h2');
+      if (!heading) return;
+      heading.setAttribute('tabindex', '-1');
+      heading.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [step]);
   const [selectedArtist, setSelectedArtist] = useState(null);
   const [calMonth, setCalMonth] = useState(() => {
     const d = new Date(); d.setDate(1); return d;
