@@ -106,7 +106,8 @@ export default function TimeCalendar({ zone, loadMonth, prefetch, source, start,
 
   if (view === 'month') {
     return (
-      <section aria-label={tr('Choose a day')}>
+      // marginTop 0: the marketing pages' global `section { margin-top: 3.6rem }` left a gap above the month.
+      <section aria-label={tr('Choose a day')} style={{ marginTop: 0 }}>
         <div style={st.calHead}>
           <span style={st.calTitle} aria-live="polite">{monthLabel(month)}</span>
           <span style={{ display: 'flex', gap: 6 }}>
@@ -117,7 +118,7 @@ export default function TimeCalendar({ zone, loadMonth, prefetch, source, start,
           </span>
         </div>
         <div style={st.weekdays} aria-hidden="true">{WEEKDAYS[lang()].map((w, i) => <span key={i}>{w}</span>)}</div>
-        <div role="grid" aria-busy={loading} style={st.monthGrid}>
+        <div role="group" aria-label={monthLabel(month)} aria-busy={loading} style={st.monthGrid}>
           {monthGrid(month).flat().map((date, i) => {
             if (!date) return <span key={`blank-${i}`} />;
             const count = !loading && date >= today ? slotsOn(date).length : 0;
@@ -144,7 +145,7 @@ export default function TimeCalendar({ zone, loadMonth, prefetch, source, start,
   }
 
   return (
-    <section aria-label={tr('Choose a time')}>
+    <section aria-label={tr('Choose a time')} style={{ marginTop: 0 }}>
       <div style={st.calHead}>
         <button type="button" onClick={() => { setMonth(monthOf(day || weekStart)); setView('month'); }} style={st.backLink}>
           <Chevron left /> {monthLabel(monthOf(day || weekStart))}

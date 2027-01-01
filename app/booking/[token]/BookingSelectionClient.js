@@ -978,7 +978,7 @@ const s = {
   studioHeader: { marginBottom: 28 },
   studioName: { fontFamily: 'var(--font-heading)', fontSize: 22, fontWeight: 700, color: 'var(--main)', margin: '0 0 4px' },
   studioAddress: { fontFamily: 'var(--font-body)', fontSize: 13, color: 'rgba(var(--ink-rgb), 0.62)', margin: 0 },
-  heading: { fontFamily: 'var(--font-heading)', fontSize: 24, fontWeight: 700, color: 'var(--main)', margin: '0 0 12px' },
+  heading: { fontFamily: 'var(--font-heading)', fontSize: 24, fontWeight: 700, color: 'var(--main)', margin: '0 0 12px', maxWidth: 'none' },
   muted: { fontFamily: 'var(--font-body)', fontSize: 15, color: 'rgba(var(--ink-rgb), 0.62)', margin: '0 0 20px', lineHeight: 1.65 },
   stepHeading: { fontFamily: 'var(--font-heading)', fontSize: 18, fontWeight: 700, color: 'var(--main)', margin: '0 0 4px' },
   backLink: {

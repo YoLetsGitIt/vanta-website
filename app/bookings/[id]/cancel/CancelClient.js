@@ -13,9 +13,11 @@ const s = {
   moveBtn: { display: 'block', textAlign: 'center', padding: '13px 16px', borderRadius: 50, background: 'var(--ink)', color: 'var(--on-ink)', fontWeight: 600, fontSize: 15, textDecoration: 'none' },
   reasonLabel: { display: 'block', margin: '4px 0 6px', fontSize: 14, fontWeight: 600, color: 'var(--ink)', textAlign: 'left' },
   reason: { width: '100%', boxSizing: 'border-box', borderRadius: 12, border: '1px solid rgba(var(--ink-rgb), 0.15)', background: 'rgba(var(--ink-rgb), 0.04)', color: 'var(--ink)', padding: 12, fontSize: 16, fontFamily: 'inherit', marginBottom: 14, resize: 'vertical' },
-  wrap: { background: 'var(--page)', color: 'var(--ink)', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
+  // width/margin: the site's global `main` rule (marketing pages) made this scroller 92vw, so the
+  // strips down each side didn't scroll.
+  wrap: { width: 'auto', margin: 0, background: 'var(--page)', color: 'var(--ink)', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif' },
   inner: { maxWidth: 440, margin: '0 auto', padding: '48px 24px' },
-  heading: { fontSize: 24, fontWeight: 700, marginBottom: 8 },
+  heading: { fontSize: 24, fontWeight: 700, marginBottom: 8, maxWidth: 'none' },
   sub: { color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 15, marginBottom: 24 },
   warning: {
     background: 'rgba(255,100,60,0.1)', border: '1px solid rgba(255,100,60,0.25)',
@@ -116,7 +118,7 @@ export default function CancelClient({ params }) {
     return (
       <main className="page-scroll" style={s.wrap}>
         <div style={s.inner} role="alert">
-          <h1 style={{ fontSize: 24 }}>{tr('Unable to load your booking')}</h1>
+          <h1 style={{ fontSize: 24, maxWidth: 'none' }}>{tr('Unable to load your booking')}</h1>
           <p>{tr('Please check your connection and try again.')}</p>
           <button style={s.btnBack} onClick={() => setLoadAttempt(value => value + 1)}>{tr('Try again')}</button>
         </div>
@@ -151,7 +153,7 @@ export default function CancelClient({ params }) {
       <main className="page-scroll" style={s.wrap}>
         <div style={{ ...s.inner, ...s.success }}>
           <div aria-hidden="true" style={{ fontSize: 48, marginBottom: 16 }}>✓</div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 12 }}>{tr('Booking cancelled')}</h1>
+          <h1 style={{ fontSize: 24, fontWeight: 700, marginBottom: 12, maxWidth: 'none' }}>{tr('Booking cancelled')}</h1>
           <p style={{ color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 15, lineHeight: 1.5 }}>
             {[tr('Your booking has been cancelled.'), cancelledText(result), tr('We’ve emailed you a copy.')].filter(Boolean).join(' ')}
           </p>

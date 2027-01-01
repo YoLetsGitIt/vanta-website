@@ -376,7 +376,7 @@ export default function ConfirmBookingPage({ params, receiptOnly = false }) {
         )}
 
         {view === 'receipt' && booking && (
-          <section aria-live="polite" style={{ lineHeight: 1.6 }}>
+          <section aria-live="polite" style={{ lineHeight: 1.6, marginTop: 0 }}>
             <h1 style={shell.heading}>{claimed && booking.status === 'confirmed' ? tr('Booking confirmed') : receipt.title}</h1>
             <p style={{ color: 'var(--text-soft)', lineHeight: 1.6 }}>{claimed && booking.status === 'confirmed'
               ? (claimed === 'payid' ? tr('Thanks — you told the studio you paid the deposit by PayID. They’ll check it’s arrived.') : tr('Thanks — you told the studio you paid the deposit by bank transfer. They’ll check it’s arrived.'))

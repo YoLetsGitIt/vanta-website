@@ -108,6 +108,7 @@ const styles = {
     color: 'var(--ink)',
     margin: '0',
     fontFamily: 'var(--font-heading), sans-serif',
+    maxWidth: 'none',
   },
   body: {
     fontSize: '15px',

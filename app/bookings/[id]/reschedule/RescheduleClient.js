@@ -13,7 +13,9 @@ import { tr } from '../../../../lib/i18n.mjs';
 import { useLang } from '../../../../lib/useLang';
 
 const s = {
-  wrap: { background: 'var(--page)', color: 'var(--ink)', fontFamily: 'var(--font-body)' },
+  // width/margin: the site's global `main` rule (marketing pages) made this scroller 92vw, so the
+  // strips down each side didn't scroll.
+  wrap: { width: 'auto', margin: 0, background: 'var(--page)', color: 'var(--ink)', fontFamily: 'var(--font-body)' },
   inner: { maxWidth: 480, margin: '0 auto', padding: '48px 16px' },
   heading: { fontFamily: 'var(--font-heading)', fontSize: 26, fontWeight: 700, color: 'var(--main)', margin: '0 0 10px', lineHeight: 1.25, maxWidth: 'none' },
   sub: { color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 15, lineHeight: 1.5, marginBottom: 24 },

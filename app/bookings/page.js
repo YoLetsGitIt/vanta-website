@@ -2564,7 +2564,7 @@ const s = {
   heading: {
     fontFamily: 'var(--font-heading)',
     fontSize: 26, fontWeight: 700,
-    color: 'var(--main)', margin: '0 0 10px', lineHeight: 1.25,
+    color: 'var(--main)', margin: '0 0 10px', lineHeight: 1.25, maxWidth: 'none',
   },
   muted: {
     fontFamily: 'var(--font-body)',

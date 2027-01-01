@@ -54,7 +54,7 @@ export default function AppShell({ title, onBack, backLabel, count, screenKey, b
 
 // Type and buttons matching the booking form.
 export const shell = {
-  heading: { fontFamily: 'var(--font-heading)', fontSize: 26, fontWeight: 700, color: 'var(--main)', margin: '0 0 10px', lineHeight: 1.25 },
+  heading: { fontFamily: 'var(--font-heading)', fontSize: 26, fontWeight: 700, color: 'var(--main)', margin: '0 0 10px', lineHeight: 1.25, maxWidth: 'none' },
   sub: { fontFamily: 'var(--font-body)', fontSize: 15, color: 'rgba(var(--ink-rgb), 0.62)', margin: '0 0 24px', lineHeight: 1.6 },
   label: { fontFamily: 'var(--font-body)', fontSize: 12, fontWeight: 600, letterSpacing: 0.6, textTransform: 'uppercase', color: 'rgba(var(--ink-rgb), 0.62)', margin: '0 0 8px' },
   card: { background: 'rgba(var(--ink-rgb), 0.05)', border: '1px solid rgba(var(--ink-rgb), 0.1)', borderRadius: 14, padding: '16px 18px' },

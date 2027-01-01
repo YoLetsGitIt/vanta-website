@@ -15,6 +15,14 @@ import { dateLocale, tr } from '../../lib/i18n.mjs';
 import { trParts, useLang } from '../../lib/useLang';
 import SignaturePad from '@/components/SignaturePad';
 
+// Server messages arrive lower-case with no full stop ("consent link is invalid or has expired").
+// Chinese/Japanese/Korean text is left as it is.
+function asSentence(text) {
+  if (!text) return text;
+  const t = text.charAt(0).toUpperCase() + text.slice(1);
+  return /[A-Za-z0-9)]$/.test(t) ? `${t}.` : t;
+}
+
 const BACKEND = 'https://inkspire-backend-xa2a.onrender.com';
 
 async function getPublicConsentInfo(token) {
@@ -208,7 +216,7 @@ function ConsentForm() {
       <div style={s.card}>
         <div aria-hidden="true" style={s.statusIcon}>✕</div>
         <h1 style={s.heading}>{tr('Link unavailable')}</h1>
-        <p style={s.muted}>{tr(loadErr)}</p>
+        <p style={s.muted}>{asSentence(tr(loadErr))}</p>
         <p style={s.hint}>{tr('Ask your artist or studio for a new consent link.')}</p>
       </div>
     );
@@ -343,7 +351,7 @@ function ConsentForm() {
           );
         })}
 
-        {submitErr && <p role="alert" style={s.error}>{tr(submitErr)}</p>}
+        {submitErr && <p role="alert" style={s.error}>{asSentence(tr(submitErr))}</p>}
 
         <button type="submit" disabled={submitting} style={{ ...s.btn, opacity: submitting ? 0.6 : 1 }}>
           {submitting ? tr('Submitting…') : tr('Submit consent')}
@@ -476,7 +484,9 @@ function ConsentSignaturePad({ onCapture }) {
 }
 
 const s = {
+  // width/margin: the site's global `main` rule (marketing pages) would make it 92vw and centred.
   page: {
+    width: '100%', margin: 0,
     minHeight: '100dvh',
     display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
     background: 'var(--page)',
@@ -509,7 +519,7 @@ const s = {
   heading: {
     margin: 0,
     fontSize: '1.4rem', fontWeight: 700, color: 'var(--ink)',
-    letterSpacing: '-0.01em',
+    letterSpacing: '-0.01em', maxWidth: 'none',
   },
   muted: {
     margin: 0,
