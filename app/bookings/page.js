@@ -640,6 +640,18 @@ function BookingContent() {
 
   useEffect(() => { lastStepRef.current = step; setTriedNext(false); }, [step]);
 
+  // Once the request is sent, focus moves to "Request sent!" so screen readers announce it.
+  useEffect(() => {
+    if (view !== 'success') return undefined;
+    const frame = requestAnimationFrame(() => {
+      const heading = pageRef.current?.querySelector('.bk-screen h1');
+      if (!heading) return;
+      heading.setAttribute('tabindex', '-1');
+      heading.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [view]);
+
   // After Continue or Back, focus moves to the new step's heading so screen readers announce the
   // step (it otherwise stays on the button bar). Nothing changes for taps.
   const focusedStep = useRef(step);
