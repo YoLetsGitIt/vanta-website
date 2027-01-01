@@ -22,7 +22,7 @@ import SocialSignIn from '../../components/SocialSignIn';
 import BrandLoader, { Wordmark } from '../../components/BrandLoader';
 import { msg, regionName, tr, trc } from '../../lib/i18n.mjs';
 import { trParts, useLang } from '../../lib/useLang';
-import { setPageCurrency } from '../../lib/money.mjs';
+import { currentCurrency, setPageCurrency } from '../../lib/money.mjs';
 
 const REMEMBERED_CONTACT_KEY = 'vanta-booking-contact';
 const BACKEND_URL = process.env.NEXT_PUBLIC_BOOKING_API_URL || 'https://inkspire-backend-xa2a.onrender.com';
@@ -2439,7 +2439,7 @@ function StepReview({ sessionType, appointment, picked, designDetails, bodyLocat
         { label: tr('Time'), value: formatWhen(instant.start, instant.zone) },
         { label: tr('Deposit'), value: money(instant.type.deposit) },
         { label: tr('Vanta booking fee'), value: instant.feeAbsorbed ? tr('Covered') : money(depositCharge(instant.type.deposit).fee) },
-        { label: tr('Total to pay now'), value: `${money(depositCharge(instant.type.deposit, { fee_absorbed: instant.feeAbsorbed }).total)} AUD` },
+        { label: tr('Total to pay now'), value: `${money(depositCharge(instant.type.deposit, { fee_absorbed: instant.feeAbsorbed }).total)} ${currentCurrency()}` },
       ] : [
         // A free appointment: nothing to pay.
         { label: tr('Type'), value: `${instant.type.name} · ${formatLength(instant.type.duration_minutes)}` },

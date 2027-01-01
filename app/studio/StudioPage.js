@@ -6,6 +6,8 @@ import bento from './bento.module.css';
 import { bentoTiles } from './StudioBento';
 import StudioHero from './StudioHero';
 import CopyrightYear from '../../components/CopyrightYear';
+import { gstNote, planAmount } from '@/lib/planPrices.mjs';
+import { usePlans } from '@/lib/usePlans';
 
 const studioApp = (process.env.NEXT_PUBLIC_STUDIO_URL || 'https://studio.vanta.tattoo').replace(/\/$/, '');
 const links = { signup: `${studioApp}/signup/`, signin: `${studioApp}/signin/`, pricing: '/pricing' };
@@ -26,6 +28,8 @@ const features = [
 
 export default function StudioPage() {
   const page = useRef(null);
+  // The plan where the visitor is: A$60 + GST in Australia, US$60 in the US.
+  const { studio } = usePlans();
   useEffect(() => {
     const root = page.current;
     if (!root || !('IntersectionObserver' in window)) return;
@@ -69,8 +73,8 @@ export default function StudioPage() {
           <p className={styles.featureText}>Start with a 14-day trial. Reminders and SMS for every booking at your studio are included, so your artists don’t need Vanta Pro there.</p>
         </div>
         <div className={styles.priceCard}>
-          <p className={styles.amount}><b>A$60</b><span>a month + GST</span></p>
-          <p className={styles.priceNote}>Up to 6 artists. A$15 a month + GST for each extra artist.</p>
+          <p className={styles.amount}><b>{planAmount(studio.base, studio.currency)}</b><span>a month{gstNote(studio)}</span></p>
+          <p className={styles.priceNote}>Up to {studio.base_seats} artists. {planAmount(studio.extra, studio.currency)} a month{gstNote(studio)} for each extra artist.</p>
           <ul><li>Schedule, bookings and booking form</li><li>Clients and consent forms</li><li>Deposits and artist payouts</li><li>Reminders and SMS for your bookings</li><li>Analytics</li></ul>
           <a href={links.signup} className={styles.primary}>Start your 14-day trial</a>
           <a href={links.pricing} className={styles.textLink}>See full pricing →</a>
