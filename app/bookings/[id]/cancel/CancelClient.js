@@ -128,7 +128,7 @@ export default function CancelClient({ params }) {
     return (
       <main className="page-scroll" style={s.wrap}>
         <div style={{ ...s.inner, textAlign: 'center', paddingTop: 80 }}>
-          <p style={{ fontSize: 20, marginBottom: 12 }}>{tr('Link not found')}</p>
+          <h1 style={{ fontSize: 20, marginBottom: 12, maxWidth: 'none', lineHeight: 1.3 }}>{tr('Link not found')}</h1>
           <p style={{ color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 14 }}>{tr('This cancellation link is invalid.')}</p>
         </div>
       </main>
@@ -139,7 +139,7 @@ export default function CancelClient({ params }) {
     return (
       <main className="page-scroll" style={s.wrap}>
         <div style={{ ...s.inner, textAlign: 'center', paddingTop: 80 }}>
-          <p style={{ fontSize: 20, marginBottom: 12 }}>{tr('Already cancelled')}</p>
+          <h1 style={{ fontSize: 20, marginBottom: 12, maxWidth: 'none', lineHeight: 1.3 }}>{tr('Already cancelled')}</h1>
           <p style={{ color: 'rgba(var(--ink-rgb), 0.62)', fontSize: 14 }}>{tr('This booking has already been cancelled or has ended.')}</p>
         </div>
       </main>
@@ -214,7 +214,7 @@ export default function CancelClient({ params }) {
             <button style={s.btnBack} onClick={() => setStep('info')}>
               {tr('Go back')}
             </button>
-            {error && <p style={s.err}>{tr(error)}</p>}
+            {error && <p role="alert" style={s.err}>{tr(error)}</p>}
           </>
         )}
       </div>

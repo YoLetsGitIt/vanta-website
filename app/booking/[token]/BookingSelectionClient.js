@@ -496,7 +496,7 @@ export default function BookingSelectionClient() {
 
         <DepositBreakdown charge={charge} style={{ marginTop: 16 }} />
 
-        {payDepositError && <p style={{ ...s.error, marginTop: 20 }}>{tr(payDepositError)}</p>}
+        {payDepositError && <p role="alert" style={{ ...s.error, marginTop: 20 }}>{tr(payDepositError)}</p>}
 
         {card && (
           <button
@@ -526,10 +526,10 @@ export default function BookingSelectionClient() {
         </p>
 
         <div style={s.tabs}>
-          <button style={{ ...s.tab, ...(authMode === 'login' ? s.tabActive : {}) }} onClick={() => { setAuthMode('login'); setAuthError(''); }}>
+          <button type="button" aria-pressed={authMode === 'login'} style={{ ...s.tab, ...(authMode === 'login' ? s.tabActive : {}) }} onClick={() => { setAuthMode('login'); setAuthError(''); }}>
             {tr('Log in')}
           </button>
-          <button style={{ ...s.tab, ...(authMode === 'signup' ? s.tabActive : {}) }} onClick={() => { setAuthMode('signup'); setAuthError(''); }}>
+          <button type="button" aria-pressed={authMode === 'signup'} style={{ ...s.tab, ...(authMode === 'signup' ? s.tabActive : {}) }} onClick={() => { setAuthMode('signup'); setAuthError(''); }}>
             {tr('Create account')}
           </button>
         </div>
@@ -560,7 +560,7 @@ export default function BookingSelectionClient() {
               </span>
             </label>
           )}
-          {authError && <p style={s.error}>{tr(authError)}</p>}
+          {authError && <p role="alert" style={s.error}>{tr(authError)}</p>}
           <button style={{ ...s.btn, ...(authLoading ? s.btnDisabled : {}) }} type="submit" disabled={authLoading}>
             {authLoading ? tr('Please wait…') : authMode === 'login' ? tr('Log in') : tr('Create account')}
           </button>
@@ -617,6 +617,7 @@ export default function BookingSelectionClient() {
           {ctx.studio.address && <p style={{ ...s.muted, margin: 0 }}>{ctx.studio.address}</p>}
         </div>
       )}
+      {step > 0 && ctx?.studio && <h1 className="sr-only">{ctx.studio.name}</h1>}
       {ctx?.booking && (
         <div style={s.bookingSummary}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
@@ -804,7 +805,9 @@ export default function BookingSelectionClient() {
                     const sel = selectedSlot && slot.toISOString() === selectedSlot.toISOString();
                     return (
                       <button
+                        type="button"
                         key={i}
+                        aria-pressed={Boolean(sel)}
                         style={{ ...s.slotBtn, ...(sel ? s.slotBtnActive : {}) }}
                         onClick={() => setSelectedSlot(slot)}
                       >

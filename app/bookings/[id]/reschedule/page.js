@@ -1,5 +1,9 @@
 export function generateStaticParams() { return [{ id: '_' }]; }
 
+export const metadata = {
+  title: 'Choose a new time | Vanta',
+};
+
 import { Suspense } from 'react';
 import RescheduleClient from './RescheduleClient';
 

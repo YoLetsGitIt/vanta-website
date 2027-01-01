@@ -1056,10 +1056,10 @@ function BookingContent() {
 
 
               <div style={s.tabs}>
-                <button style={{ ...s.tab, ...(authMode === 'signup' ? s.tabActive : {}) }} onClick={() => { setAuthMode('signup'); setAuthError(''); }}>
+                <button type="button" aria-pressed={authMode === 'signup'} style={{ ...s.tab, ...(authMode === 'signup' ? s.tabActive : {}) }} onClick={() => { setAuthMode('signup'); setAuthError(''); }}>
                   {tr('Create account')}
                 </button>
-                <button style={{ ...s.tab, ...(authMode === 'login' ? s.tabActive : {}) }} onClick={() => { setAuthMode('login'); setAuthError(''); }}>
+                <button type="button" aria-pressed={authMode === 'login'} style={{ ...s.tab, ...(authMode === 'login' ? s.tabActive : {}) }} onClick={() => { setAuthMode('login'); setAuthError(''); }}>
                   {tr('Log in')}
                 </button>
               </div>
@@ -1090,7 +1090,7 @@ function BookingContent() {
                     </span>
                   </label>
                 )}
-                {authError && <p style={s.error}>{tr(authError)}</p>}
+                {authError && <p role="alert" style={s.error}>{tr(authError)}</p>}
                 <button style={{ ...s.submitBtn, ...(authLoading ? s.submitBtnDisabled : {}) }} type="submit" disabled={authLoading}>
                   {authLoading ? tr('Please wait…') : authMode === 'signup' ? tr('Create account') : tr('Log in')}
                 </button>
@@ -1118,6 +1118,8 @@ function BookingContent() {
                 </p>
               )}
               {step === 0 && <h1 style={{ ...s.heading, marginBottom: guest && !session && !previewing ? 12 : 24 }}>{flash ? tr('Book this flash') : tr('Make a booking')}</h1>}
+              {/* Later steps keep the form's main heading for screen readers; the step's own heading shows. */}
+              {step > 0 && <h1 className="sr-only">{flash ? tr('Book this flash') : tr('Make a booking')}</h1>}
               {guest && !session && step === 0 && !previewing && (
                 <p style={{ ...s.muted, fontSize: 14, margin: '0 0 24px' }}>
                   {trParts('Have a Vanta account? {signIn} to fill in your details.', {
@@ -1815,12 +1817,14 @@ function StepDesign({
           <div style={{ ...s.sectionLabel, marginBottom: 0 }}>{tr('COLOUR')}</div>
           {!colour.required && <span style={s.optionalBadge}>{tr('Optional')}</span>}
         </div>
-        <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+        <div role="group" aria-label={tr('Colour')} style={{ display: 'flex', gap: 8, marginTop: 8 }}>
           {COLOUR_STYLES.map(c => {
             const selected = colourStyle === c;
             return (
               <button
+                type="button"
                 key={c}
+                aria-pressed={selected}
                 style={{ ...s.colourBtn, ...(selected ? s.colourBtnActive : {}) }}
                 onClick={() => { setColourStyle(selected ? '' : c); if (c !== 'Color') setColourDetails(''); }}
               >

@@ -1,5 +1,9 @@
 export function generateStaticParams() { return [{ id: '_' }]; }
 
+export const metadata = {
+  title: 'Confirm your booking | Vanta',
+};
+
 import { Suspense } from 'react';
 import ConfirmClient from './ConfirmClient';
 
