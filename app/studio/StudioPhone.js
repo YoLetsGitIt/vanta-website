@@ -396,7 +396,7 @@ export default function StudioPhone({ id, pain, shift }) {
     </div>
     <div ref={stage} className={p.stage} data-paper={paper || undefined} data-seen={seen || undefined}>
       <Scraps id={id} phase={phase} paper={paper} pain={pain}/>
-      <div className={p.reveal} data-phase={phase} inert={phase === 'after' ? undefined : ''}><Piece seen={seen}/></div>
+      <div className={p.reveal} data-phase={phase} inert={phase === 'after' ? undefined : true}><Piece seen={seen}/></div>
     </div>
   </div>;
 }

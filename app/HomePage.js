@@ -309,7 +309,7 @@ function AppJourney() {
         </div>
         <div role="tabpanel" id="journey-panel" aria-labelledby={`journey-tab-${chapter}`} className={styles.chapterPanel}>
           {/* All three are laid out in one cell so the block keeps the tallest one's height and nothing below jumps */}
-          {chapters.map((item, index) => <div key={item.short} className={styles.chapterCopy} data-on={index === chapter} aria-hidden={index !== chapter} inert={index !== chapter ? '' : undefined}>
+          {chapters.map((item, index) => <div key={item.short} className={styles.chapterCopy} data-on={index === chapter} aria-hidden={index !== chapter} inert={index !== chapter ? true : undefined}>
             <h3>{item.title}</h3>
             <p>{item.description}</p>
             <ul>{item.details.map(detail => <li key={detail}>{detail}</li>)}</ul>
@@ -507,7 +507,7 @@ export default function HomePage() {
         <nav aria-label="Footer"><a href="/artists">Vanta Artist</a><a href="/studio">Vanta Studio</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@vanta.tattoo">Contact</a></nav>
       </div>
     </footer>
-    <aside className={styles.appBar} data-show={showBar} aria-label="Get the Vanta app" inert={showBar ? undefined : ''}>
+    <aside className={styles.appBar} data-show={showBar} aria-label="Get the Vanta app" inert={showBar ? undefined : true}>
       <img src="/home/app-icon.webp" alt="" width="44" height="44"/>
       <p><strong>Vanta</strong><span>{isAndroid ? 'Android beta · by invite' : 'Free on the App Store'}</span></p>
       <a href={isAndroid ? androidBeta : appStore} {...(isAndroid ? {} : { target: '_blank', rel: 'noopener noreferrer' })}>{isAndroid ? 'Request' : 'Get'}</a>

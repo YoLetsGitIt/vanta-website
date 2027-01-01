@@ -1,4 +1,5 @@
 import styles from './SitePage.module.css';
+import CopyrightYear from './CopyrightYear';
 
 // The frame for the smaller pages (pricing, the legal pages, not found) in the gallery system that the home,
 // artist and studio pages use (tokens: .gallery in globals.css): the same light bar, wordmark and footer links.
@@ -16,7 +17,7 @@ export default function SitePage({ label, cta, narrow, center, children }) {
     </header>
     <div className={styles.body} data-narrow={narrow || undefined} data-center={center || undefined}>{children}</div>
     <footer className={styles.footer}>
-      <span>© {new Date().getFullYear()} Vanta Ink</span>
+      <span>© <CopyrightYear /> Vanta Ink</span>
       <nav aria-label="Footer">{footerLinks.map(([href, text]) => <a key={href} href={href}>{text}</a>)}</nav>
     </footer>
   </main>;

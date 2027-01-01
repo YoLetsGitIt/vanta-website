@@ -10,7 +10,7 @@ const signin = `${studioApp}/signin/`;
 export const metadata = {
   title: 'Vanta Studio pricing',
   description: 'One plan for the whole studio: A$60 a month + GST for up to 6 artists, A$15 + GST for each extra artist. Try it free for 14 days.',
-  alternates: { canonical: 'https://vanta.tattoo/pricing' },
+  alternates: { canonical: '/pricing' },
   openGraph: {
     siteName: 'Vanta', type: 'website', url: '/pricing',
     title: 'Vanta Studio pricing',

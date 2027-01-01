@@ -29,6 +29,8 @@ export const metadata = {
     'Discover tattoo inspiration, find your artist, and book your next tattoo. Download Vanta for iPhone or join the Android beta.',
   icons: {
     icon: '/vanta-app-icon.png',
+    // Add to Home Screen on iPhone uses this instead of a screenshot of the page.
+    apple: '/vanta-app-icon.png',
   },
   // Link previews (iMessage, Instagram, Slack): a card per audience; pages that set their own replace this one.
   metadataBase: new URL('https://www.vanta.tattoo'),
