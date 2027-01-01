@@ -9,6 +9,7 @@ import StudioPhone from './StudioPhone';
 import StudioPlan, { PlanFaq } from '@/components/StudioPlan';
 import StudioCta from './StudioCta';
 import { useShift } from './StudioShift';
+import CopyrightYear from '../../components/CopyrightYear';
 
 const studioApp = (process.env.NEXT_PUBLIC_STUDIO_URL || 'https://studio.vanta.tattoo').replace(/\/$/, '');
 const links = { signup: `${studioApp}/signup/`, signin: `${studioApp}/signin/`, pricing: '/pricing' };
@@ -112,7 +113,7 @@ export default function StudioPage() {
     <footer className={styles.footer}>
       <FooterMark className={styles.footerMark} />
       <div className={styles.footerBottom}>
-        <span>© {new Date().getFullYear()} Vanta Ink</span>
+        <span>© <CopyrightYear /> Vanta Ink</span>
         <nav aria-label="Footer"><a href="/">Vanta for clients</a><a href="/artists">Vanta Artist</a><a href="/pricing">Pricing</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@vanta.tattoo">Contact</a></nav>
       </div>
     </footer>

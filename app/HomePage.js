@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { afterSiteIntro } from '../lib/siteIntro';
+import CopyrightYear from '../components/CopyrightYear';
 import styles from './home.module.css';
 import FooterMark from '@/components/FooterMark';
 
@@ -502,7 +503,7 @@ export default function HomePage() {
     <footer className={styles.footer}>
       <FooterMark className={styles.footerMark} />
       <div className={styles.footerBottom}>
-        <span>© {new Date().getFullYear()} Vanta Ink</span>
+        <span>© <CopyrightYear /> Vanta Ink</span>
         <nav aria-label="Footer"><a href="/artists">Vanta Artist</a><a href="/studio">Vanta Studio</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="mailto:support@vanta.tattoo">Contact</a></nav>
       </div>
     </footer>
