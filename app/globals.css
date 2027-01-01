@@ -70,7 +70,7 @@ html[data-link-theme='light'] {
   --danger: #c0392b;
   --success: #1f8a52;
   --success-rgb: 31, 138, 82;
-  --warning: #a95a06;
+  --warning: #955004; /* 5:1 on its own light amber tint (estimate tag, waiver badge, reschedule notice); was #a95a06, 4.1:1 */
   --info: #4f46e5;
 }
 

@@ -41,7 +41,10 @@ function todayInZone(timeZone) {
 function fmtDateTime(iso, timeZone) {
   if (!iso) return '';
   const d = new Date(iso);
-  return d.toLocaleString(dateLocale(), { dateStyle: 'long', timeStyle: 'short', ...(timeZone ? { timeZone } : {}) });
+  const when = d.toLocaleString(dateLocale(), { dateStyle: 'long', timeStyle: 'short', ...(timeZone ? { timeZone } : {}) });
+  // A client whose phone is in another time zone is told which clock the time is on.
+  const viewerZone = typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : '';
+  return timeZone && viewerZone && timeZone !== viewerZone ? tr('{when} ({zone})', { when, zone: zoneLabel(timeZone) }) : when;
 }
 
 // Lengths read like the booking form: "2 hours 30 min".
